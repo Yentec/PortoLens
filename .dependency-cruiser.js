@@ -115,9 +115,10 @@ export default {
     tsPreCompilationDeps: true,
     // Resolve packages through their "exports" map, like Node.js and Vite do
     // (ESM-only packages such as vite cannot be resolved otherwise).
+    // '@portolens/source' points workspace packages to their sources, which exist before any build.
     enhancedResolveOptions: {
       exportsFields: ['exports'],
-      conditionNames: ['import', 'require', 'node', 'default'],
+      conditionNames: ['@portolens/source', 'import', 'require', 'node', 'default'],
     },
   },
 };

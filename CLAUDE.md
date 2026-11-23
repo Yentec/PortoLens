@@ -84,6 +84,13 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 
 - A brand-new workspace must be registered with a plain `npm install` before
   `npm install -w <workspace> <packages>` records dependencies.
+- Internal workspace dependencies (`@portolens/*`) are declared as `"*"`, by hand: `save-exact`
+  would pin the current version, and after the next version bump npm would look the name up on
+  the public registry (install failure or dependency confusion).
+- Workspace packages export their sources under the `@portolens/source` condition and `dist/`
+  otherwise. Any tool that resolves them must know the condition (`tsconfig.base.json`, Vitest
+  `ssr.resolve.conditions`, dependency-cruiser). Node.js does not: at runtime the API loads
+  `dist/`, which is why the root `workspaces` list `packages/*` first (they build first).
 - Vitest (Vite 8 / Oxc) emits decorator metadata only because `apps/api/vitest.config.ts` sets
   `oxc.decorator`; `apps/api/test/toolchain.spec.ts` guards it.
 - `fetch` does not reject on HTTP errors: always check `response.ok`.
