@@ -11,5 +11,10 @@
     "label": "Langue",
     "en": "English",
     "fr": "Français"
+  },
+  "errors": {
+    "CURRENCY_UNSUPPORTED": "Cette devise n’est pas prise en charge.",
+    "MONEY_INVALID_AMOUNT": "Le montant n’est pas valide.",
+    "MONEY_SCALE_EXCEEDED": "Le montant ne peut pas avoir plus de {{scale}} décimales."
   }
 }
