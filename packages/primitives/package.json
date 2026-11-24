@@ -1,6 +1,6 @@
 {
   "name": "@portolens/primitives",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Pure value types shared by the API and the contracts: Currency, Money, CalendarDate.",
   "type": "module",
@@ -23,5 +23,8 @@
   },
   "devDependencies": {
     "vitest": "5.1.0"
+  },
+  "dependencies": {
+    "decimal.js": "10.6.0"
   }
 }

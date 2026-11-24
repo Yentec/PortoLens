@@ -1,3 +1,7 @@
 // Public entry point of @portolens/primitives: import from the package name, never from internal files.
 export { CURRENCIES, currencyScale, isCurrency } from './currency.js';
 export type { Currency } from './currency.js';
+export { Money } from './money.js';
+export type { MoneyJson } from './money.js';
+export { PrimitiveError } from './primitive-error.js';
+export type { PrimitiveErrorCode, PrimitiveErrorParams } from './primitive-error.js';
