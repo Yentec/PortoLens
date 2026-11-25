@@ -2,27 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { Currency } from './currency.js';
 import { Money } from './money.js';
-import { PrimitiveError, type PrimitiveErrorCode } from './primitive-error.js';
+import { catchPrimitiveError, expectRejected } from './testing/primitive-error-assertions.js';
 
 const eur = (amount: string): Money => Money.of(amount, 'EUR');
-
-function catchPrimitiveError(action: () => unknown): PrimitiveError {
-  try {
-    action();
-  } catch (error) {
-    if (error instanceof PrimitiveError) {
-      return error;
-    }
-    throw error;
-  }
-  throw new Error('Expected a PrimitiveError, but nothing was thrown.');
-}
-
-function expectRejected(action: () => unknown, code: PrimitiveErrorCode): PrimitiveError {
-  const error = catchPrimitiveError(action);
-  expect(error.code).toBe(code);
-  return error;
-}
 
 describe('Money', () => {
   describe('parsing', () => {

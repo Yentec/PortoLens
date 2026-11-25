@@ -1,6 +1,9 @@
 /** Stable codes of the errors raised by @portolens/primitives (translated by the web app as `errors.<CODE>`). */
 export type PrimitiveErrorCode =
-  'CURRENCY_UNSUPPORTED' | 'MONEY_INVALID_AMOUNT' | 'MONEY_SCALE_EXCEEDED';
+  | 'CALENDAR_DATE_INVALID'
+  | 'CURRENCY_UNSUPPORTED'
+  | 'MONEY_INVALID_AMOUNT'
+  | 'MONEY_SCALE_EXCEEDED';
 
 export type PrimitiveErrorParams = Readonly<Record<string, string | number>>;
 
