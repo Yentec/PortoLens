@@ -6,3 +6,4 @@ export { Money } from './money.js';
 export type { MoneyJson } from './money.js';
 export { PrimitiveError } from './primitive-error.js';
 export type { PrimitiveErrorCode, PrimitiveErrorParams } from './primitive-error.js';
+export { isTimeZone } from './time-zone.js';

@@ -1,4 +1,5 @@
 import { PrimitiveError } from './primitive-error.js';
+import { isTimeZone } from './time-zone.js';
 
 /** Strict ISO calendar date: four-digit year, two-digit month and day, nothing else. */
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -81,6 +82,44 @@ export class CalendarDate {
       throw invalid('Date is outside years 0001 to 9999.');
     }
     return new CalendarDate(format(year, date.getUTCMonth() + 1, date.getUTCDate()));
+  }
+
+  /**
+   * The calendar date shown by a wall clock in `timeZone` at `instant`. "Today" for a
+   * workspace is `fromInstant(clock.now(), workspace.timezone)` (ADR 0005): never the UTC day,
+   * which is still yesterday in Paris between midnight and 1 or 2 a.m.
+   *
+   * Pure: the instant is a parameter, so the caller's Clock decides what "now" is.
+   * Daylight saving time needs no special case: `Intl` applies the offset in force at `instant`.
+   *
+   * @throws PrimitiveError TIME_ZONE_INVALID, CALENDAR_DATE_INVALID
+   */
+  static fromInstant(instant: Date, timeZone: string): CalendarDate {
+    if (!isTimeZone(timeZone)) {
+      throw new PrimitiveError('TIME_ZONE_INVALID', 'Unknown or unsupported time zone.');
+    }
+    if (!(instant instanceof Date) || Number.isNaN(instant.getTime())) {
+      throw invalid('Instant is not a valid Date.');
+    }
+    // Parts are read by type, with the Gregorian calendar and Latin digits forced, so the result
+    // never depends on the locale or the default calendar of the machine.
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      calendar: 'gregory',
+      numberingSystem: 'latn',
+      era: 'short',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    }).formatToParts(instant);
+    const part = (type: Intl.DateTimeFormatPartTypes): string =>
+      parts.find((candidate) => candidate.type === type)?.value ?? '';
+
+    const year = Number(part('year'));
+    if (part('era') !== 'AD' || year < MIN_YEAR || year > MAX_YEAR) {
+      throw invalid('Instant is outside years 0001 to 9999.');
+    }
+    return new CalendarDate(format(year, Number(part('month')), Number(part('day'))));
   }
 
   get year(): number {

@@ -3,7 +3,8 @@ export type PrimitiveErrorCode =
   | 'CALENDAR_DATE_INVALID'
   | 'CURRENCY_UNSUPPORTED'
   | 'MONEY_INVALID_AMOUNT'
-  | 'MONEY_SCALE_EXCEEDED';
+  | 'MONEY_SCALE_EXCEEDED'
+  | 'TIME_ZONE_INVALID';
 
 export type PrimitiveErrorParams = Readonly<Record<string, string | number>>;
 
