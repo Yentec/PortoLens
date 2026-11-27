@@ -44,6 +44,15 @@ export default {
       to: { path: '^apps/' },
     },
     {
+      name: 'primitives-not-to-contracts',
+      comment:
+        'Contracts depend on primitives, never the other way round: primitives stay free of HTTP ' +
+        'and Zod, so the domain can use them (ADR 0002).',
+      severity: 'error',
+      from: { path: '^packages/primitives/' },
+      to: { path: '^packages/contracts/' },
+    },
+    {
       name: 'domain-is-pure',
       comment:
         'A domain layer depends only on its own module domain, packages/primitives and decimal.js: ' +
