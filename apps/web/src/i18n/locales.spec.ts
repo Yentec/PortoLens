@@ -1,3 +1,4 @@
+import { ERROR_CODES } from '@portolens/contracts';
 import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 
@@ -34,6 +35,13 @@ describe('locales', () => {
   // Only English is type-checked (i18next.d.ts): this keeps French in step with it.
   it('defines the same keys in French and English', () => {
     expect([...french.keys()].sort()).toEqual([...english.keys()].sort());
+  });
+
+  it('translates every error code the API may return, in both languages', () => {
+    for (const code of ERROR_CODES) {
+      expect(english.has(`errors.${code}`), `en: errors.${code}`).toBe(true);
+      expect(french.has(`errors.${code}`), `fr: errors.${code}`).toBe(true);
+    }
   });
 
   it('has no empty message', () => {

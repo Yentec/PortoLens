@@ -28,6 +28,21 @@ describe('HealthStatus', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('The API cannot be reached.');
   });
 
+  it.each([
+    ['another status', { status: 'degraded' }],
+    ['an empty object', {}],
+    ['a JSON array', [{ status: 'ok' }]],
+  ])(
+    'shows an alert when the API answers 200 with an unexpected body: %s (ADR 0018)',
+    async (_label, body) => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body, { status: 200 }));
+
+      renderWithProviders(<HealthStatus />);
+
+      expect((await screen.findByRole('alert')).textContent).toBe('The API cannot be reached.');
+    },
+  );
+
   it('shows an alert when the network fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
 
