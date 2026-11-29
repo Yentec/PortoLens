@@ -50,7 +50,8 @@ receive code. These rules apply to every task.
 ```
 apps/api            @portolens/api — NestJS 12 (ESM), Vitest + supertest
 apps/web            @portolens/web — React 19 + Vite 8, i18next, TanStack Query, Vitest + jsdom
-packages/           shared libraries (lot 1: primitives; later: contracts)
+packages/primitives @portolens/primitives — Money, Currency, CalendarDate, time zones (decimal.js)
+packages/contracts  @portolens/contracts — Zod HTTP schemas and error codes shared by api and web
 docs/adr            architecture decision records
 .github/workflows   CI (single job mirroring `npm run verify`)
 compose.yaml        local PostgreSQL 18.7
@@ -88,9 +89,11 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   would pin the current version, and after the next version bump npm would look the name up on
   the public registry (install failure or dependency confusion).
 - Workspace packages export their sources under the `@portolens/source` condition and `dist/`
-  otherwise. Any tool that resolves them must know the condition (`tsconfig.base.json`, Vitest
-  `ssr.resolve.conditions`, dependency-cruiser). Node.js does not: at runtime the API loads
-  `dist/`, which is why the root `workspaces` list `packages/*` first (they build first).
+  otherwise. Any tool that resolves them must know the condition: `tsconfig.base.json`,
+  dependency-cruiser, Node test configs in `ssr.resolve.conditions` (api, packages), and the web
+  app in `resolve.conditions` of `vite.config.ts` (client conditions, also used by Vitest with
+  jsdom). Node.js does not: at runtime the API loads `dist/`, which is why the root `workspaces`
+  list `packages/*` first (they build first).
 - Vitest (Vite 8 / Oxc) emits decorator metadata only because `apps/api/vitest.config.ts` sets
   `oxc.decorator`; `apps/api/test/toolchain.spec.ts` guards it.
 - `fetch` does not reject on HTTP errors: always check `response.ok`.
