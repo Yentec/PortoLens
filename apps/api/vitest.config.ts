@@ -22,5 +22,10 @@ export default defineConfig({
     include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
     environment: 'node',
     restoreMocks: true,
+    // The first NestJS module compilation of a test file takes about 150 ms but went past the
+    // 5 s default twice when the whole machine slowed down. 15 s absorbs such slowdowns and
+    // still fails fast on a real hang.
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
   },
 });

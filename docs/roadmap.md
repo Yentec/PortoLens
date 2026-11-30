@@ -29,8 +29,8 @@ bank statements), M3 after lot 12 (ready for first users).
 
 ## Lot 1 outcome
 
-- Versions: root and every workspace at 0.3.0; `@portolens/primitives` and `@portolens/contracts`
-  created.
+- Versions: root and every workspace at 0.3.0 (`@portolens/api` 0.3.1 after the test timeout fix);
+  `@portolens/primitives` and `@portolens/contracts` created.
 - `primitives`: `Currency` (EUR only, M4), `Money` (decimal.js, no rounding, M2), `CalendarDate`,
   `isTimeZone`, `PrimitiveError` with stable codes; unit and property tests (fast-check, oracles:
   bigint cents, UTC `Date`, Temporal).
@@ -50,6 +50,6 @@ bank statements), M3 after lot 12 (ready for first users).
 - To watch:
   - The first `Test.createTestingModule(...).compile()` of an API test file takes about 150 ms but
     exceeded Vitest's 5 s timeout twice locally, during machine-wide slowdowns (web tests took
-    13 s instead of 1.7 s). Not reproduced in isolation. If it happens in CI, raise `testTimeout`
-    in `apps/api/vitest.config.ts`; lot 2 integration tests will need a larger timeout anyway.
+    13 s instead of 1.7 s). Not reproduced in isolation. API test and hook timeouts are now 15 s
+    (`apps/api/vitest.config.ts`); lot 2 integration tests may need more.
   - 9 moderate npm audit findings in the ESLint toolchain (`minimatch`, dev only).
