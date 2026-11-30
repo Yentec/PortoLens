@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  // Production build: sources only, tests excluded, JavaScript and declarations emitted to dist/.
+  // Consumers read dist/ through the "types" and "default" export conditions.
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "declarationMap": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
+}

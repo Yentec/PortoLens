@@ -11,5 +11,12 @@
     "label": "Language",
     "en": "English",
     "fr": "Français"
+  },
+  "errors": {
+    "CALENDAR_DATE_INVALID": "The date is not valid.",
+    "CURRENCY_UNSUPPORTED": "This currency is not supported.",
+    "MONEY_INVALID_AMOUNT": "The amount is not valid.",
+    "MONEY_SCALE_EXCEEDED": "The amount can have at most {{scale}} decimal places.",
+    "TIME_ZONE_INVALID": "This time zone is not supported."
   }
 }

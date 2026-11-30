@@ -1,10 +1,16 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defaultClientConditions, defineConfig } from 'vite';
 
 const API_ORIGIN = 'http://localhost:3000';
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    // Workspace packages (@portolens/*) are bundled from their TypeScript sources, in development,
+    // tests and production builds alike: the web app never needs their dist/. Setting conditions
+    // replaces the defaults, so they are kept explicitly.
+    conditions: ['@portolens/source', ...defaultClientConditions],
+  },
   server: {
     port: 5173,
     strictPort: true,

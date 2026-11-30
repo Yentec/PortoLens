@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Editor, lint and type-check configuration: covers sources, tests and config files.
+  "compilerOptions": {
+    // Runs under Node.js through the API: relative imports must end with ".js"
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    // Shared with the browser: no Node.js or DOM globals.
+    "types": [],
+
+    "outDir": "dist",
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"]
+}

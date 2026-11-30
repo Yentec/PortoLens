@@ -44,6 +44,15 @@ export default {
       to: { path: '^apps/' },
     },
     {
+      name: 'primitives-not-to-contracts',
+      comment:
+        'Contracts depend on primitives, never the other way round: primitives stay free of HTTP ' +
+        'and Zod, so the domain can use them (ADR 0002).',
+      severity: 'error',
+      from: { path: '^packages/primitives/' },
+      to: { path: '^packages/contracts/' },
+    },
+    {
       name: 'domain-is-pure',
       comment:
         'A domain layer depends only on its own module domain, packages/primitives and decimal.js: ' +
@@ -115,9 +124,10 @@ export default {
     tsPreCompilationDeps: true,
     // Resolve packages through their "exports" map, like Node.js and Vite do
     // (ESM-only packages such as vite cannot be resolved otherwise).
+    // '@portolens/source' points workspace packages to their sources, which exist before any build.
     enhancedResolveOptions: {
       exportsFields: ['exports'],
-      conditionNames: ['import', 'require', 'node', 'default'],
+      conditionNames: ['@portolens/source', 'import', 'require', 'node', 'default'],
     },
   },
 };

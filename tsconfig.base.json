@@ -19,6 +19,12 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
 
+    // Workspace packages (@portolens/*) resolve to their TypeScript sources, so type-checking,
+    // linting and the editor never need a prior build. tsc treats those files as an external
+    // library reached through node_modules: it checks them but never emits them into an app's
+    // dist/. At runtime Node.js ignores this condition and loads the package's own dist/.
+    "customConditions": ["@portolens/source"],
+
     // Hygiene
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
