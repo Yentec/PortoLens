@@ -35,6 +35,10 @@ jobs:
       - name: Install dependencies exactly as locked
         run: npm ci
 
+      # Already run by the API postinstall; repeated so this job keeps mirroring `npm run verify`.
+      - name: Generate the Prisma client
+        run: npm run db:generate
+
       - name: Check formatting
         run: npm run format:check
 

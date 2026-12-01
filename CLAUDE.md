@@ -44,6 +44,7 @@ receive code. These rules apply to every task.
 | `npm run format`                                         | Prettier (never format by hand)                                |
 | `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)               |
 | `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)             |
+| `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)     |
 
 ## Repository layout
 
@@ -101,3 +102,11 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - Prisma defaults foreign keys to `ON UPDATE CASCADE`: always set `onUpdate`/`onDelete` explicitly.
 - Deferred constraint triggers never run on `ROLLBACK`: integration tests commit for real, one
   database per test file, connected as `app_runtime` (a superuser bypasses RLS). See ADR 0015.
+- The npm `latest` tag of `prisma` points to an 8.0 release candidate: always install an explicit
+  stable version (`prisma@7.x.y`), and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg`
+  on the same version.
+- The Prisma client is generated into `apps/api/src/generated/prisma` (inside `rootDir`, so
+  `nest build` emits it). Its files are `@ts-nocheck`: type-checking never sees an error there,
+  which is why the API `postbuild` imports the built client with Node.js.
+- Prisma 7 does not read `.env`: `apps/api/prisma.config.ts` loads the root `.env` itself. Do not
+  use `env()` from `prisma/config` there: it fails `prisma generate` when a variable is missing.

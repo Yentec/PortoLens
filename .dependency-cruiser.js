@@ -118,7 +118,9 @@ export default {
     },
   ],
   options: {
-    doNotFollow: { path: 'node_modules' },
+    // Generated code inside src/ (Prisma client) stays in the graph, so importing it is still
+    // checked (a domain must not), but its own imports are not followed.
+    doNotFollow: { path: ['node_modules', '^apps/[^/]+/src/generated/'] },
     exclude: { path: '^(apps|packages)/[^/]+/(dist|coverage|generated)/' },
     // Also check type-only imports: a domain must not even reference Prisma types.
     tsPreCompilationDeps: true,

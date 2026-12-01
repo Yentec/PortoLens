@@ -1,10 +1,13 @@
 {
   "name": "@portolens/api",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
     "build": "nest build",
+    "postbuild": "node --eval \"await import('./dist/generated/prisma/client.js')\"",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsc --project tsconfig.json",
@@ -17,6 +20,8 @@
     "@nestjs/platform-express": "12.6.0",
     "@portolens/contracts": "*",
     "@portolens/primitives": "*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "uuid": "14.0.3"
@@ -27,6 +32,7 @@
     "@types/express": "5.0.6",
     "@types/node": "26.6.6",
     "@types/supertest": "7.2.1",
+    "prisma": "7.10.1",
     "supertest": "7.3.2",
     "vite": "8.3.8",
     "vitest": "5.1.1"
