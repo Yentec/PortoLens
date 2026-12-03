@@ -45,6 +45,7 @@ receive code. These rules apply to every task.
 | `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)               |
 | `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)             |
 | `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)     |
+| `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)   |
 
 ## Repository layout
 
@@ -110,3 +111,7 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   which is why the API `postbuild` imports the built client with Node.js.
 - Prisma 7 does not read `.env`: `apps/api/prisma.config.ts` loads the root `.env` itself. Do not
   use `env()` from `prisma/config` there: it fails `prisma generate` when a variable is missing.
+- `apps/api/scripts/` runs with Node.js type stripping, without a build: erasable syntax only,
+  `.ts` in relative imports, `import type` for types (own `tsconfig.json`, ADR 0017).
+- `new URL()` keeps the user and password of a connection URL percent-encoded: decode them before
+  use (`scripts/role-credentials.ts`).

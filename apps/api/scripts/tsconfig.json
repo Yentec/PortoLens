@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  // Scripts run directly with Node.js type stripping, without a build:
+  // - erasable syntax only (ADR 0017): Node.js rejects enums and parameter properties;
+  // - relative imports name the ".ts" file that Node.js actually loads;
+  // - type-only imports are marked `import type`, otherwise stripping leaves an import of a
+  //   name that does not exist at runtime.
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["**/*.ts"]
+}
