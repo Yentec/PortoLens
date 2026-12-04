@@ -46,6 +46,9 @@ receive code. These rules apply to every task.
 | `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)             |
 | `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)     |
 | `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)   |
+| `npm run db:shadow`                                      | Create the shadow database of `migrate dev` (after `db:roles`) |
+| `npm run db:migrate:new -- --name <name>`                | Write the next migration from the schema, without applying it  |
+| `npm run db:migrate` / `db:migrate:status`               | Apply pending migrations (`migrate deploy`) / show their state |
 
 ## Repository layout
 

@@ -10,14 +10,31 @@ if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }
 
+// Migrations run as app_migrator, the schema owner (ADR 0009); the application and the tests use
+// DATABASE_URL (app_runtime). Not `env()` from prisma/config: it throws when the variable is
+// missing, which would break `prisma generate` (postinstall, CI) although generating the client
+// never connects. Commands that connect fail on the empty URL instead.
+const migratorUrl = process.env['DATABASE_MIGRATOR_URL'] ?? '';
+
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },
   datasource: {
-    // Migrations run as app_migrator, the schema owner (ADR 0009); the application and the tests
-    // use DATABASE_URL (app_runtime). Not `env()` from prisma/config: it throws when the variable
-    // is missing, which would break `prisma generate` (postinstall, CI) although generating the
-    // client never connects. Commands that connect fail on the empty URL instead.
-    url: process.env['DATABASE_MIGRATOR_URL'] ?? '',
+    url: migratorUrl,
+    shadowDatabaseUrl: shadowDatabaseUrl(migratorUrl),
   },
 });
+
+/**
+ * `migrate dev` replays the migrations in a shadow database that Prisma wipes on every run.
+ * app_migrator cannot create it (no CREATEDB): `npm run db:shadow` does, with the same name,
+ * `<database>_shadow` (scripts/shadow-database.ts). The suffix means it is never the main database.
+ */
+function shadowDatabaseUrl(url: string): string | undefined {
+  if (!URL.canParse(url)) {
+    return undefined;
+  }
+  const shadow = new URL(url);
+  shadow.pathname = `${shadow.pathname}_shadow`;
+  return shadow.href;
+}

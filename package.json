@@ -1,6 +1,6 @@
 {
   "name": "portolens",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Personal finance and wealth management SaaS (modular monolith).",
   "type": "module",
@@ -23,6 +23,10 @@
     "dev:web": "npm run dev -w @portolens/web",
     "db:generate": "npm run db:generate -w @portolens/api",
     "db:roles": "npm run db:roles -w @portolens/api",
+    "db:shadow": "npm run db:shadow -w @portolens/api",
+    "db:migrate:new": "npm run db:migrate:new -w @portolens/api --",
+    "db:migrate": "npm run db:migrate -w @portolens/api",
+    "db:migrate:status": "npm run db:migrate:status -w @portolens/api",
     "db:up": "docker compose up --detach --wait",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs --follow postgres",
