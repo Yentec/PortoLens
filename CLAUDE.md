@@ -104,6 +104,8 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - `fetch` does not reject on HTTP errors: always check `response.ok`.
 - dependency-cruiser stops on a missing folder: add `packages` to `lint:deps` when it exists.
 - Prisma defaults foreign keys to `ON UPDATE CASCADE`: always set `onUpdate`/`onDelete` explicitly.
+- Prisma does not run a migration in one transaction: wrap each new migration in `BEGIN`/`COMMIT`.
+  PL/pgSQL functions pin their `search_path` (a temporary table could shadow the tables they read).
 - Deferred constraint triggers never run on `ROLLBACK`: integration tests commit for real, one
   database per test file, connected as `app_runtime` (a superuser bypasses RLS). See ADR 0015.
 - The npm `latest` tag of `prisma` points to an 8.0 release candidate: always install an explicit

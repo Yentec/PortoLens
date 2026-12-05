@@ -12,6 +12,10 @@ paths:
   `db:migrate:new -- --name <name>` (an empty migration when the schema has not changed), then
   `db:migrate` (`migrate deploy`, as in production). Never run `migrate dev` without
   `--create-only`: it applies the migration before review.
+- Wrap every new migration in `BEGIN;` … `COMMIT;`: Prisma does not run a migration in one
+  transaction, so a failure halfway would leave a partly migrated database (verified).
+- Every PL/pgSQL function sets `SET search_path = pg_catalog, public, pg_temp`: otherwise a
+  temporary table can shadow a table it reads (verified with the deferred structure check).
 - Merged migrations are immutable and forward-only; each migration stays compatible with the
   previous application version (expand → migrate → contract for breaking changes).
 - Every table with `workspace_id`: composite foreign keys `(workspace_id, …)`, RLS enabled **and**
