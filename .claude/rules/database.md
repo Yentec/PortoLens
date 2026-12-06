@@ -19,7 +19,14 @@ paths:
 - Merged migrations are immutable and forward-only; each migration stays compatible with the
   previous application version (expand → migrate → contract for breaking changes).
 - Every table with `workspace_id`: composite foreign keys `(workspace_id, …)`, RLS enabled **and**
-  forced with a `tenant_isolation` policy on `current_setting('app.workspace_id', true)`.
+  forced with a `tenant_isolation` policy on `workspace_id = app_workspace_id()` (`USING` and
+  `WITH CHECK`). Read the request context through `app_workspace_id()` / `app_user_id()`, never
+  `current_setting(...)::uuid` directly: after a transaction-local `set_config`, the setting is
+  `''` on the pooled connection and the cast fails.
+- New tables get `SELECT, INSERT, UPDATE, DELETE` for `app_runtime` through default privileges:
+  revoke what a table must not allow in its own migration (e.g. append-only logs). New functions
+  are not executable by `PUBLIC`: grant `EXECUTE` to `app_runtime` when a policy or a trigger
+  function calls them (trigger functions themselves need no grant).
 - Set `onUpdate` and `onDelete` explicitly on every relation (`NoAction` by default; Prisma would
   otherwise use `CASCADE` on update).
 - Money columns `Decimal @db.Decimal(19, 4)`; business dates `@db.Date`; instants
