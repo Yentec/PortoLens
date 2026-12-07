@@ -38,8 +38,9 @@ receive code. These rules apply to every task.
 
 | Command                                                  | Purpose                                                        |
 | -------------------------------------------------------- | -------------------------------------------------------------- |
-| `npm run verify`                                         | Whole CI locally: format, lint, lint:deps, types, tests, build |
-| `npm test` / `npm test -w @portolens/api`                | All tests / one workspace                                      |
+| `npm run verify`                                         | Every check, tests and build. Needs the database (`db:up`)     |
+| `npm test` / `npm test -w @portolens/api`                | Tests without a database / one workspace                       |
+| `npm run test:integration`                               | `*.int.spec.ts` of the API, on real databases (`db:up`)        |
 | `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                              |
 | `npm run format`                                         | Prettier (never format by hand)                                |
 | `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)               |
@@ -108,6 +109,11 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   PL/pgSQL functions pin their `search_path` (a temporary table could shadow the tables they read).
 - Deferred constraint triggers never run on `ROLLBACK`: integration tests commit for real, one
   database per test file, connected as `app_runtime` (a superuser bypasses RLS). See ADR 0015.
+  Use `useTestDatabase()` (`apps/api/test/integration/support/`): `asOwner` prepares data and needs
+  a workspace context too (RLS is forced), `asRuntime` runs the tested SQL.
+- Databases named `<database>_test_*` belong to the integration tests, which drop them on every run.
+- PostgreSQL answers `ROLLBACK` to a `COMMIT` sent after a failed statement, without any error:
+  never swallow an SQL error inside a transaction.
 - The npm `latest` tag of `prisma` points to an 8.0 release candidate: always install an explicit
   stable version (`prisma@7.x.y`), and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg`
   on the same version.

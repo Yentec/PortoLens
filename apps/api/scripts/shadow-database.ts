@@ -19,18 +19,23 @@ export class ShadowDatabaseError extends Error {
 
 /** The shadow database name for the database a connection URL targets. */
 export function shadowDatabaseName(databaseUrl: URL): string {
+  return derivedDatabaseName(databaseUrl, SHADOW_SUFFIX);
+}
+
+/** The name of a disposable database, derived from the main one (also used by the tests). */
+export function derivedDatabaseName(databaseUrl: URL, suffix: string): string {
   const database = decodeDatabaseName(databaseUrl.pathname);
   if (database === '' || database.includes('/')) {
     throw new ShadowDatabaseError('DATABASE_ADMIN_URL must name a database (e.g. /portolens).');
   }
-  const shadow = `${database}${SHADOW_SUFFIX}`;
-  if (Buffer.byteLength(shadow, 'utf8') > MAX_IDENTIFIER_BYTES) {
+  const derived = `${database}${suffix}`;
+  if (Buffer.byteLength(derived, 'utf8') > MAX_IDENTIFIER_BYTES) {
     throw new ShadowDatabaseError(
-      `The shadow database name "${shadow}" is longer than ${MAX_IDENTIFIER_BYTES} bytes: ` +
+      `The database name "${derived}" is longer than ${MAX_IDENTIFIER_BYTES} bytes: ` +
         'PostgreSQL would truncate it. Use a shorter database name.',
     );
   }
-  return shadow;
+  return derived;
 }
 
 function decodeDatabaseName(pathname: string): string {

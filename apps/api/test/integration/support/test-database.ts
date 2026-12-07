@@ -1,0 +1,106 @@
+/**
+ * One real database per test file, cloned from the migrated template (ADR 0015).
+ *
+ * Tests COMMIT for real: deferred constraint triggers never run on ROLLBACK. Data therefore stays
+ * until the end of the file: tests of the same file use their own workspaces.
+ */
+import { randomBytes } from 'node:crypto';
+import pg from 'pg';
+import { afterAll, beforeAll, inject } from 'vitest';
+import { derivedDatabaseName } from '../../../scripts/shadow-database.js';
+import { databaseUrl, TEST_SUFFIX } from './settings.js';
+
+/** What a request sets before its queries (ADR 0009). Nothing is set for a missing value. */
+export interface RequestContext {
+  readonly workspaceId?: string;
+  readonly userId?: string;
+}
+
+type Work<T> = (client: pg.PoolClient) => Promise<T>;
+
+export interface TestDatabase {
+  /** Runs the tested SQL in a committed transaction, as the application does (app_runtime). */
+  asRuntime<T>(context: RequestContext, work: Work<T>): Promise<T>;
+  /**
+   * Prepares test data in a committed transaction, as the table owner (app_migrator). Row-Level
+   * Security is forced, so it needs a context too.
+   */
+  asOwner<T>(context: RequestContext, work: Work<T>): Promise<T>;
+}
+
+/** Call it once, at the top level of a test file. */
+export function useTestDatabase(): TestDatabase {
+  const settings = inject('testDatabases');
+  const name = derivedDatabaseName(
+    new URL(settings.adminUrl),
+    `${TEST_SUFFIX}${randomBytes(4).toString('hex')}`,
+  );
+  // Pools connect on first use, once beforeAll has created the database.
+  const owner = new pg.Pool({ connectionString: databaseUrl(settings.ownerUrl, name), max: 5 });
+  const runtime = new pg.Pool({ connectionString: databaseUrl(settings.runtimeUrl, name), max: 5 });
+
+  beforeAll(async () => {
+    await runAsAdmin(settings.adminUrl, (admin) =>
+      admin.query(
+        `CREATE DATABASE ${admin.escapeIdentifier(name)}
+           TEMPLATE ${admin.escapeIdentifier(settings.template)}`,
+      ),
+    );
+  });
+
+  afterAll(async () => {
+    await Promise.all([owner.end(), runtime.end()]);
+    await runAsAdmin(settings.adminUrl, (admin) =>
+      admin.query(`DROP DATABASE IF EXISTS ${admin.escapeIdentifier(name)} WITH (FORCE)`),
+    );
+  });
+
+  return {
+    asRuntime: (context, work) => inTransaction(runtime, context, work),
+    asOwner: (context, work) => inTransaction(owner, context, work),
+  };
+}
+
+async function runAsAdmin(
+  adminUrl: string,
+  work: (admin: pg.Client) => Promise<unknown>,
+): Promise<void> {
+  const admin = new pg.Client({ connectionString: adminUrl });
+  await admin.connect();
+  try {
+    await work(admin);
+  } finally {
+    await admin.end();
+  }
+}
+
+async function inTransaction<T>(pool: pg.Pool, context: RequestContext, work: Work<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await setContext(client, 'app.workspace_id', context.workspaceId);
+    await setContext(client, 'app.user_id', context.userId);
+    const result = await work(client);
+    // After a failed statement, PostgreSQL answers ROLLBACK to COMMIT, without an error.
+    const { command } = await client.query('COMMIT');
+    if (command !== 'COMMIT') {
+      throw new Error('Nothing was committed: the test swallowed an SQL error in its transaction.');
+    }
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function setContext(
+  client: pg.PoolClient,
+  setting: 'app.workspace_id' | 'app.user_id',
+  value: string | undefined,
+): Promise<void> {
+  if (value !== undefined) {
+    await client.query('SELECT set_config($1, $2, true)', [setting, value]);
+  }
+}

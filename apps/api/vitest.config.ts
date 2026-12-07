@@ -1,5 +1,5 @@
 import { defaultServerConditions } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   // Workspace packages (@portolens/*) are read from their TypeScript sources, not from dist/
@@ -19,7 +19,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts', 'scripts/**/*.spec.ts'],
     environment: 'node',
     restoreMocks: true,
     // The first NestJS module compilation of a test file takes about 150 ms but went past the
@@ -27,5 +26,25 @@ export default defineConfig({
     // still fails fast on a real hang.
     testTimeout: 15_000,
     hookTimeout: 15_000,
+    // Two projects (ADR 0015): `npm test` never needs a database, `npm run test:integration` does.
+    // `extends: true` inherits everything above.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.spec.ts', 'test/**/*.spec.ts', 'scripts/**/*.spec.ts'],
+          exclude: [...configDefaults.exclude, '**/*.int.spec.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['test/integration/**/*.int.spec.ts'],
+          globalSetup: ['test/integration/support/global-setup.ts'],
+        },
+      },
+    ],
   },
 });

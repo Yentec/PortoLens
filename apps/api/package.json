@@ -1,6 +1,6 @@
 {
   "name": "@portolens/api",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,8 +16,9 @@
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsc --project tsconfig.json && tsc --project scripts/tsconfig.json",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run --project unit",
+    "test:watch": "vitest --project unit",
+    "test:integration": "vitest run --project integration"
   },
   "dependencies": {
     "@nestjs/common": "12.6.0",

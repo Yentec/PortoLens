@@ -12,10 +12,12 @@ function readWith(overrides: Environment): () => unknown {
 }
 
 describe('readRoleCredentials', () => {
-  it('takes the role passwords from their connection URLs', () => {
+  it('returns the checked URLs and the role passwords they contain', () => {
     expect(readRoleCredentials(VALID)).toEqual({
       adminUrl: 'postgresql://portolens:admin-secret@127.0.0.1:5432/portolens',
+      runtimeUrl: 'postgresql://app_runtime:runtime-secret@127.0.0.1:5432/portolens',
       runtimePassword: 'runtime-secret',
+      migratorUrl: 'postgresql://app_migrator:migrator-secret@127.0.0.1:5432/portolens',
       migratorPassword: 'migrator-secret',
     });
   });

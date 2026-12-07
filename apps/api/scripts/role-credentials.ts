@@ -12,7 +12,9 @@ export const MIGRATOR_ROLE = 'app_migrator';
 export interface RoleCredentials {
   /** Administrator connection (local and CI only): creates the roles. */
   readonly adminUrl: string;
+  readonly migratorUrl: string;
   readonly migratorPassword: string;
+  readonly runtimeUrl: string;
   readonly runtimePassword: string;
 }
 
@@ -29,7 +31,9 @@ export function readRoleCredentials(env: Environment): RoleCredentials {
 
   return {
     adminUrl: admin.href,
+    runtimeUrl: runtime.href,
     runtimePassword: roleUrlPassword(runtime, 'DATABASE_URL', RUNTIME_ROLE, admin),
+    migratorUrl: migrator.href,
     migratorPassword: roleUrlPassword(migrator, 'DATABASE_MIGRATOR_URL', MIGRATOR_ROLE, admin),
   };
 }
