@@ -27,6 +27,9 @@ paths:
   revoke what a table must not allow in its own migration (e.g. append-only logs). New functions
   are not executable by `PUBLIC`: grant `EXECUTE` to `app_runtime` when a policy or a trigger
   function calls them (trigger functions themselves need no grant).
+- `ON DELETE CASCADE` runs with the rights of the table owner: revoking `DELETE` on a table does not
+  protect its rows while the role can delete a parent row (verified with `workspace` and
+  `audit_event`). Revoke it on the parent too.
 - Set `onUpdate` and `onDelete` explicitly on every relation (`NoAction` by default; Prisma would
   otherwise use `CASCADE` on update).
 - Money columns `Decimal @db.Decimal(19, 4)`; business dates `@db.Date`; instants
