@@ -45,4 +45,14 @@ describe('audit log', () => {
     );
     expect(rows).toEqual([{ action: 'workspace.created' }]);
   });
+
+  it('keeps events unchanged even for the table owner', async () => {
+    const workspaceId = await createAuditedWorkspace();
+
+    const attempt = database.asOwner({ workspaceId }, (client) =>
+      client.query(`UPDATE audit_event SET action = 'x' WHERE workspace_id = $1`, [workspaceId]),
+    );
+
+    await expect(attempt).rejects.toMatchObject({ constraint: 'audit_event_append_only' });
+  });
 });
