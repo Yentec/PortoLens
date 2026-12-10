@@ -7,6 +7,25 @@ import type { PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import type { RequestContext, TestDatabase } from './test-database.js';
 
+/**
+ * The tables under Row-Level Security, with the column that holds their workspace. The schema lint
+ * checks their policies; tenant-isolation.int.spec.ts checks this list against the catalog.
+ */
+export const WORKSPACE_TABLES = {
+  workspace: 'id',
+  membership: 'workspace_id',
+  account: 'workspace_id',
+  category: 'workspace_id',
+  operation: 'workspace_id',
+  entry: 'workspace_id',
+  line: 'workspace_id',
+  checkpoint: 'workspace_id',
+  audit_event: 'workspace_id',
+  idempotency_key: 'workspace_id',
+} as const;
+
+export type WorkspaceTable = keyof typeof WORKSPACE_TABLES;
+
 const ACCOUNT_KINDS = {
   checking: 'CHECKING',
   savings: 'SAVINGS',
@@ -60,6 +79,7 @@ export interface Ledger {
   /** Adjustment of the checking account to the checkpoint. */
   readonly adjustment: { readonly operationId: string; readonly entryId: string };
   readonly auditEventId: string;
+  readonly idempotencyKey: string;
 }
 
 /** Creates a workspace, its owner and a valid ledger, committed as the table owner. */
@@ -203,6 +223,14 @@ export async function createLedger(database: TestDatabase): Promise<Ledger> {
       [auditEventId, workspaceId, userId, groceries],
     );
 
+    const idempotencyKey = uuidv7();
+    await client.query(
+      `INSERT INTO idempotency_key
+         (workspace_id, key, request_hash, response_status, response_body, expires_at)
+       VALUES ($1, $2, 'sha256:0', 201, '{}', now() + interval '1 day')`,
+      [workspaceId, idempotencyKey],
+    );
+
     return {
       ...ledger,
       opening: { operationId: opening, entryId: openingEntry },
@@ -213,6 +241,7 @@ export async function createLedger(database: TestDatabase): Promise<Ledger> {
       checkpointId,
       adjustment: { operationId: adjustment, entryId: adjustmentEntry },
       auditEventId,
+      idempotencyKey,
     };
   });
 }
@@ -295,6 +324,24 @@ export async function insertLine(
     ],
   );
   return id;
+}
+
+/** The rows of a workspace in each workspace table, counted as the table owner. */
+export async function countRows(
+  database: TestDatabase,
+  { context }: Pick<Ledger, 'context'>,
+): Promise<Record<WorkspaceTable, number>> {
+  const counts = Object.keys(WORKSPACE_TABLES).map(
+    (table) => `(SELECT count(*)::int FROM ${table}) AS ${table}`,
+  );
+  const { rows } = await database.asOwner(context, (client) =>
+    client.query<Record<WorkspaceTable, number>>(`SELECT ${counts.join(', ')}`),
+  );
+  const [row] = rows;
+  if (row === undefined) {
+    throw new Error('The count query returned no row.');
+  }
+  return row;
 }
 
 function capitalize(name: string): string {

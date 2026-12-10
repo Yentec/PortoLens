@@ -1,14 +1,16 @@
 import type { PoolClient } from 'pg';
 import { describe, expect, it } from 'vitest';
 import {
+  countRows,
   createLedger,
   insertEntry,
   insertLine,
   insertOperation,
   type Ledger,
   type OperationType,
+  WORKSPACE_TABLES,
 } from './support/ledger-fixtures.js';
-import { type TestDatabase, useTestDatabase } from './support/test-database.js';
+import { useTestDatabase } from './support/test-database.js';
 
 // The structure of an operation (ADR 0004) is checked at COMMIT by deferred constraint triggers:
 // the application writes an operation, its entries and its lines in any order within one
@@ -236,36 +238,11 @@ describe('operation structure', () => {
       client.query('DELETE FROM workspace WHERE id = $1', [ledger.workspaceId]),
     );
 
-    expect(await countRows(database, ledger)).toEqual(EMPTY);
+    const empty = Object.fromEntries(Object.keys(WORKSPACE_TABLES).map((table) => [table, 0]));
+    expect(await countRows(database, ledger)).toEqual(empty);
     expect(await countRows(database, other)).toEqual(otherRows);
   });
 });
-
-const WORKSPACE_TABLES = [
-  'membership',
-  'account',
-  'category',
-  'operation',
-  'entry',
-  'line',
-  'checkpoint',
-  'audit_event',
-  'idempotency_key',
-] as const;
-
-const EMPTY = Object.fromEntries(WORKSPACE_TABLES.map((table) => [table, 0]));
-
-async function countRows(
-  database: TestDatabase,
-  { context }: Ledger,
-): Promise<Record<string, number>> {
-  const { rows } = await database.asOwner(context, (client) =>
-    client.query<Record<string, number>>(
-      `SELECT ${WORKSPACE_TABLES.map((table) => `(SELECT count(*)::int FROM ${table}) AS ${table}`).join(', ')}`,
-    ),
-  );
-  return rows[0] ?? {};
-}
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
