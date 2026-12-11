@@ -16,9 +16,35 @@ concurrency:
 
 jobs:
   checks:
-    name: Format, lint, types, tests, build
+    name: Format, lint, types, tests, database, build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+
+    services:
+      postgres:
+        # Same image as compose.yaml: keep both versions aligned.
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: portolens
+          POSTGRES_PASSWORD: ci-admin-password
+          POSTGRES_DB: portolens
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready --username portolens --dbname portolens"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # Throwaway credentials, not secrets: the service container above only lives during this job
+    # and is only reachable from the runner. Same variables as .env.example, one URL per role.
+    env:
+      DATABASE_URL: postgresql://app_runtime:ci-runtime-password@127.0.0.1:5432/portolens
+      DATABASE_MIGRATOR_URL: postgresql://app_migrator:ci-migrator-password@127.0.0.1:5432/portolens
+      DATABASE_ADMIN_URL: postgresql://portolens:ci-admin-password@127.0.0.1:5432/portolens
+      # No Prisma update check nor telemetry: its banner advises prisma@latest, a release candidate.
+      CHECKPOINT_DISABLE: 1
+
     steps:
       # Third-party actions are pinned to a full commit SHA (the tag can be moved, a SHA cannot).
       - name: Check out the repository
@@ -53,6 +79,26 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      # Database checks, in the order of ADR 0015: roles, migrations as in production, drift,
+      # schema lint, then the integration tests (which build their own template database).
+      - name: Create the PostgreSQL roles
+        run: npm run db:roles
+
+      - name: Create the shadow database
+        run: npm run db:shadow
+
+      - name: Apply the migrations
+        run: npm run db:migrate
+
+      - name: Check the schema drift
+        run: npm run db:drift
+
+      - name: Lint the database schema
+        run: npm run test:integration -w @portolens/api -- test/integration/schema-lint.int.spec.ts
+
+      - name: Run integration tests
+        run: npm run test:integration
 
       - name: Build
         run: npm run build
