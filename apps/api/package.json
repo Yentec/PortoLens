@@ -1,6 +1,6 @@
 {
   "name": "@portolens/api",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "db:migrate:new": "prisma migrate dev --create-only",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
+    "db:drift": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code",
     "build": "nest build",
     "postbuild": "node --eval \"await import('./dist/generated/prisma/client.js')\"",
     "dev": "nest start --watch",

@@ -36,20 +36,21 @@ receive code. These rules apply to every task.
 
 ## Commands (run from the repository root)
 
-| Command                                                  | Purpose                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| `npm run verify`                                         | Every check, tests and build. Needs the database (`db:up`)     |
-| `npm test` / `npm test -w @portolens/api`                | Tests without a database / one workspace                       |
-| `npm run test:integration`                               | `*.int.spec.ts` of the API, on real databases (`db:up`)        |
-| `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                              |
-| `npm run format`                                         | Prettier (never format by hand)                                |
-| `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)               |
-| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)             |
-| `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)     |
-| `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)   |
-| `npm run db:shadow`                                      | Create the shadow database of `migrate dev` (after `db:roles`) |
-| `npm run db:migrate:new -- --name <name>`                | Write the next migration from the schema, without applying it  |
-| `npm run db:migrate` / `db:migrate:status`               | Apply pending migrations (`migrate deploy`) / show their state |
+| Command                                                  | Purpose                                                                                            |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run verify`                                         | Every check, tests and build. Needs the database and its shadow (`db:up`, `db:roles`, `db:shadow`) |
+| `npm test` / `npm test -w @portolens/api`                | Tests without a database / one workspace                                                           |
+| `npm run test:integration`                               | `*.int.spec.ts` of the API, on real databases (`db:up`)                                            |
+| `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                                                                  |
+| `npm run format`                                         | Prettier (never format by hand)                                                                    |
+| `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)                                                   |
+| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)                                                 |
+| `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)                                         |
+| `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)                                       |
+| `npm run db:shadow`                                      | Create the shadow database of `migrate dev` and `db:drift` (after `db:roles`)                      |
+| `npm run db:migrate:new -- --name <name>`                | Write the next migration from the schema, without applying it                                      |
+| `npm run db:migrate` / `db:migrate:status`               | Apply pending migrations (`migrate deploy`) / show their state                                     |
+| `npm run db:drift`                                       | Fail when the migrations, replayed in the shadow database, do not produce `schema.prisma`          |
 
 ## Repository layout
 
