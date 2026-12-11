@@ -7,7 +7,8 @@ transfers, refunds, checkpoints, dashboard), then grows optional modules.
 - **Architecture decisions**: `docs/adr/` (index in `docs/adr/README.md`). Read the ADRs of the area
   you touch before changing it. Never contradict an accepted ADR: propose a new ADR instead (ADR 0000).
 - **Roadmap and current status**: `docs/roadmap.md`. Update it at the end of each lot.
-- **Data model draft** (validated design, not yet applied): `docs/design/data-model-draft/`.
+- **Data model**: `apps/api/prisma/schema.prisma` and its migrations (rules in
+  `.claude/rules/database.md`). The design draft is superseded (`docs/design/data-model-draft/`).
 
 ## Working with the developer
 
@@ -127,3 +128,9 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   `.ts` in relative imports, `import type` for types (own `tsconfig.json`, ADR 0017).
 - `new URL()` keeps the user and password of a connection URL percent-encoded: decode them before
   use (`scripts/role-credentials.ts`).
+- The `main` ruleset requires the CI job by its name: renaming the job in `ci.yml` leaves the
+  pull request waiting for the old name until the ruleset is updated on GitHub.
+- Dependabot updates neither `compose.yaml` nor the service image of `ci.yml`: bump the
+  `postgres` image by hand, in both files at once.
+- SQL rules found while writing the migrations and the integration tests (RLS, privileges,
+  `public."line"`) live in `.claude/rules/database.md`.

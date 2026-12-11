@@ -2,6 +2,7 @@
 paths:
   - 'apps/api/prisma/**'
   - '**/*.sql'
+  - 'apps/api/test/integration/**'
 ---
 
 # Database and migration rules (ADR 0009, 0010)
@@ -34,4 +35,18 @@ paths:
   otherwise use `CASCADE` on update).
 - Money columns `Decimal @db.Decimal(19, 4)`; business dates `@db.Date`; instants
   `@db.Timestamptz(3)`; ids `@db.Uuid` without database default.
-- Start from the validated draft in `docs/design/data-model-draft/`.
+- `pg_catalog` is searched first and has a `line` type: write `public."line"` wherever the table
+  name is used as a type (`NULL::public."line"`).
+
+## Testing RLS and privileges (verified in lot 2)
+
+- The RLS `WITH CHECK` runs before the CHECK, unique and foreign key constraints: a test that
+  expects a constraint violation must write in the row's own workspace, or it gets the RLS error.
+- When an `UPDATE`'s `WHERE` (or `RETURNING`) reads columns, the new row must also pass the
+  `SELECT` policies (`USING`): a policy written for `UPDATE` alone does not decide the outcome.
+- SQLSTATE 42501 covers both an RLS violation and a missing privilege: assert the message too.
+
+## Schema of record
+
+- The schema of record is `apps/api/prisma/schema.prisma` with its migrations: the design draft in
+  `docs/design/data-model-draft/` is superseded and no longer maintained.
