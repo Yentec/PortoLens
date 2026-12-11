@@ -34,4 +34,5 @@ paths:
   otherwise use `CASCADE` on update).
 - Money columns `Decimal @db.Decimal(19, 4)`; business dates `@db.Date`; instants
   `@db.Timestamptz(3)`; ids `@db.Uuid` without database default.
-- Start from the validated draft in `docs/design/data-model-draft/`.
+- The schema of record is `apps/api/prisma/schema.prisma` with its migrations: the design draft in
+  `docs/design/data-model-draft/` is superseded and no longer maintained.

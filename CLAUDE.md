@@ -7,7 +7,8 @@ transfers, refunds, checkpoints, dashboard), then grows optional modules.
 - **Architecture decisions**: `docs/adr/` (index in `docs/adr/README.md`). Read the ADRs of the area
   you touch before changing it. Never contradict an accepted ADR: propose a new ADR instead (ADR 0000).
 - **Roadmap and current status**: `docs/roadmap.md`. Update it at the end of each lot.
-- **Data model draft** (validated design, not yet applied): `docs/design/data-model-draft/`.
+- **Data model**: `apps/api/prisma/schema.prisma` and its migrations (rules in
+  `.claude/rules/database.md`). The design draft is superseded (`docs/design/data-model-draft/`).
 
 ## Working with the developer
 

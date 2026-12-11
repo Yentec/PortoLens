@@ -1,7 +1,7 @@
 // Portolens database schema (ADR 0005, 0009, 0010).
 //
-// Models come from the validated draft in docs/design/data-model-draft/. Workflow and column
-// conventions: .claude/rules/database.md. `prisma db push` is forbidden (ADR 0010).
+// Models come from the data model draft validated during the design phase (lot 2). Workflow and
+// column conventions: .claude/rules/database.md. `prisma db push` is forbidden (ADR 0010).
 // The connection URL is not set here: prisma.config.ts provides it (Prisma 7).
 //
 // Conventions
