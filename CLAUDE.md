@@ -36,14 +36,21 @@ receive code. These rules apply to every task.
 
 ## Commands (run from the repository root)
 
-| Command                                                  | Purpose                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| `npm run verify`                                         | Whole CI locally: format, lint, lint:deps, types, tests, build |
-| `npm test` / `npm test -w @portolens/api`                | All tests / one workspace                                      |
-| `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                              |
-| `npm run format`                                         | Prettier (never format by hand)                                |
-| `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)               |
-| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)             |
+| Command                                                  | Purpose                                                                                            |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run verify`                                         | Every check, tests and build. Needs the database and its shadow (`db:up`, `db:roles`, `db:shadow`) |
+| `npm test` / `npm test -w @portolens/api`                | Tests without a database / one workspace                                                           |
+| `npm run test:integration`                               | `*.int.spec.ts` of the API, on real databases (`db:up`)                                            |
+| `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                                                                  |
+| `npm run format`                                         | Prettier (never format by hand)                                                                    |
+| `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)                                                   |
+| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)                                                 |
+| `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)                                         |
+| `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)                                       |
+| `npm run db:shadow`                                      | Create the shadow database of `migrate dev` and `db:drift` (after `db:roles`)                      |
+| `npm run db:migrate:new -- --name <name>`                | Write the next migration from the schema, without applying it                                      |
+| `npm run db:migrate` / `db:migrate:status`               | Apply pending migrations (`migrate deploy`) / show their state                                     |
+| `npm run db:drift`                                       | Fail when the migrations, replayed in the shadow database, do not produce `schema.prisma`          |
 
 ## Repository layout
 
@@ -99,5 +106,24 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - `fetch` does not reject on HTTP errors: always check `response.ok`.
 - dependency-cruiser stops on a missing folder: add `packages` to `lint:deps` when it exists.
 - Prisma defaults foreign keys to `ON UPDATE CASCADE`: always set `onUpdate`/`onDelete` explicitly.
+- Prisma does not run a migration in one transaction: wrap each new migration in `BEGIN`/`COMMIT`.
+  PL/pgSQL functions pin their `search_path` (a temporary table could shadow the tables they read).
 - Deferred constraint triggers never run on `ROLLBACK`: integration tests commit for real, one
   database per test file, connected as `app_runtime` (a superuser bypasses RLS). See ADR 0015.
+  Use `useTestDatabase()` (`apps/api/test/integration/support/`): `asOwner` prepares data and needs
+  a workspace context too (RLS is forced), `asRuntime` runs the tested SQL.
+- Databases named `<database>_test_*` belong to the integration tests, which drop them on every run.
+- PostgreSQL answers `ROLLBACK` to a `COMMIT` sent after a failed statement, without any error:
+  never swallow an SQL error inside a transaction.
+- The npm `latest` tag of `prisma` points to an 8.0 release candidate: always install an explicit
+  stable version (`prisma@7.x.y`), and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg`
+  on the same version.
+- The Prisma client is generated into `apps/api/src/generated/prisma` (inside `rootDir`, so
+  `nest build` emits it). Its files are `@ts-nocheck`: type-checking never sees an error there,
+  which is why the API `postbuild` imports the built client with Node.js.
+- Prisma 7 does not read `.env`: `apps/api/prisma.config.ts` loads the root `.env` itself. Do not
+  use `env()` from `prisma/config` there: it fails `prisma generate` when a variable is missing.
+- `apps/api/scripts/` runs with Node.js type stripping, without a build: erasable syntax only,
+  `.ts` in relative imports, `import type` for types (own `tsconfig.json`, ADR 0017).
+- `new URL()` keeps the user and password of a connection URL percent-encoded: decode them before
+  use (`scripts/role-credentials.ts`).
