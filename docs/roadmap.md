@@ -8,7 +8,7 @@ that works, is tested and passes CI. Sizes are relative (S < M < L).
 | 0   | Foundations: monorepo, TypeScript, Prettier, ESLint, ADRs, API and web skeletons, tests, PostgreSQL, dependency-cruiser, CI                        | M    | Done (packages 0.2.0) |
 | 1   | `packages/primitives` (`Money`, `Currency`, `CalendarDate`, time zones), API `IdGenerator` (UUIDv7), `contracts` skeleton; unit and property tests | S    | Done (packages 0.3.0) |
 | 2   | Data foundation: Prisma schema and migrations (from the draft), RLS, roles script, test databases per file, schema lint tests                      | M    | Done (packages 0.4.0) |
-| 3   | Platform: request context, unit of work, Problem Details, `ZodValidationPipe`, idempotency, audit, helmet, throttler, database readiness check     | M    | Next                  |
+| 3   | Platform: request context, unit of work, Problem Details, `ZodValidationPipe`, idempotency, audit, helmet, throttler, database readiness check     | M    | In progress           |
 | 4   | Identity and workspace: Better Auth, sessions, guards, workspace creation with default categories                                                  | L    | To do                 |
 | 5   | Accounts and categories                                                                                                                            | M    | To do                 |
 | 6   | Transactions: splits, fixed charges, voiding, operation list                                                                                       | L    | To do                 |

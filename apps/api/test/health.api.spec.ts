@@ -8,12 +8,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import { testConfig } from './support/test-config.js';
 
 describe('GET /api/health', () => {
   let app: INestApplication<Server>;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule.register(testConfig())],
+    }).compile();
     app = configureApp(moduleRef.createNestApplication<INestApplication<Server>>());
     await app.init();
   });

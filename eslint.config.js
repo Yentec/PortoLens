@@ -53,6 +53,24 @@ export default defineConfig(
     },
   },
 
+  // API configuration: only main.ts reads the process environment, validated at startup
+  // (src/config/app-config.ts). Elsewhere, an unvalidated variable could be missing or malformed.
+  {
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/main.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'process',
+          property: 'env',
+          message:
+            'Inject AppConfig instead: main.ts validates the environment once, at startup (add the variable to src/config/app-config.ts).',
+        },
+      ],
+    },
+  },
+
   // React: rules of hooks (call order, dependencies) for the web app only.
   {
     files: ['apps/web/**/*.{ts,tsx}'],

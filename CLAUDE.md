@@ -44,7 +44,7 @@ receive code. These rules apply to every task.
 | `npm run test:integration`                               | `*.int.spec.ts` of the API, on real databases (`db:up`)                                            |
 | `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                                                                  |
 | `npm run format`                                         | Prettier (never format by hand)                                                                    |
-| `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)                                                   |
+| `npm run dev:api` / `npm run dev:web`                    | API on :3000 (loads the root `.env`), web on :5173 (Vite proxies `/api`)                           |
 | `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)                                                 |
 | `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)                                         |
 | `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)                                       |

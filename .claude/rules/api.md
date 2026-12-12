@@ -16,4 +16,7 @@ paths:
   of another workspace answers 404.
 - Global HTTP settings live in `src/app.setup.ts` (`configureApp`), shared by `main.ts` and tests.
 - Configuration comes from environment variables validated at startup; document each new variable
-  in `.env.example`.
+  in `.env.example`. Only `src/main.ts` reads `process.env` (ESLint): it calls `loadConfig`
+  (`src/config/app-config.ts`) before NestJS starts and passes the result to
+  `AppModule.register(config)`; providers inject `AppConfig`, tests use `testConfig()`.
+  Errors name the variables, never their values (a URL holds a password).
