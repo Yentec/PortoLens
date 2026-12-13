@@ -14,7 +14,14 @@ paths:
 - HTTP: REST under `/api/v1/workspaces/:workspaceId/…`; `ETag` + `If-Match` (428 / 412);
   `Idempotency-Key` on every `POST`; errors as `application/problem+json` with a `code`; a resource
   of another workspace answers 404.
-- Global HTTP settings live in `src/app.setup.ts` (`configureApp`), shared by `main.ts` and tests.
+- Errors (ADR 0019): business rules throw a `DomainError` subclass (422); anything the filter does
+  not recognise, bare `HttpException`s included, is a bug (500, logged). A new code joins
+  `ERROR_CODES`, with its en + fr translations, in the same commit as the code that raises it; a
+  library that throws an `HttpException` gets its entry in `platform/http/problem.ts`. Never log an
+  error object, only its stack: PostgreSQL errors carry row values in `detail`.
+- Global HTTP settings live in `src/app.setup.ts` (`configureApp` and `APP_OPTIONS`), shared by
+  `main.ts` and tests (`startTestApp()`, with the probe routes of `test/support/probe.module.ts`).
+  Only JSON bodies are read, up to 100 kB.
 - Configuration comes from environment variables validated at startup; document each new variable
   in `.env.example`. Only `src/main.ts` reads `process.env` (ESLint): it calls `loadConfig`
   (`src/config/app-config.ts`) before NestJS starts and passes the result to

@@ -1,0 +1,89 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  InternalServerErrorException,
+  NotFoundException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
+import { problemDetailsSchema } from '@portolens/contracts';
+import { DomainError, PrimitiveError } from '@portolens/primitives';
+import { describe, expect, it } from 'vitest';
+
+import { toProblem } from './problem.js';
+
+class UnlistedRuleError extends DomainError {}
+
+const INTERNAL_ERROR = {
+  type: 'about:blank',
+  title: 'Internal Server Error',
+  status: 500,
+  code: 'INTERNAL_ERROR',
+  params: {},
+};
+
+describe('toProblem', () => {
+  it('maps a business rule to 422 with its code and params', () => {
+    const error = new PrimitiveError('MONEY_SCALE_EXCEEDED', 'Too many decimals.', { scale: 2 });
+
+    expect(toProblem(error)).toEqual({
+      body: {
+        type: 'about:blank',
+        title: 'Unprocessable Entity',
+        status: 422,
+        code: 'MONEY_SCALE_EXCEEDED',
+        params: { scale: 2 },
+      },
+    });
+  });
+
+  it('treats a business rule whose code is not in ERROR_CODES as a bug', () => {
+    const problem = toProblem(new UnlistedRuleError('RULE_NOBODY_LISTED', 'A rule is broken.'));
+
+    expect(problem.body).toEqual(INTERNAL_ERROR);
+    expect(problem.bug).toContain('RULE_NOBODY_LISTED');
+  });
+
+  it.each([
+    [new BadRequestException(), 400, 'MALFORMED_REQUEST'],
+    [new NotFoundException(), 404, 'NOT_FOUND'],
+    [new PayloadTooLargeException(), 413, 'PAYLOAD_TOO_LARGE'],
+    [new UnsupportedMediaTypeException(), 415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ])('maps %s to its status and code, without logging it', (exception, status, code) => {
+    const problem = toProblem(exception);
+
+    expect(problem.body).toMatchObject({ status, code, params: {} });
+    expect(problem.bug).toBeUndefined();
+  });
+
+  it.each([
+    ['an HttpException without an error code', new ForbiddenException()],
+    ['a 5xx HttpException', new InternalServerErrorException()],
+    ['any other error', new Error('unexpected')],
+    [
+      'an error whose `code` happens to be listed',
+      Object.assign(new Error(), { code: 'NOT_FOUND' }),
+    ],
+    ['a thrown string', 'unexpected'],
+    ['undefined', undefined],
+  ])('maps %s to 500 and reports it as a bug', (_label, exception) => {
+    const problem = toProblem(exception);
+
+    expect(problem.body).toEqual(INTERNAL_ERROR);
+    expect(problem.bug).toBeDefined();
+  });
+
+  it('never copies the message of an exception into the body', () => {
+    for (const exception of [
+      new Error('SENTINEL'),
+      new NotFoundException('SENTINEL'),
+      new ForbiddenException('SENTINEL'),
+      new PrimitiveError('MONEY_INVALID_AMOUNT', 'SENTINEL'),
+    ]) {
+      const { body } = toProblem(exception);
+
+      expect(JSON.stringify(body)).not.toContain('SENTINEL');
+      expect(problemDetailsSchema.strict().safeParse(body).success).toBe(true);
+    }
+  });
+});

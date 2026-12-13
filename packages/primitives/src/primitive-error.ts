@@ -1,3 +1,5 @@
+import { DomainError, type DomainErrorParams } from './domain-error.js';
+
 /**
  * Stable codes of the errors raised by @portolens/primitives, translated by the web app as
  * `errors.<CODE>`. A runtime list (not only a type) so that the contracts can expose every code
@@ -13,23 +15,16 @@ export const PRIMITIVE_ERROR_CODES = [
 
 export type PrimitiveErrorCode = (typeof PRIMITIVE_ERROR_CODES)[number];
 
-export type PrimitiveErrorParams = Readonly<Record<string, string | number>>;
+export type PrimitiveErrorParams = DomainErrorParams;
 
 /**
- * A value rejected by a primitive (Money, CalendarDate…). The API maps it to a Problem Details
- * response carrying `code` and `params`; the message is for developers and logs only.
- *
- * Messages never include the rejected value: amounts are personal financial data and must not
- * reach the logs.
+ * A value rejected by a primitive (Money, CalendarDate…). Like any DomainError, the API maps it to
+ * a Problem Details response carrying `code` and `params`, and its message never includes the
+ * rejected value.
  */
-export class PrimitiveError extends Error {
-  readonly code: PrimitiveErrorCode;
-  readonly params: PrimitiveErrorParams;
-
+export class PrimitiveError extends DomainError<PrimitiveErrorCode> {
   constructor(code: PrimitiveErrorCode, message: string, params: PrimitiveErrorParams = {}) {
-    super(message);
+    super(code, message, params);
     this.name = 'PrimitiveError';
-    this.code = code;
-    this.params = params;
   }
 }

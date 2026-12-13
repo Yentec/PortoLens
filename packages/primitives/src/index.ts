@@ -2,6 +2,8 @@
 export { CalendarDate } from './calendar-date.js';
 export { CURRENCIES, currencyScale, isCurrency } from './currency.js';
 export type { Currency } from './currency.js';
+export { DomainError } from './domain-error.js';
+export type { DomainErrorParams } from './domain-error.js';
 export { Money } from './money.js';
 export type { MoneyJson } from './money.js';
 export { PRIMITIVE_ERROR_CODES, PrimitiveError } from './primitive-error.js';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DomainError } from './domain-error.js';
 import { PRIMITIVE_ERROR_CODES, PrimitiveError } from './primitive-error.js';
 
 describe('PRIMITIVE_ERROR_CODES', () => {
@@ -15,10 +16,10 @@ describe('PRIMITIVE_ERROR_CODES', () => {
 });
 
 describe('PrimitiveError', () => {
-  it('carries its code and params and is a regular Error', () => {
+  it('carries its code and params and is a DomainError (422 in the API)', () => {
     const error = new PrimitiveError('MONEY_SCALE_EXCEEDED', 'Too many decimals.', { scale: 2 });
 
-    expect(error).toBeInstanceOf(Error);
+    expect(error).toBeInstanceOf(DomainError);
     expect(error.name).toBe('PrimitiveError');
     expect(error.code).toBe('MONEY_SCALE_EXCEEDED');
     expect(error.params).toEqual({ scale: 2 });

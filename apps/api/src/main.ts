@@ -2,9 +2,10 @@ import 'reflect-metadata';
 
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app.module.js';
-import { configureApp } from './app.setup.js';
+import { APP_OPTIONS, configureApp } from './app.setup.js';
 import { type AppConfig, InvalidConfigError, loadConfig } from './config/app-config.js';
 
 async function bootstrap(): Promise<void> {
@@ -22,7 +23,9 @@ async function bootstrap(): Promise<void> {
     throw error;
   }
 
-  const app = configureApp(await NestFactory.create(AppModule.register(config)));
+  const app = configureApp(
+    await NestFactory.create<NestExpressApplication>(AppModule.register(config), APP_OPTIONS),
+  );
   await app.listen(config.port);
 
   Logger.log(`API listening on http://localhost:${config.port}/api`, 'Bootstrap');

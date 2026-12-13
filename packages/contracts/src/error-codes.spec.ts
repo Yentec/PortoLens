@@ -8,6 +8,12 @@ describe('ERROR_CODES', () => {
     expect(ERROR_CODES).toEqual(expect.arrayContaining([...PRIMITIVE_ERROR_CODES]));
   });
 
+  it('uses UPPER_SNAKE codes, the API format for enumerations (ADR 0012)', () => {
+    for (const code of ERROR_CODES) {
+      expect(code).toMatch(/^[A-Z]+(_[A-Z]+)*$/);
+    }
+  });
+
   it('lists each code once', () => {
     expect(new Set(ERROR_CODES).size).toBe(ERROR_CODES.length);
   });

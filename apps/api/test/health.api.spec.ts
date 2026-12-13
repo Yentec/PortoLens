@@ -1,24 +1,15 @@
-import type { Server } from 'node:http';
-
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { healthResponseSchema } from '@portolens/contracts';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { AppModule } from '../src/app.module.js';
-import { configureApp } from '../src/app.setup.js';
-import { testConfig } from './support/test-config.js';
+import { startTestApp } from './support/test-app.js';
 
 describe('GET /api/health', () => {
-  let app: INestApplication<Server>;
+  let app: NestExpressApplication;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.register(testConfig())],
-    }).compile();
-    app = configureApp(moduleRef.createNestApplication<INestApplication<Server>>());
-    await app.init();
+    app = await startTestApp();
   });
 
   afterAll(async () => {
@@ -37,11 +28,5 @@ describe('GET /api/health', () => {
 
     // strict(): the API must not even send fields that the contract does not declare.
     expect(healthResponseSchema.strict().safeParse(response.body).success).toBe(true);
-  });
-
-  it('answers 404 outside the known routes', async () => {
-    const response = await request(app.getHttpServer()).get('/api/unknown');
-
-    expect(response.status).toBe(404);
   });
 });

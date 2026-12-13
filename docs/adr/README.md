@@ -24,5 +24,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0016](0016-deferred-capabilities.md)                  | Deferred capabilities                      | Accepted |
 | [0017](0017-erasable-syntax-scope.md)                  | Scope of `erasableSyntaxOnly`              | Accepted |
 | [0018](0018-mutual-validation-at-the-http-boundary.md) | Mutual validation at the HTTP boundary     | Accepted |
+| [0019](0019-problem-details-format.md)                 | Problem Details format                     | Accepted |
 
 New ADRs start from [template.md](template.md).
