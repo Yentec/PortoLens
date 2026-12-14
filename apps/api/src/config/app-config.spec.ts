@@ -23,14 +23,27 @@ function invalidVariables(environment: Record<string, string | undefined>): stri
 
 describe('loadConfig', () => {
   it('maps the environment to the typed configuration', () => {
-    const config = loadConfig({ PORT: '4000', DATABASE_URL });
+    const config = loadConfig({ PORT: '4000', DATABASE_URL, DATABASE_POOL_SIZE: '20' });
 
-    expect(config).toEqual({ port: 4000, database: { url: DATABASE_URL } });
+    expect(config).toEqual({ port: 4000, database: { url: DATABASE_URL, poolSize: 20 } });
   });
 
   it('listens on port 3000 when PORT is absent', () => {
     expect(loadConfig({ DATABASE_URL }).port).toBe(3000);
   });
+
+  it('opens at most 10 connections when DATABASE_POOL_SIZE is absent', () => {
+    expect(loadConfig({ DATABASE_URL }).database.poolSize).toBe(10);
+  });
+
+  it.each(['', '0', '101', '-1', '5.5', 'ten'])(
+    'rejects DATABASE_POOL_SIZE=%j (1 to 100)',
+    (value) => {
+      expect(invalidVariables({ DATABASE_POOL_SIZE: value, DATABASE_URL })).toEqual([
+        'DATABASE_POOL_SIZE',
+      ]);
+    },
+  );
 
   it('ignores the variables it does not know', () => {
     const config = loadConfig({ DATABASE_URL, NODE_ENV: 'production', HOME: '/home/someone' });

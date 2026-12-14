@@ -12,3 +12,13 @@ export const healthResponseSchema = z.object({
 });
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+/**
+ * `GET /api/health/ready`: the API can serve requests, its database answers.
+ * Otherwise the response is a Problem Details one, 503 SERVICE_UNAVAILABLE.
+ */
+export const readinessResponseSchema = z.object({
+  status: z.literal('ready'),
+});
+
+export type ReadinessResponse = z.infer<typeof readinessResponseSchema>;

@@ -17,6 +17,14 @@ const environmentSchema = z.object({
   // The runtime role (app_runtime, ADR 0009). The password is part of the URL: it must never be
   // logged, which is why errors carry Zod messages only (they never include the received value).
   DATABASE_URL: z.url({ protocol: /^postgresql$/ }),
+  // Connections of one API process. Their total over the processes must stay below the limit of
+  // the server (max_connections, 100 by default), which also serves migrations and maintenance.
+  DATABASE_POOL_SIZE: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().min(1).max(100))
+    .default(10),
 });
 
 /**
@@ -31,6 +39,8 @@ export abstract class AppConfig {
   abstract readonly database: {
     /** Connection URL of the runtime role. Contains a password: never log it. */
     readonly url: string;
+    /** Maximum number of connections opened by this process. */
+    readonly poolSize: number;
   };
 }
 
@@ -71,9 +81,9 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     );
   }
 
-  const { PORT, DATABASE_URL } = result.data;
+  const { PORT, DATABASE_URL, DATABASE_POOL_SIZE } = result.data;
   return Object.freeze({
     port: PORT,
-    database: Object.freeze({ url: DATABASE_URL }),
+    database: Object.freeze({ url: DATABASE_URL, poolSize: DATABASE_POOL_SIZE }),
   });
 }

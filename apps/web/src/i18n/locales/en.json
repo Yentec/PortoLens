@@ -21,6 +21,7 @@
     "MONEY_SCALE_EXCEEDED": "The amount can have at most {{scale}} decimal places.",
     "NOT_FOUND": "This item does not exist or is not available to you.",
     "PAYLOAD_TOO_LARGE": "The data sent is too large.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again in a moment.",
     "TIME_ZONE_INVALID": "This time zone is not supported.",
     "UNSUPPORTED_MEDIA_TYPE": "The format of the data sent is not supported."
   }

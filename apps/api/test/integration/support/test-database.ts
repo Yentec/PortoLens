@@ -19,6 +19,8 @@ export interface RequestContext {
 type Work<T> = (client: pg.PoolClient) => Promise<T>;
 
 export interface TestDatabase {
+  /** Connection URL of app_runtime, to start the API on this database (`startTestApp`). */
+  readonly runtimeUrl: string;
   /** Runs the tested SQL in a committed transaction, as the application does (app_runtime). */
   asRuntime<T>(context: RequestContext, work: Work<T>): Promise<T>;
   /**
@@ -26,6 +28,9 @@ export interface TestDatabase {
    * Security is forced, so it needs a context too.
    */
   asOwner<T>(context: RequestContext, work: Work<T>): Promise<T>;
+  /** Simulates an outage: closes every connection and refuses new ones until `restore()`. */
+  interrupt(): Promise<void>;
+  restore(): Promise<void>;
 }
 
 /** Call it once, at the top level of a test file. */
@@ -37,7 +42,12 @@ export function useTestDatabase(): TestDatabase {
   );
   // Pools connect on first use, once beforeAll has created the database.
   const owner = new pg.Pool({ connectionString: databaseUrl(settings.ownerUrl, name), max: 5 });
-  const runtime = new pg.Pool({ connectionString: databaseUrl(settings.runtimeUrl, name), max: 5 });
+  const runtimeUrl = databaseUrl(settings.runtimeUrl, name);
+  const runtime = new pg.Pool({ connectionString: runtimeUrl, max: 5 });
+  for (const pool of [owner, runtime]) {
+    // interrupt() closes idle connections: without a listener, that would end the process.
+    pool.on('error', () => undefined);
+  }
 
   beforeAll(async () => {
     await runAsAdmin(settings.adminUrl, (admin) =>
@@ -56,8 +66,23 @@ export function useTestDatabase(): TestDatabase {
   });
 
   return {
+    runtimeUrl,
     asRuntime: (context, work) => inTransaction(runtime, context, work),
     asOwner: (context, work) => inTransaction(owner, context, work),
+    interrupt: () =>
+      runAsAdmin(settings.adminUrl, async (admin) => {
+        await admin.query(
+          `ALTER DATABASE ${admin.escapeIdentifier(name)} WITH ALLOW_CONNECTIONS false`,
+        );
+        await admin.query(
+          'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1',
+          [name],
+        );
+      }),
+    restore: () =>
+      runAsAdmin(settings.adminUrl, (admin) =>
+        admin.query(`ALTER DATABASE ${admin.escapeIdentifier(name)} WITH ALLOW_CONNECTIONS true`),
+      ),
   };
 }
 

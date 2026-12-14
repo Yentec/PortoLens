@@ -3,7 +3,7 @@
 // domain objects such as Money or CalendarDate; API controllers do that mapping (ADR 0011).
 export { ERROR_CODES } from './error-codes.js';
 export type { ErrorCode } from './error-codes.js';
-export { healthResponseSchema } from './health.js';
-export type { HealthResponse } from './health.js';
+export { healthResponseSchema, readinessResponseSchema } from './health.js';
+export type { HealthResponse, ReadinessResponse } from './health.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';

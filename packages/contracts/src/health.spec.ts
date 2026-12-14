@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { healthResponseSchema } from './health.js';
+import { healthResponseSchema, readinessResponseSchema } from './health.js';
 
 describe('healthResponseSchema', () => {
   it('accepts the response of a live API', () => {
@@ -19,5 +19,15 @@ describe('healthResponseSchema', () => {
 
   it('drops unknown properties, so the API can add one without breaking older clients', () => {
     expect(healthResponseSchema.parse({ status: 'ok', uptime: 42 })).toEqual({ status: 'ok' });
+  });
+});
+
+describe('readinessResponseSchema', () => {
+  it('accepts the response of a ready API', () => {
+    expect(readinessResponseSchema.parse({ status: 'ready' })).toEqual({ status: 'ready' });
+  });
+
+  it('rejects the liveness response: being alive is not being ready', () => {
+    expect(readinessResponseSchema.safeParse({ status: 'ok' }).success).toBe(false);
   });
 });

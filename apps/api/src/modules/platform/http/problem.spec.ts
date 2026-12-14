@@ -10,6 +10,7 @@ import { problemDetailsSchema } from '@portolens/contracts';
 import { DomainError, PrimitiveError } from '@portolens/primitives';
 import { describe, expect, it } from 'vitest';
 
+import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { toProblem } from './problem.js';
 
 class UnlistedRuleError extends DomainError {}
@@ -49,6 +50,7 @@ describe('toProblem', () => {
     [new NotFoundException(), 404, 'NOT_FOUND'],
     [new PayloadTooLargeException(), 413, 'PAYLOAD_TOO_LARGE'],
     [new UnsupportedMediaTypeException(), 415, 'UNSUPPORTED_MEDIA_TYPE'],
+    [new DatabaseUnavailableError(), 503, 'SERVICE_UNAVAILABLE'],
   ])('maps %s to its status and code, without logging it', (exception, status, code) => {
     const problem = toProblem(exception);
 

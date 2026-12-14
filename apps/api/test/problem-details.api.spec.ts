@@ -1,13 +1,9 @@
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import {
-  type ErrorCode,
-  PROBLEM_DETAILS_MEDIA_TYPE,
-  problemDetailsSchema,
-} from '@portolens/contracts';
-import request, { type Response } from 'supertest';
+import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { expectProblem } from './support/expect-problem.js';
 import { startTestApp } from './support/test-app.js';
 
 const BODY_LIMIT_IN_BYTES = 100 * 1024;
@@ -15,13 +11,6 @@ const BODY_LIMIT_IN_BYTES = 100 * 1024;
 /** A JSON body of exactly `bytes` bytes. */
 function jsonOfSize(bytes: number): string {
   return JSON.stringify({ text: 'x'.repeat(bytes - JSON.stringify({ text: '' }).length) });
-}
-
-function expectProblem(response: Response, status: number, code: ErrorCode): void {
-  expect(response.status).toBe(status);
-  expect(response.headers['content-type']).toContain(PROBLEM_DETAILS_MEDIA_TYPE);
-  // strict(): the API must not send members that the contract does not declare (ADR 0015).
-  expect(problemDetailsSchema.strict().parse(response.body)).toMatchObject({ status, code });
 }
 
 describe('Problem Details (ADR 0019)', () => {

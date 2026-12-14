@@ -21,6 +21,7 @@
     "MONEY_SCALE_EXCEEDED": "Le montant ne peut pas avoir plus de {{scale}} décimales.",
     "NOT_FOUND": "Cet élément n’existe pas ou ne vous est pas accessible.",
     "PAYLOAD_TOO_LARGE": "Les données envoyées sont trop volumineuses.",
+    "SERVICE_UNAVAILABLE": "Le service est momentanément indisponible. Veuillez réessayer dans un instant.",
     "TIME_ZONE_INVALID": "Ce fuseau horaire n’est pas pris en charge.",
     "UNSUPPORTED_MEDIA_TYPE": "Le format des données envoyées n’est pas pris en charge."
   }

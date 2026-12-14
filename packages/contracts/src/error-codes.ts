@@ -13,6 +13,7 @@ export const ERROR_CODES = [
   'MALFORMED_REQUEST',
   'NOT_FOUND',
   'PAYLOAD_TOO_LARGE',
+  'SERVICE_UNAVAILABLE',
   'UNSUPPORTED_MEDIA_TYPE',
   // Business rules: one list per package or module.
   ...PRIMITIVE_ERROR_CODES,

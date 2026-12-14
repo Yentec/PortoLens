@@ -4,6 +4,8 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 import { ERROR_CODES, type ErrorCode, type ProblemDetails } from '@portolens/contracts';
 import { DomainError } from '@portolens/primitives';
 
+import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
+
 export interface Problem {
   /** The response body: never anything taken from the exception but a listed code and its params. */
   readonly body: ProblemDetails;
@@ -35,6 +37,11 @@ export function toProblem(exception: unknown): Problem {
       return internalError(`DomainError code ${exception.code} is missing from ERROR_CODES`);
     }
     return { body: problemDetails(HttpStatus.UNPROCESSABLE_ENTITY, code, exception.params) };
+  }
+
+  // Not a bug: an outage, logged where it is detected.
+  if (exception instanceof DatabaseUnavailableError) {
+    return { body: problemDetails(HttpStatus.SERVICE_UNAVAILABLE, 'SERVICE_UNAVAILABLE') };
   }
 
   if (exception instanceof HttpException) {

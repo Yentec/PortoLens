@@ -8,6 +8,9 @@ paths:
 - Write path: Zod validation (shape only) → controller maps to a command → idempotency check →
   unit of work (one SQL transaction that also sets the RLS settings) → load aggregates with the
   required row locks → domain rules → save → audit event → commit.
+- Database access (`platform/infrastructure/prisma.service.ts`): `PrismaService` is internal to the
+  platform module and never exported; other modules go through the unit of work. The API starts
+  without a database; `GET /api/health/ready` answers 503 until it responds.
 - Use cases depend on ports (repositories, `Clock`, `IdGenerator`), never on Prisma directly.
 - Analytical reads (dashboard, balances) are SQL in the `reporting` module via `$queryRaw`
   tagged templates with a Zod schema per row. `$queryRawUnsafe` / `$executeRawUnsafe` are forbidden.
@@ -21,7 +24,8 @@ paths:
   error, its message nor its `stack`: libraries copy the rejected value into them. Use
   `describeError` (`platform/application`), which keeps the class, the codes and the stack frames.
 - Global HTTP settings live in `src/app.setup.ts` (`configureApp` and `APP_OPTIONS`), shared by
-  `main.ts` and tests (`startTestApp()`, with the probe routes of `test/support/probe.module.ts`).
+  `main.ts` and tests (`startTestApp()`, with the probe routes of `test/support/probe.module.ts`;
+  pass `testConfig({ DATABASE_URL: database.runtimeUrl })` in integration tests).
   Only JSON bodies are read, up to 100 kB.
 - Configuration comes from environment variables validated at startup; document each new variable
   in `.env.example`. Only `src/main.ts` reads `process.env` (ESLint): it calls `loadConfig`
