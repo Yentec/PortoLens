@@ -18,7 +18,8 @@ paths:
   not recognise, bare `HttpException`s included, is a bug (500, logged). A new code joins
   `ERROR_CODES`, with its en + fr translations, in the same commit as the code that raises it; a
   library that throws an `HttpException` gets its entry in `platform/http/problem.ts`. Never log an
-  error object, only its stack: PostgreSQL errors carry row values in `detail`.
+  error, its message nor its `stack`: libraries copy the rejected value into them. Use
+  `describeError` (`platform/application`), which keeps the class, the codes and the stack frames.
 - Global HTTP settings live in `src/app.setup.ts` (`configureApp` and `APP_OPTIONS`), shared by
   `main.ts` and tests (`startTestApp()`, with the probe routes of `test/support/probe.module.ts`).
   Only JSON bodies are read, up to 100 kB.

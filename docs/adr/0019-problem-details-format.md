@@ -54,8 +54,11 @@ Every error under `/api` is answered as `application/problem+json`, described by
 - **Unknown means bug.** A `DomainError` whose code is not listed, or an `HttpException` without an
   entry in the mapping, answers 500 and is logged. An oversight shows up in tests instead of
   reaching the web app as a code it cannot translate.
-- The body never contains the message of the exception. The log contains its stack only, never the
-  error object: PostgreSQL errors carry row values in their `detail` (0013).
+- The body never contains the message of the exception, **and neither does the log** (0013). The log
+  contains the class of the error, its technical codes (`P2010`, SQLSTATE `23505`) and its stack
+  frames. Libraries copy the rejected value into their messages (verified): Prisma prints the whole
+  `data` of an invalid query, PostgreSQL the malformed value, `JSON.parse` the text around the
+  error, decimal.js the amount. `error.stack` starts with the message, so it is not logged as is.
 
 ### Request bodies
 
@@ -68,6 +71,8 @@ Every error under `/api` is answered as `application/problem+json`, described by
   the same information to our only client.
 - **Recognising business errors by their `code` property**: Node.js and Prisma errors have one too,
   so an internal error could be answered as a business rule.
+- **Hiding the messages of known libraries only**: the next dependency would leak until someone
+  noticed.
 - **Keeping the status of an unmapped `HttpException`**: the response would need a vague generic
   code, and nobody would notice the missing one.
 
@@ -78,4 +83,7 @@ Every error under `/api` is answered as `application/problem+json`, described by
 - `code` is a closed list in the contract: a web app older than the API rejects a response with a
   new code and shows a generic error.
 - Adding a member (a request identifier, validation errors) does not break the web app (0018).
-- The message of an error is logged: it must never contain an amount, a label or an email.
+- Diagnosing a 500 starts from its class, codes and location; the message is only visible by
+  reproducing the error (a test, a debugger).
+- Code that logs an error goes through `describeError`
+  (`apps/api/src/modules/platform/application/describe-error.ts`).

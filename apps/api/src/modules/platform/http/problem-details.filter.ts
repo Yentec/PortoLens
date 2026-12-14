@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PROBLEM_DETAILS_MEDIA_TYPE } from '@portolens/contracts';
 
+import { describeError } from '../application/describe-error.js';
 import { toProblem } from './problem.js';
 
 /**
@@ -22,7 +23,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const problem = toProblem(exception);
     if (problem.bug !== undefined) {
-      this.logger.error(problem.bug, stackOf(exception));
+      // Never the exception itself, nor its message: they may hold personal data (ADR 0013).
+      const { summary, frames } = describeError(exception);
+      this.logger.error(`${problem.bug}: ${summary}`, frames);
     }
 
     const response = host.switchToHttp().getResponse<unknown>();
@@ -34,15 +37,4 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     this.httpAdapter.setHeader(response, 'Content-Type', PROBLEM_DETAILS_MEDIA_TYPE);
     this.httpAdapter.reply(response, problem.body, problem.body.status);
   }
-}
-
-/**
- * Only the stack (message and frames) reaches the logs, never the error object: PostgreSQL errors
- * carry a `detail` holding row values ("Key (name)=(…) already exists"), that is personal data
- * (ADR 0013).
- */
-function stackOf(exception: unknown): string {
-  return exception instanceof Error && exception.stack !== undefined
-    ? exception.stack
-    : `No stack: a value of type ${typeof exception} was thrown`;
 }

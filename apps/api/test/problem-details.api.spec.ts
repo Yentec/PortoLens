@@ -74,14 +74,15 @@ describe('Problem Details (ADR 0019)', () => {
     },
   );
 
-  it('logs the stack of an unexpected error, never its detail nor its cause (ADR 0013)', async () => {
+  it('logs where an unexpected error was thrown, never its message, detail or cause (ADR 0013)', async () => {
     await request(app.getHttpServer()).get('/api/probe/unexpected-error');
 
     const logged = logError.mock.calls.flat();
+    // Strings only: the logger would print every property of an error object.
     expect(logged.every((argument) => typeof argument === 'string')).toBe(true);
-    expect(logged.join('\n')).toContain('message-SENTINEL');
-    expect(logged.join('\n')).not.toContain('detail-SENTINEL');
-    expect(logged.join('\n')).not.toContain('cause-SENTINEL');
+    expect(logged.join('\n')).toContain('Unexpected error: Error');
+    expect(logged.join('\n')).toContain('probe.module.ts');
+    expect(logged.join('\n')).not.toContain('SENTINEL');
   });
 
   it('ends a response that has already started instead of leaving it open', async () => {
