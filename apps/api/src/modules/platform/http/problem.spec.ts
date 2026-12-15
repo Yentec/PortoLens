@@ -85,7 +85,9 @@ describe('toProblem', () => {
       const { body } = toProblem(exception);
 
       expect(JSON.stringify(body)).not.toContain('SENTINEL');
-      expect(problemDetailsSchema.strict().safeParse(body).success).toBe(true);
+      expect(problemDetailsSchema.omit({ requestId: true }).strict().safeParse(body).success).toBe(
+        true,
+      );
     }
   });
 });

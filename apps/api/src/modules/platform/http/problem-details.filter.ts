@@ -8,6 +8,7 @@ import {
 import { PROBLEM_DETAILS_MEDIA_TYPE } from '@portolens/contracts';
 
 import { describeError } from '../application/describe-error.js';
+import { RequestContext } from '../application/request-context.js';
 import { toProblem } from './problem.js';
 
 /**
@@ -18,7 +19,10 @@ import { toProblem } from './problem.js';
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger(ProblemDetailsFilter.name);
 
-  constructor(private readonly httpAdapter: HttpServer) {}
+  constructor(
+    private readonly httpAdapter: HttpServer,
+    private readonly requestContext: RequestContext,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const problem = toProblem(exception);
@@ -35,6 +39,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       return;
     }
     this.httpAdapter.setHeader(response, 'Content-Type', PROBLEM_DETAILS_MEDIA_TYPE);
-    this.httpAdapter.reply(response, problem.body, problem.body.status);
+    // The same identifier as the X-Request-Id header: the user can quote it to the support.
+    const body = { ...problem.body, requestId: this.requestContext.requestId };
+    this.httpAdapter.reply(response, body, body.status);
   }
 }

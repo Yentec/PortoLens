@@ -12,6 +12,9 @@ import {
 } from '@nestjs/common';
 import { DomainError, Money } from '@portolens/primitives';
 
+import { RequestContext } from '../../src/modules/platform/application/request-context.js';
+import { PlatformModule } from '../../src/modules/platform/platform.module.js';
+
 class UnlistedRuleError extends DomainError {}
 
 /** An unexpected error shaped like those of PostgreSQL, which carry row values. */
@@ -23,6 +26,16 @@ export const UNEXPECTED_ERROR = Object.assign(
 /** Routes that exercise the platform from end to end. Test code only: never part of the API. */
 @Controller('probe')
 class ProbeController {
+  constructor(private readonly requestContext: RequestContext) {}
+
+  /** Reads the identifier before and after waiting `delay` ms: other requests run meanwhile. */
+  @Get('request-id/:delay')
+  async requestId(@Param('delay') delay: string): Promise<{ before: string; after: string }> {
+    const before = this.requestContext.requestId;
+    await new Promise((resolve) => setTimeout(resolve, Number(delay)));
+    return { before, after: this.requestContext.requestId };
+  }
+
   @Get('domain-error')
   domainError(): void {
     Money.of('1.234', 'EUR');
@@ -61,5 +74,5 @@ class ProbeController {
   }
 }
 
-@Module({ controllers: [ProbeController] })
+@Module({ imports: [PlatformModule], controllers: [ProbeController] })
 export class ProbeModule {}

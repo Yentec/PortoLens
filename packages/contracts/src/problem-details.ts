@@ -8,7 +8,7 @@ export const PROBLEM_DETAILS_MEDIA_TYPE = 'application/problem+json';
 /**
  * Body of every error response of the API: Problem Details (RFC 9457, ADR 0019).
  *
- * `code` and `params` are extension members: the web app translates `errors.<CODE>` with `params`
+ * `code`, `params` and `requestId` are extension members: the web app translates `errors.<CODE>` with `params`
  * as interpolation values. There is no `detail`: it would be display text (ADR 0014).
  */
 export const problemDetailsSchema = z.object({
@@ -20,6 +20,8 @@ export const problemDetailsSchema = z.object({
   code: z.enum(ERROR_CODES),
   /** Always present, empty when the message needs no value (ADR 0012). */
   params: z.record(z.string(), z.union([z.string(), z.number()])),
+  /** Identifier of the request, also in the X-Request-Id header: to quote when reporting it. */
+  requestId: z.uuid(),
 });
 
 export type ProblemDetails = z.infer<typeof problemDetailsSchema>;

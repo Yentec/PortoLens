@@ -6,9 +6,12 @@ import { DomainError } from '@portolens/primitives';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 
+/** The response body, without the request identifier that the filter adds. */
+export type ProblemBody = Omit<ProblemDetails, 'requestId'>;
+
 export interface Problem {
-  /** The response body: never anything taken from the exception but a listed code and its params. */
-  readonly body: ProblemDetails;
+  /** Never anything taken from the exception but a listed code and its params. */
+  readonly body: ProblemBody;
   /** What to log when the error is ours (500); undefined when the request is at fault. */
   readonly bug?: string;
 }
@@ -64,6 +67,6 @@ function problemDetails(
   status: number,
   code: ErrorCode,
   params: ProblemDetails['params'] = {},
-): ProblemDetails {
+): ProblemBody {
   return { type: 'about:blank', title: STATUS_CODES[status] ?? 'Error', status, code, params };
 }
