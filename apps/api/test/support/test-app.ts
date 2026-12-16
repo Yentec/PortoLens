@@ -1,3 +1,4 @@
+import { Logger, type LogLevel } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 
@@ -6,6 +7,12 @@ import { APP_OPTIONS, configureApp } from '../../src/app.setup.js';
 import type { AppConfig } from '../../src/config/app-config.js';
 import { ProbeModule } from './probe.module.js';
 import { testConfig } from './test-config.js';
+
+/**
+ * Levels written by the API in tests: its own logger (RequestLogger) stays installed, but startup
+ * and access lines would drown the test output. A test about them enables `log` itself.
+ */
+export const TEST_LOG_LEVELS: LogLevel[] = ['fatal', 'error', 'warn'];
 
 /**
  * The API as main.ts builds it, plus the probe routes (`/api/probe/…`).
@@ -19,6 +26,7 @@ export async function startTestApp(
     imports: [AppModule.register(config), ProbeModule],
   }).compile();
   const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>(APP_OPTIONS));
+  Logger.overrideLogger(TEST_LOG_LEVELS);
   await app.init();
   return app;
 }

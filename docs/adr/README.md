@@ -25,5 +25,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0017](0017-erasable-syntax-scope.md)                  | Scope of `erasableSyntaxOnly`              | Accepted |
 | [0018](0018-mutual-validation-at-the-http-boundary.md) | Mutual validation at the HTTP boundary     | Accepted |
 | [0019](0019-problem-details-format.md)                 | Problem Details format                     | Accepted |
+| [0020](0020-request-identifier-and-logs.md)            | Request identifier and logs                | Accepted |
 
 New ADRs start from [template.md](template.md).

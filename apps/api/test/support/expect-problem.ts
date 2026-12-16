@@ -8,7 +8,7 @@ import { expect } from 'vitest';
 
 /**
  * Asserts that the response is exactly a Problem Details one (ADR 0019), identified by the same
- * request identifier as its X-Request-Id header.
+ * request identifier as its X-Request-Id header (ADR 0020).
  */
 export function expectProblem(response: Response, status: number, code: ErrorCode): void {
   expect(response.status).toBe(status);

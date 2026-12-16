@@ -31,6 +31,19 @@ export class RequestContext {
     return this.storage.run(scope, work);
   }
 
+  /** The request being handled, or undefined outside of one (startup, timers, pool events). */
+  current(): RequestScope | undefined {
+    return this.storage.getStore();
+  }
+
+  /**
+   * Runs `work` out of any request. For callbacks of shared resources: a connection of the pool
+   * keeps the context of the request that opened it, so its later events would name that request.
+   */
+  outside<T>(work: () => T): T {
+    return this.storage.exit(work);
+  }
+
   /** @throws NoRequestContextError outside of a request. */
   get requestId(): string {
     const scope = this.storage.getStore();

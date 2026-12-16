@@ -1,9 +1,11 @@
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { readinessResponseSchema } from '@portolens/contracts';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { describeError } from '../../src/modules/platform/application/describe-error.js';
+import { RequestContext } from '../../src/modules/platform/application/request-context.js';
 import { PrismaService } from '../../src/modules/platform/infrastructure/prisma.service.js';
 import { expectProblem } from '../support/expect-problem.js';
 import { startTestApp } from '../support/test-app.js';
@@ -73,6 +75,28 @@ describe('API database connection', () => {
 
     await database.restore();
     expect((await getReady()).status).toBe(200);
+  });
+
+  it('logs a lost idle connection out of the request that opened it (ADR 0020)', async () => {
+    const requestContext = app.get(RequestContext);
+    const warnings: { message: string; requestId: string | undefined }[] = [];
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation((message) => {
+      warnings.push({ message: String(message), requestId: requestContext.current()?.requestId });
+    });
+    // A request opens the connection, which then waits in the pool.
+    expect((await getReady()).status).toBe(200);
+
+    await database.interrupt();
+    await vi.waitFor(() => {
+      expect(warnings.map(({ message }) => message)).toContain(
+        'Idle database connection lost: DatabaseError (57P01)',
+      );
+    });
+    await database.restore();
+
+    for (const warning of warnings) {
+      expect(warning.requestId).toBeUndefined();
+    }
   });
 
   it('describes a real PostgreSQL error by its SQLSTATE, without the rejected value', async () => {

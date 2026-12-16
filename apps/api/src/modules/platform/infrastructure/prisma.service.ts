@@ -4,6 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { AppConfig } from '../../../config/app-config.js';
 import { PrismaClient } from '../../../generated/prisma/client.js';
 import { describeError } from '../application/describe-error.js';
+import { RequestContext } from '../application/request-context.js';
 
 /** Wait for a free or new connection. node-postgres waits forever by default. */
 const CONNECTION_TIMEOUT_MS = 2_000;
@@ -29,7 +30,7 @@ export class PrismaService implements OnApplicationShutdown {
 
   private readonly logger = new Logger(PrismaService.name);
 
-  constructor(config: AppConfig) {
+  constructor(config: AppConfig, requestContext: RequestContext) {
     const adapter = new PrismaPg(
       {
         connectionString: config.database.url,
@@ -39,8 +40,11 @@ export class PrismaService implements OnApplicationShutdown {
       },
       {
         // An idle connection was closed, e.g. by a database restart. The pool replaces it.
+        // Out of the request that happened to open that connection, long before.
         onPoolError: (error) => {
-          this.logger.warn(`Idle database connection lost: ${describeError(error).summary}`);
+          requestContext.outside(() => {
+            this.logger.warn(`Idle database connection lost: ${describeError(error).summary}`);
+          });
         },
       },
     );

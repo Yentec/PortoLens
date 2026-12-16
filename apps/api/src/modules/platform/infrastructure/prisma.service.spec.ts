@@ -5,6 +5,7 @@ import {
   startSilentPostgres,
 } from '../../../../test/support/silent-postgres.js';
 import { testConfig } from '../../../../test/support/test-config.js';
+import { RequestContext } from '../application/request-context.js';
 import { PrismaService } from './prisma.service.js';
 
 // Real timeouts, on a server that stays silent. The other behaviours need a real database
@@ -15,7 +16,10 @@ describe('PrismaService', () => {
 
   async function connectTo(login: 'silent' | 'accepted'): Promise<void> {
     postgres = await startSilentPostgres({ login });
-    prisma = new PrismaService(testConfig({ DATABASE_URL: postgres.url, DATABASE_POOL_SIZE: '1' }));
+    prisma = new PrismaService(
+      testConfig({ DATABASE_URL: postgres.url, DATABASE_POOL_SIZE: '1' }),
+      new RequestContext(),
+    );
   }
 
   afterEach(async () => {

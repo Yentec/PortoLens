@@ -4,7 +4,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { IdGenerator } from './modules/platform/application/id-generator.js';
 import { RequestContext } from './modules/platform/application/request-context.js';
 import { identifyRequests } from './modules/platform/http/identify-requests.js';
+import { logRequests } from './modules/platform/http/log-requests.js';
 import { ProblemDetailsFilter } from './modules/platform/http/problem-details.filter.js';
+import { RequestLogger } from './modules/platform/infrastructure/request-logger.js';
 
 /** Largest JSON body accepted by the API; a bigger one answers 413. */
 const JSON_BODY_LIMIT = '100kb';
@@ -15,7 +17,11 @@ const JSON_BODY_LIMIT = '100kb';
  * NestJS would otherwise also parse URL-encoded bodies. A cross-site HTML form can send those
  * without a CORS preflight, so only JSON is read (see `configureApp`, ADR 0019).
  */
-export const APP_OPTIONS = { bodyParser: false } satisfies NestApplicationOptions;
+export const APP_OPTIONS = {
+  bodyParser: false,
+  // Startup lines wait for RequestLogger (configureApp), so that every line has the same format.
+  bufferLogs: true,
+} satisfies NestApplicationOptions;
 
 /**
  * Application-wide HTTP settings, shared by main.ts and the API tests
@@ -28,7 +34,9 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
 
   // First of all, before the body parser: every response, errors included, has its identifier.
   const requestContext = app.get(RequestContext);
+  app.useLogger(new RequestLogger(requestContext));
   app.use(identifyRequests(requestContext, app.get(IdGenerator)));
+  app.use(logRequests());
 
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
 

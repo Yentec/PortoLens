@@ -8,7 +8,7 @@ import { startTestApp } from './support/test-app.js';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-describe('Request identifier', () => {
+describe('Request identifier (ADR 0020)', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {

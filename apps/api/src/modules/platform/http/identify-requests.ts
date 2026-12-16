@@ -13,7 +13,7 @@ type Middleware = (
 ) => void;
 
 /**
- * Gives each request its identifier and opens its context. Registered first by
+ * Gives each request its identifier and opens its context (ADR 0020). Registered first by
  * `configureApp`, before the body parser, so that every response has one, errors included.
  *
  * The identifier is always generated here: one sent by the client is ignored, so that nobody
