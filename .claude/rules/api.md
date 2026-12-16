@@ -16,7 +16,8 @@ paths:
   from `RequestContext`, never from the caller. No nested unit of work. Never catch the error of a
   failed statement inside `work` to carry on: the transaction is aborted and `run` fails anyway.
 - Use cases depend on ports (repositories, `UnitOfWork`, `Clock`, `IdGenerator`), never on Prisma
-  directly.
+  directly. "Today" for a workspace is `clock.today(workspace.timezone)`, never `new Date()` nor
+  the UTC day (ADR 0005); tests fix the time with `FixedClock` (`test/support`).
 - Analytical reads (dashboard, balances) are SQL in the `reporting` module via `$queryRaw`
   tagged templates with a Zod schema per row. `$queryRawUnsafe` / `$executeRawUnsafe` are forbidden.
 - HTTP: REST under `/api/v1/workspaces/:workspaceId/…`; `ETag` + `If-Match` (428 / 412);

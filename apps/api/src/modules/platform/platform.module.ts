@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { Clock } from './application/clock.js';
 import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
 import { RequestContext } from './application/request-context.js';
@@ -8,11 +9,12 @@ import { HealthController } from './http/health.controller.js';
 import { DatabaseReadiness } from './infrastructure/database-readiness.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
+import { SystemClock } from './infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
 
 /**
  * Cross-cutting building blocks (ADR 0011): database connection, unit of work, health probes,
- * request context and identifier generation. Other modules import PlatformModule to receive the
+ * request context, clock and identifier generation. Other modules import PlatformModule to receive the
  * exported ports. PrismaService is not exported on purpose: the database is reached through the
  * unit of work only (ADR 0021).
  */
@@ -25,8 +27,9 @@ import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
     PrismaUnitOfWork,
     { provide: UnitOfWork, useExisting: PrismaUnitOfWork },
     { provide: CurrentTransaction, useExisting: PrismaUnitOfWork },
+    { provide: Clock, useClass: SystemClock },
     { provide: IdGenerator, useClass: UuidV7IdGenerator },
   ],
-  exports: [CurrentTransaction, IdGenerator, RequestContext, UnitOfWork],
+  exports: [Clock, CurrentTransaction, IdGenerator, RequestContext, UnitOfWork],
 })
 export class PlatformModule {}

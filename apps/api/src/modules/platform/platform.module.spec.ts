@@ -4,18 +4,23 @@ import { describe, expect, it } from 'vitest';
 
 import { testConfig } from '../../../test/support/test-config.js';
 import { ConfigModule } from '../../config/config.module.js';
+import { Clock } from './application/clock.js';
 import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
 import { UnitOfWork } from './application/unit-of-work.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
+import { SystemClock } from './infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
 import { PlatformModule } from './platform.module.js';
 
-/** Stands for a use case of another module that depends on the port only. */
+/** Stands for a use case of another module that depends on the ports only. */
 @Injectable()
 class CreatesEntities {
-  constructor(readonly ids: IdGenerator) {}
+  constructor(
+    readonly ids: IdGenerator,
+    readonly clock: Clock,
+  ) {}
 }
 
 /** Stands for a use case and for a repository of another module. */
@@ -45,6 +50,16 @@ describe('PlatformModule', () => {
     const consumer = moduleRef.get(CreatesEntities);
 
     expect(consumer.ids).toBeInstanceOf(UuidV7IdGenerator);
+  });
+
+  it('injects the clock of the machine wherever the Clock port is required', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ConfigModule.register(testConfig()), ConsumerModule],
+    }).compile();
+
+    const consumer = moduleRef.get(CreatesEntities);
+
+    expect(consumer.clock).toBeInstanceOf(SystemClock);
   });
 
   it('gives the unit of work and its transaction to other modules, as one object', async () => {
