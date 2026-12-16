@@ -11,7 +11,12 @@ paths:
 - Database access (`platform/infrastructure/prisma.service.ts`): `PrismaService` is internal to the
   platform module and never exported; other modules go through the unit of work. The API starts
   without a database; `GET /api/health/ready` answers 503 until it responds.
-- Use cases depend on ports (repositories, `Clock`, `IdGenerator`), never on Prisma directly.
+- Unit of work (ADR 0021): use cases call `UnitOfWork.run(work, { readOnly? })`, reads included;
+  repositories query `CurrentTransaction.client` (both in `platform/application`). The tenant comes
+  from `RequestContext`, never from the caller. No nested unit of work. Never catch the error of a
+  failed statement inside `work` to carry on: the transaction is aborted and `run` fails anyway.
+- Use cases depend on ports (repositories, `UnitOfWork`, `Clock`, `IdGenerator`), never on Prisma
+  directly.
 - Analytical reads (dashboard, balances) are SQL in the `reporting` module via `$queryRaw`
   tagged templates with a Zod schema per row. `$queryRawUnsafe` / `$executeRawUnsafe` are forbidden.
 - HTTP: REST under `/api/v1/workspaces/:workspaceId/…`; `ETag` + `If-Match` (428 / 412);

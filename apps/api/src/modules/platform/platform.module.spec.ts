@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 import { testConfig } from '../../../test/support/test-config.js';
 import { ConfigModule } from '../../config/config.module.js';
+import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
+import { UnitOfWork } from './application/unit-of-work.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
+import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
 import { PlatformModule } from './platform.module.js';
 
@@ -15,13 +18,22 @@ class CreatesEntities {
   constructor(readonly ids: IdGenerator) {}
 }
 
+/** Stands for a use case and for a repository of another module. */
+@Injectable()
+class UsesTheDatabase {
+  constructor(
+    readonly unitOfWork: UnitOfWork,
+    readonly transaction: CurrentTransaction,
+  ) {}
+}
+
 /** Stands for a repository that would skip the unit of work. */
 @Injectable()
 class QueriesDirectly {
   constructor(readonly prisma: PrismaService) {}
 }
 
-@Module({ imports: [PlatformModule], providers: [CreatesEntities] })
+@Module({ imports: [PlatformModule], providers: [CreatesEntities, UsesTheDatabase] })
 class ConsumerModule {}
 
 describe('PlatformModule', () => {
@@ -33,6 +45,17 @@ describe('PlatformModule', () => {
     const consumer = moduleRef.get(CreatesEntities);
 
     expect(consumer.ids).toBeInstanceOf(UuidV7IdGenerator);
+  });
+
+  it('gives the unit of work and its transaction to other modules, as one object', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ConfigModule.register(testConfig()), ConsumerModule],
+    }).compile();
+
+    const consumer = moduleRef.get(UsesTheDatabase);
+
+    expect(consumer.unitOfWork).toBeInstanceOf(PrismaUnitOfWork);
+    expect(consumer.transaction).toBe(consumer.unitOfWork);
   });
 
   it('keeps PrismaService to itself: other modules go through the unit of work', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { NoRequestContextError, RequestContext } from './request-context.js';
+import { NoRequestContextError, NoTenantError, RequestContext } from './request-context.js';
 
 describe('RequestContext', () => {
   const context = new RequestContext();
@@ -37,5 +37,26 @@ describe('RequestContext', () => {
     context.run({ requestId: 'request-a' }, () => undefined);
 
     expect(() => context.requestId).toThrow(NoRequestContextError);
+  });
+
+  it('gives the tenant of the request to everything the request starts', async () => {
+    const tenant = { workspaceId: 'workspace-a', userId: 'user-a' };
+
+    const seen = await context.run({ requestId: 'request-a', tenant }, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return context.tenant;
+    });
+
+    expect(seen).toBe(tenant);
+  });
+
+  it('fails in a request that acts in no workspace instead of answering with none', () => {
+    const reading = () => context.run({ requestId: 'request-a' }, () => context.tenant);
+
+    expect(reading).toThrow(NoTenantError);
+  });
+
+  it('fails to give a tenant outside of a request', () => {
+    expect(() => context.tenant).toThrow(NoRequestContextError);
   });
 });

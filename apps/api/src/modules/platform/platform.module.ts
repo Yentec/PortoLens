@@ -1,16 +1,20 @@
 import { Module } from '@nestjs/common';
 
+import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
 import { RequestContext } from './application/request-context.js';
+import { UnitOfWork } from './application/unit-of-work.js';
 import { HealthController } from './http/health.controller.js';
 import { DatabaseReadiness } from './infrastructure/database-readiness.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
+import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
 
 /**
- * Cross-cutting building blocks (ADR 0011): database connection, health probes, request
- * context and identifier generation. Other modules import PlatformModule to receive the exported ports.
- * PrismaService is not exported on purpose (see its comment).
+ * Cross-cutting building blocks (ADR 0011): database connection, unit of work, health probes,
+ * request context and identifier generation. Other modules import PlatformModule to receive the
+ * exported ports. PrismaService is not exported on purpose: the database is reached through the
+ * unit of work only (ADR 0021).
  */
 @Module({
   controllers: [HealthController],
@@ -18,8 +22,11 @@ import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
     PrismaService,
     DatabaseReadiness,
     RequestContext,
+    PrismaUnitOfWork,
+    { provide: UnitOfWork, useExisting: PrismaUnitOfWork },
+    { provide: CurrentTransaction, useExisting: PrismaUnitOfWork },
     { provide: IdGenerator, useClass: UuidV7IdGenerator },
   ],
-  exports: [IdGenerator, RequestContext],
+  exports: [CurrentTransaction, IdGenerator, RequestContext, UnitOfWork],
 })
 export class PlatformModule {}

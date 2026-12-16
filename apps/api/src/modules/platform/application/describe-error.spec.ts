@@ -3,7 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { describe, expect, it } from 'vitest';
 
 import { PrismaClient } from '../../../generated/prisma/client.js';
-import { describeError } from './describe-error.js';
+import { describeError, sqlStateOf } from './describe-error.js';
 
 /** The error thrown by `action`. */
 async function errorOf(action: () => unknown): Promise<unknown> {
@@ -58,6 +58,15 @@ describe('describeError', () => {
     expect(describeError(error).summary).toBe('Error (P2010, 23505)');
   });
 
+  it('gives the SQLSTATE of an unwrapped driver error, as Prisma throws for a failed COMMIT', () => {
+    // The shape of DriverAdapterError: the PostgreSQL error is a plain object in `cause`.
+    const error = Object.assign(new Error('SENTINEL'), {
+      cause: { originalCode: '23514', originalMessage: 'SENTINEL', kind: 'postgres' },
+    });
+
+    expect(describeError(error).summary).toBe('Error (23514)');
+  });
+
   it('ignores a name and a code that hold free text', () => {
     const error = Object.assign(new TypeError('x'), { name: 'SENTINEL', code: 'a SENTINEL' });
 
@@ -98,5 +107,20 @@ describe('describeError', () => {
     delete error.stack;
 
     expect(describeError(error)).toEqual({ summary: 'Error', frames: undefined });
+  });
+});
+
+describe('sqlStateOf', () => {
+  it('finds the SQLSTATE of a failed query and of a failed COMMIT', () => {
+    const cause = { originalCode: '25P02' };
+
+    expect(sqlStateOf({ meta: { driverAdapterError: { cause } } })).toBe('25P02');
+    expect(sqlStateOf({ cause })).toBe('25P02');
+  });
+
+  it('gives nothing for an error without one, or with free text in its place', () => {
+    expect(sqlStateOf(new Error('x'))).toBeUndefined();
+    expect(sqlStateOf({ cause: { originalCode: 'not a SQLSTATE' } })).toBeUndefined();
+    expect(sqlStateOf(undefined)).toBeUndefined();
   });
 });

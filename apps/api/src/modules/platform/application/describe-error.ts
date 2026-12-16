@@ -23,7 +23,7 @@ export function describeError(error: unknown): ErrorDescription {
   if (!(error instanceof Error)) {
     return { summary: `a thrown value of type ${typeof error}`, frames: undefined };
   }
-  const codes = [property(error, 'code'), sqlState(error)].filter(isTechnicalCode);
+  const codes = [property(error, 'code'), sqlStateOf(error)].filter(isTechnicalCode);
   return {
     summary: codes.length > 0 ? `${className(error)} (${codes.join(', ')})` : className(error),
     frames: framesOf(error),
@@ -35,10 +35,16 @@ function className(error: Error): string {
   return error.constructor.name;
 }
 
-/** Prisma wraps the PostgreSQL error; its own code (P2010) says nothing about the cause. */
-function sqlState(error: Error): unknown {
-  const adapterError = property(property(error, 'meta'), 'driverAdapterError');
-  return property(property(adapterError, 'cause'), 'originalCode');
+/**
+ * The SQLSTATE of the PostgreSQL error behind a Prisma error, e.g. `23505`; undefined if none.
+ *
+ * Prisma wraps the PostgreSQL error in a `DriverAdapterError`: in its `meta` for a failed query
+ * (its own code, P2010, says nothing about the cause), as is for a failed `COMMIT`.
+ */
+export function sqlStateOf(error: unknown): string | undefined {
+  const adapterError = property(property(error, 'meta'), 'driverAdapterError') ?? error;
+  const code = property(property(adapterError, 'cause'), 'originalCode');
+  return isTechnicalCode(code) ? code : undefined;
 }
 
 function framesOf(error: Error): string | undefined {
