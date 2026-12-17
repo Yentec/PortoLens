@@ -6,6 +6,7 @@ import { RequestContext } from './modules/platform/application/request-context.j
 import { identifyRequests } from './modules/platform/http/identify-requests.js';
 import { logRequests } from './modules/platform/http/log-requests.js';
 import { ProblemDetailsFilter } from './modules/platform/http/problem-details.filter.js';
+import { ZodValidationPipe } from './modules/platform/http/zod-validation.pipe.js';
 import { RequestLogger } from './modules/platform/infrastructure/request-logger.js';
 
 /** Largest JSON body accepted by the API; a bigger one answers 413. */
@@ -39,6 +40,9 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   app.use(logRequests());
 
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
+
+  // Body, query and path parameters reach a controller only through their schema (ADR 0022).
+  app.useGlobalPipes(new ZodValidationPipe());
 
   // Every error, including unknown routes and unreadable bodies, is a Problem Details response.
   app.useGlobalFilters(new ProblemDetailsFilter(app.getHttpAdapter(), requestContext));

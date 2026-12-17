@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ERROR_CODES } from './error-codes.js';
+import { validationErrorSchema } from './validation-error.js';
 
 /** Media type of every error response (RFC 9457). */
 export const PROBLEM_DETAILS_MEDIA_TYPE = 'application/problem+json';
@@ -22,6 +23,8 @@ export const problemDetailsSchema = z.object({
   params: z.record(z.string(), z.union([z.string(), z.number()])),
   /** Identifier of the request, also in the X-Request-Id header: to quote when reporting it. */
   requestId: z.uuid(),
+  /** With `VALIDATION_FAILED` only: what is wrong in the request (ADR 0022). */
+  errors: z.array(validationErrorSchema).optional(),
 });
 
 export type ProblemDetails = z.infer<typeof problemDetailsSchema>;

@@ -101,7 +101,7 @@ describe('Problem Details (ADR 0019)', () => {
       const rejected = await postBody('application/json', jsonOfSize(BODY_LIMIT_IN_BYTES + 1));
 
       expect(accepted.status).toBe(201);
-      expect(accepted.body).toEqual({ parsed: true, length: BODY_LIMIT_IN_BYTES });
+      expect(accepted.body).toEqual({ length: BODY_LIMIT_IN_BYTES });
       expectProblem(rejected, 413, 'PAYLOAD_TOO_LARGE');
     });
 
@@ -117,7 +117,9 @@ describe('Problem Details (ADR 0019)', () => {
     ])('does not read %s, which a cross-site form can send', async (contentType, body) => {
       const response = await postBody(contentType, body);
 
-      expect(response.body).toMatchObject({ parsed: false });
+      // Unread, the body is missing: the route expects an object (ADR 0022).
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({ errors: [{ path: [], code: 'invalid_type' }] });
     });
   });
 });

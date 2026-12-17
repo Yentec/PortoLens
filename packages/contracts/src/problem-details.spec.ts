@@ -29,6 +29,24 @@ describe('problemDetailsSchema', () => {
     expect(problemDetailsSchema.safeParse(body).success).toBe(false);
   });
 
+  it('accepts the errors of a request that failed validation', () => {
+    const problem = {
+      ...PROBLEM,
+      status: 400,
+      code: 'VALIDATION_FAILED',
+      params: {},
+      errors: [{ path: ['lines', 0, 'amount'], code: 'invalid_format' }],
+    };
+
+    expect(problemDetailsSchema.parse(problem)).toEqual(problem);
+  });
+
+  it('rejects validation errors that the web app could not read', () => {
+    const problem = { ...PROBLEM, errors: [{ path: 'amount', code: 'invalid_format' }] };
+
+    expect(problemDetailsSchema.safeParse(problem).success).toBe(false);
+  });
+
   it('drops unknown members, so the API can add one without breaking older clients', () => {
     expect(problemDetailsSchema.parse({ ...PROBLEM, extra: 'x' })).toEqual(PROBLEM);
   });

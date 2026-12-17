@@ -85,12 +85,33 @@ export default {
       name: 'no-cross-module-internals',
       comment:
         'A module uses another module only through its application services or its NestJS module file, ' +
-        'never through its domain, infrastructure or HTTP layers (ADR 0011).',
+        'never through its domain or infrastructure layers (ADR 0011).',
       severity: 'error',
       from: { path: `${API_MODULES}/([^/]+)/` },
       to: {
-        path: `${API_MODULES}/[^/]+/(domain|infrastructure|http)/`,
+        path: `${API_MODULES}/[^/]+/(domain|infrastructure)/`,
         pathNot: `${API_MODULES}/$1/`,
+      },
+    },
+    {
+      name: 'no-cross-module-http',
+      comment:
+        'Only the HTTP layer of a module may use the HTTP layer of another, ' +
+        'and only the shared building blocks of platform (createZodDto, ADR 0022).',
+      severity: 'error',
+      from: { path: `${API_MODULES}/([^/]+)/`, pathNot: `${API_MODULES}/[^/]+/http/` },
+      to: { path: `${API_MODULES}/[^/]+/http/`, pathNot: `${API_MODULES}/$1/` },
+    },
+    {
+      name: 'http-only-to-platform-http',
+      comment:
+        'The HTTP layer of a module may use the HTTP building blocks of platform, ' +
+        'never the HTTP layer of another business module (ADR 0011, ADR 0022).',
+      severity: 'error',
+      from: { path: `${API_MODULES}/([^/]+)/http/` },
+      to: {
+        path: `${API_MODULES}/[^/]+/http/`,
+        pathNot: [`${API_MODULES}/$1/`, `${API_MODULES}/platform/http/`],
       },
     },
     {

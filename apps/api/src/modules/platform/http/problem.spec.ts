@@ -9,9 +9,12 @@ import {
 import { problemDetailsSchema } from '@portolens/contracts';
 import { DomainError, PrimitiveError } from '@portolens/primitives';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { toProblem } from './problem.js';
+import { ValidationFailedError } from './validation-failed.error.js';
+import { UnvalidatedInputError } from './zod-validation.pipe.js';
 
 class UnlistedRuleError extends DomainError {}
 
@@ -58,7 +61,24 @@ describe('toProblem', () => {
     expect(problem.bug).toBeUndefined();
   });
 
+  it('maps a request that failed validation to 400 with its errors, without logging it', () => {
+    const { error } = z.strictObject({ label: z.string() }).safeParse({ label: 1 });
+    const problem = toProblem(new ValidationFailedError(error?.issues ?? []));
+
+    expect(problem).toEqual({
+      body: {
+        type: 'about:blank',
+        title: 'Bad Request',
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        params: {},
+        errors: [{ path: ['label'], code: 'invalid_type' }],
+      },
+    });
+  });
+
   it.each([
+    ['an input without a Zod DTO, which no request can fix', new UnvalidatedInputError('body')],
     ['an HttpException without an error code', new ForbiddenException()],
     ['a 5xx HttpException', new InternalServerErrorException()],
     ['any other error', new Error('unexpected')],

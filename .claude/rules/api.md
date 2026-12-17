@@ -23,6 +23,11 @@ paths:
 - HTTP: REST under `/api/v1/workspaces/:workspaceId/…`; `ETag` + `If-Match` (428 / 412);
   `Idempotency-Key` on every `POST`; errors as `application/problem+json` with a `code`; a resource
   of another workspace answers 404.
+- Validation (ADR 0022): every `@Body()`, `@Query()` and `@Param()` parameter is typed with a class
+  `extends createZodDto(schema)` (`platform/http/zod-dto.ts`), taken whole: without one, the global
+  `ZodValidationPipe` answers 500. Request schemas use `z.strictObject` at every level, and
+  `z.coerce` for query values, which are strings. An invalid input answers 400 `VALIDATION_FAILED`
+  with `errors: [{ path, code }]`. The HTTP layer of a module may import `platform/http` only.
 - Errors (ADR 0019): business rules throw a `DomainError` subclass (422); anything the filter does
   not recognise, bare `HttpException`s included, is a bug (500, logged). A new code joins
   `ERROR_CODES`, with its en + fr translations, in the same commit as the code that raises it; a

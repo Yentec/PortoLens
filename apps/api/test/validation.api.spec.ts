@@ -1,0 +1,151 @@
+import { Logger } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { expectProblem } from './support/expect-problem.js';
+import { RECEIVED_INPUTS } from './support/probe.module.js';
+import { startTestApp } from './support/test-app.js';
+
+const ITEM_ID = '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10';
+const VALID_BODY = { label: 'Groceries', lines: [{ amount: '-12.50' }] };
+
+describe('request validation (ADR 0022)', () => {
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    app = await startTestApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => {
+    RECEIVED_INPUTS.length = 0;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** The validation probe: path `itemId` (UUID), query `limit` (1 to 100), body as VALID_BODY. */
+  const validate = (body: object = VALID_BODY, query = 'limit=10', itemId = ITEM_ID) =>
+    request(app.getHttpServer()).post(`/api/probe/validation/${itemId}?${query}`).send(body);
+
+  it('hands the controller its inputs once parsed: path, query and body, converted', async () => {
+    const response = await validate();
+
+    expect(response.status).toBe(201);
+    // The query arrives as text: its schema turns `limit` into a number.
+    expect(response.body).toEqual({
+      params: { itemId: ITEM_ID },
+      query: { limit: 10 },
+      body: VALID_BODY,
+    });
+    expect(RECEIVED_INPUTS).toHaveLength(1);
+  });
+
+  it('answers 400 VALIDATION_FAILED with where and what, and the controller never runs', async () => {
+    const response = await validate({ label: 'x'.repeat(21), lines: [{ amount: '12,50' }] });
+
+    expectProblem(response, 400, 'VALIDATION_FAILED');
+    expect(response.body).toMatchObject({
+      params: {},
+      errors: [
+        { path: ['label'], code: 'too_big' },
+        { path: ['lines', 0, 'amount'], code: 'invalid_format' },
+      ],
+    });
+    expect(RECEIVED_INPUTS).toEqual([]);
+  });
+
+  it('never sends back a message of Zod nor a value received', async () => {
+    const response = await validate({
+      label: 'SENTINEL'.repeat(3),
+      lines: [{ amount: 'SENTINEL' }],
+    });
+
+    expectProblem(response, 400, 'VALIDATION_FAILED');
+    expect(response.text).not.toContain('SENTINEL');
+    expect(response.text).not.toMatch(/expected|Invalid|Too big|pattern/);
+  });
+
+  it('refuses unknown properties, nested ones included, each at its own path', async () => {
+    const response = await validate({
+      ...VALID_BODY,
+      lines: [{ amount: '1', note: 'x' }],
+      categoryId: ITEM_ID,
+    });
+
+    expectProblem(response, 400, 'VALIDATION_FAILED');
+    expect(response.body).toMatchObject({
+      errors: [
+        { path: ['lines', 0, 'note'], code: 'unrecognized_keys' },
+        { path: ['categoryId'], code: 'unrecognized_keys' },
+      ],
+    });
+    expect(RECEIVED_INPUTS).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a missing body',
+      () => request(app.getHttpServer()).post(`/api/probe/validation/${ITEM_ID}?limit=10`),
+    ],
+    ['an array instead of an object', () => validate([VALID_BODY])],
+  ])('reports %s at the root of the body', async (_label, send) => {
+    const response = await send();
+
+    expectProblem(response, 400, 'VALIDATION_FAILED');
+    expect(response.body).toMatchObject({ errors: [{ path: [], code: 'invalid_type' }] });
+  });
+
+  it.each([
+    ['a value out of range', 'limit=1000', { path: ['limit'], code: 'too_big' }],
+    ['a missing value', '', { path: ['limit'], code: 'invalid_type' }],
+    [
+      'a repeated value, which Express turns into an array',
+      'limit=1&limit=2',
+      {
+        path: ['limit'],
+        code: 'invalid_type',
+      },
+    ],
+    ['an unknown parameter', 'limit=10&debug=1', { path: ['debug'], code: 'unrecognized_keys' }],
+  ])('validates the query: %s', async (_label, query, error) => {
+    const response = await validate(VALID_BODY, query);
+
+    expectProblem(response, 400, 'VALIDATION_FAILED');
+    expect(response.body).toMatchObject({ errors: [error] });
+    expect(RECEIVED_INPUTS).toEqual([]);
+  });
+
+  it('validates the path parameters', async () => {
+    const response = await validate(VALID_BODY, 'limit=10', 'not-a-uuid');
+
+    expectProblem(response, 400, 'VALIDATION_FAILED');
+    expect(response.body).toMatchObject({ errors: [{ path: ['itemId'], code: 'invalid_format' }] });
+    expect(RECEIVED_INPUTS).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a body',
+      () => request(app.getHttpServer()).post('/api/probe/unvalidated/body').send({ a: 1 }),
+    ],
+    ['a query', () => request(app.getHttpServer()).get('/api/probe/unvalidated/query?a=1')],
+    ['a path parameter', () => request(app.getHttpServer()).get('/api/probe/unvalidated/param/1')],
+  ])('treats %s read without a Zod DTO as a bug, whatever the request', async (_label, send) => {
+    const logError = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    const response = await send();
+
+    expectProblem(response, 500, 'INTERNAL_ERROR');
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('UnvalidatedInputError'),
+      expect.any(String),
+    );
+    expect(RECEIVED_INPUTS).toEqual([]);
+  });
+});

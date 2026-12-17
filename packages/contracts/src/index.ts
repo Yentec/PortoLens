@@ -7,3 +7,5 @@ export { healthResponseSchema, readinessResponseSchema } from './health.js';
 export type { HealthResponse, ReadinessResponse } from './health.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
+export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';
+export type { ValidationError, ValidationIssueCode } from './validation-error.js';

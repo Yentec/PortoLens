@@ -5,6 +5,7 @@ import { ERROR_CODES, type ErrorCode, type ProblemDetails } from '@portolens/con
 import { DomainError } from '@portolens/primitives';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
+import { ValidationFailedError } from './validation-failed.error.js';
 
 /** The response body, without the request identifier that the filter adds. */
 export type ProblemBody = Omit<ProblemDetails, 'requestId'>;
@@ -40,6 +41,12 @@ export function toProblem(exception: unknown): Problem {
       return internalError(`DomainError code ${exception.code} is missing from ERROR_CODES`);
     }
     return { body: problemDetails(HttpStatus.UNPROCESSABLE_ENTITY, code, exception.params) };
+  }
+
+  // The request is at fault: the client learns where and what, never the value received.
+  if (exception instanceof ValidationFailedError) {
+    const body = problemDetails(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED');
+    return { body: { ...body, errors: [...exception.errors] } };
   }
 
   // Not a bug: an outage, logged where it is detected.

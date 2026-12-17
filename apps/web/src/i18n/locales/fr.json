@@ -23,6 +23,7 @@
     "PAYLOAD_TOO_LARGE": "Les données envoyées sont trop volumineuses.",
     "SERVICE_UNAVAILABLE": "Le service est momentanément indisponible. Veuillez réessayer dans un instant.",
     "TIME_ZONE_INVALID": "Ce fuseau horaire n’est pas pris en charge.",
-    "UNSUPPORTED_MEDIA_TYPE": "Le format des données envoyées n’est pas pris en charge."
+    "UNSUPPORTED_MEDIA_TYPE": "Le format des données envoyées n’est pas pris en charge.",
+    "VALIDATION_FAILED": "Certaines informations saisies ne sont pas valides."
   }
 }
