@@ -8,8 +8,8 @@
 0009 requires every request to run in a transaction that sets `app.workspace_id` and `app.user_id`
 with `set_config(..., true)`, and repositories to read the workspace from the request context. 0011
 puts the unit of work in the `platform` module, and 0003 asks for it to be written with
-`AsyncLocalStorage`. None of them says how a use case opens it, how a repository of another
-module reaches its transaction, or what happens when something fails.
+`AsyncLocalStorage`. None of them says who opens it, how a repository of another module
+reaches its transaction, or what happens when something fails.
 
 Checked with Prisma 7.10 and PostgreSQL 18, through interactive transactions (`$transaction`):
 
@@ -21,14 +21,30 @@ Checked with Prisma 7.10 and PostgreSQL 18, through interactive transactions (`$
 - the transaction-local settings are gone when the connection returns to the pool;
 - a deadlock rejects with `P2010` and SQLSTATE `40P01`.
 
+NestJS 12 runs a controller in the asynchronous context in which an interceptor calls
+`next.handle()`.
+
 dependency-cruiser lets other modules import only the `application` layer of `platform`.
 
 ## Decision
 
+### One transaction per request
+
+- `UnitOfWorkInterceptor` (global, `configureApp`) runs every request that has a tenant in one unit
+  of work, read-only for `GET` and `HEAD`. It covers validation, the use case and the mapping of the
+  response, which is sent once the transaction is committed: a `COMMIT` that fails answers 500,
+  never a success that was not saved.
+- **Use cases never open a unit of work**: their repositories use the one of the request. The record
+  of an idempotency key holds the HTTP response and must be committed with the writes, so the
+  transaction has to outlive the use case.
+- The write path of 0011 keeps its steps, but the transaction now opens first, before validation.
+- A request without a tenant opens no transaction. Background jobs open their own (lot 11).
+
 ### Two injection tokens
 
-- **`UnitOfWork`** (`platform/application`), for use cases: `run(work, { readOnly? })` runs
-  `work` in one transaction, commits when it resolves, rolls back and rethrows its error otherwise.
+- **`UnitOfWork`** (`platform/application`), for the interceptor and background jobs:
+  `run(work, { readOnly? })` runs `work` in one transaction, commits when it resolves, rolls back
+  and rethrows its error otherwise.
 - **`CurrentTransaction`** (`platform/application`), for repositories: `client` is the Prisma client
   of the transaction being run. Outside of a unit of work it throws: a query there would run without
   the Row-Level Security settings and seem to find nothing.
@@ -50,8 +66,8 @@ dependency-cruiser lets other modules import only the `application` layer of `pl
 - Waits at most 2 s for a connection (like the pool) and lasts at most 5 s from `BEGIN` to `COMMIT`.
 - Both settings are set in one statement, transaction-local. `readOnly` adds
   `SET TRANSACTION READ ONLY` first: reads go through a unit of work as well.
-- A unit of work cannot start inside another (it throws): one transaction per use case, where its
-  boundaries can be seen.
+- A unit of work cannot start inside another (it throws), so a use case that opened its own would
+  fail at its first test.
 
 ### Failures
 
@@ -69,6 +85,9 @@ dependency-cruiser lets other modules import only the `application` layer of `pl
 
 ## Alternatives considered
 
+- **Use cases that open their unit of work**: the transaction would be committed before the
+  controller has built the response, so an idempotency key could not be saved with the writes.
+- **Each controller opening it**: the same boundary, repeated in every route and easy to forget.
 - **The tenant as an argument of `run`**: explicit, but the caller could pass another workspace
   than the one the guard checked; 0009 reads it from the request context.
 - **One token for use cases and repositories**: use cases would see the Prisma client.
@@ -83,5 +102,7 @@ dependency-cruiser lets other modules import only the `application` layer of `pl
 - No query runs without the settings of Row-Level Security, and no write is reported as saved when
   it was rolled back.
 - Every unit of work costs one more round trip to the database.
-- Use cases and repositories can be written from lot 4 on; integration tests open a request context
-  with a tenant before calling `run`.
+- A request with a tenant holds one connection of the pool while it runs: no slow work (an outgoing
+  HTTP call) belongs in a use case.
+- Use cases and repositories can be written from lot 4 on; their integration tests open a request
+  context with a tenant, then call them inside `run`.

@@ -3,9 +3,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { IdGenerator } from './modules/platform/application/id-generator.js';
 import { RequestContext } from './modules/platform/application/request-context.js';
+import { UnitOfWork } from './modules/platform/application/unit-of-work.js';
 import { identifyRequests } from './modules/platform/http/identify-requests.js';
 import { logRequests } from './modules/platform/http/log-requests.js';
 import { ProblemDetailsFilter } from './modules/platform/http/problem-details.filter.js';
+import { UnitOfWorkInterceptor } from './modules/platform/http/unit-of-work.interceptor.js';
 import { ZodValidationPipe } from './modules/platform/http/zod-validation.pipe.js';
 import { RequestLogger } from './modules/platform/infrastructure/request-logger.js';
 
@@ -40,6 +42,9 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   app.use(logRequests());
 
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
+
+  // A request that acts for a tenant is one transaction, committed before its response (ADR 0021).
+  app.useGlobalInterceptors(new UnitOfWorkInterceptor(app.get(UnitOfWork), requestContext));
 
   // Body, query and path parameters reach a controller only through their schema (ADR 0022).
   app.useGlobalPipes(new ZodValidationPipe());

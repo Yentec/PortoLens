@@ -1,11 +1,13 @@
-import { ServerResponse } from 'node:http';
+import { IncomingMessage, ServerResponse } from 'node:http';
 
 import {
   Body,
   Controller,
   ForbiddenException,
   Get,
+  type MiddlewareConsumer,
   Module,
+  type NestModule,
   Param,
   Post,
   Query,
@@ -17,6 +19,7 @@ import { z } from 'zod';
 import { RequestContext } from '../../src/modules/platform/application/request-context.js';
 import { createZodDto } from '../../src/modules/platform/http/zod-dto.js';
 import { PlatformModule } from '../../src/modules/platform/platform.module.js';
+import { PROBE_TENANT_HEADER, TenantProbeController } from './tenant-probe.controller.js';
 
 class UnlistedRuleError extends DomainError {}
 
@@ -131,5 +134,23 @@ class ProbeController {
   }
 }
 
-@Module({ imports: [PlatformModule], controllers: [ProbeController] })
-export class ProbeModule {}
+@Module({ imports: [PlatformModule], controllers: [ProbeController, TenantProbeController] })
+export class ProbeModule implements NestModule {
+  constructor(private readonly requestContext: RequestContext) {}
+
+  /** Gives their tenant to the tenant probes, as the membership guard will in lot 4. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply((request: IncomingMessage, _response: ServerResponse, next: () => void) => {
+        const header = request.headers[PROBE_TENANT_HEADER.toLowerCase()];
+        const [workspaceId, userId] = typeof header === 'string' ? header.split('/') : [];
+        if (workspaceId === undefined || userId === undefined) {
+          next();
+          return;
+        }
+        const { requestId } = this.requestContext;
+        this.requestContext.run({ requestId, tenant: { workspaceId, userId } }, next);
+      })
+      .forRoutes(TenantProbeController);
+  }
+}

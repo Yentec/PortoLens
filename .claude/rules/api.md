@@ -5,19 +5,21 @@ paths:
 
 # API rules (ADR 0011, 0012, 0013)
 
-- Write path: Zod validation (shape only) → controller maps to a command → idempotency check →
-  unit of work (one SQL transaction that also sets the RLS settings) → load aggregates with the
-  required row locks → domain rules → save → audit event → commit.
+- Write path: unit of work (one SQL transaction per request, which also sets the RLS settings) →
+  Zod validation (shape only) → controller maps to a command → load aggregates with the required
+  row locks → domain rules → save → audit event → commit → response.
 - Database access (`platform/infrastructure/prisma.service.ts`): `PrismaService` is internal to the
   platform module and never exported; other modules go through the unit of work. The API starts
   without a database; `GET /api/health/ready` answers 503 until it responds.
-- Unit of work (ADR 0021): use cases call `UnitOfWork.run(work, { readOnly? })`, reads included;
-  repositories query `CurrentTransaction.client` (both in `platform/application`). The tenant comes
-  from `RequestContext`, never from the caller. No nested unit of work. Never catch the error of a
-  failed statement inside `work` to carry on: the transaction is aborted and `run` fails anyway.
-- Use cases depend on ports (repositories, `UnitOfWork`, `Clock`, `IdGenerator`), never on Prisma
-  directly. "Today" for a workspace is `clock.today(workspace.timezone)`, never `new Date()` nor
-  the UTC day (ADR 0005); tests fix the time with `FixedClock` (`test/support`).
+- Unit of work (ADR 0021): `UnitOfWorkInterceptor` runs every request that has a tenant in one
+  transaction, read-only for `GET`. Use cases never call `UnitOfWork.run` (a nested one throws);
+  repositories query `CurrentTransaction.client` (`platform/application`). The tenant comes from
+  `RequestContext`, never from the caller. Never catch the error of a failed statement to carry on:
+  the transaction is aborted and the request fails anyway. No slow work (outgoing HTTP) in a use
+  case: it holds a connection.
+- Use cases depend on ports (repositories, `Clock`, `IdGenerator`), never on Prisma directly.
+  "Today" for a workspace is `clock.today(workspace.timezone)`, never `new Date()` nor the UTC day
+  (ADR 0005); tests fix the time with `FixedClock` (`test/support`).
 - Analytical reads (dashboard, balances) are SQL in the `reporting` module via `$queryRaw`
   tagged templates with a Zod schema per row. `$queryRawUnsafe` / `$executeRawUnsafe` are forbidden.
 - HTTP: REST under `/api/v1/workspaces/:workspaceId/…`; `ETag` + `If-Match` (428 / 412);

@@ -8,7 +8,7 @@ export type TransactionClient = Prisma.TransactionClient;
  * There is no other way to the database: PrismaService is not exported.
  *
  * It lives in `application` only because other modules may not import `platform/infrastructure`
- * (dependency-cruiser); use cases depend on `UnitOfWork`, never on this class.
+ * (dependency-cruiser); use cases depend on their repositories, never on this class.
  * Never `import type` it: decorator metadata needs the runtime class.
  */
 export abstract class CurrentTransaction {

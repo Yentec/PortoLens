@@ -7,8 +7,10 @@ export interface UnitOfWorkOptions {
 }
 
 /**
- * Runs a use case in one SQL transaction that acts for the tenant of the request (ADR 0009,
- * ADR 0021). Repositories reach that transaction through `CurrentTransaction`.
+ * Runs work in one SQL transaction that acts for the tenant of the request (ADR 0009, ADR 0021).
+ * Repositories reach that transaction through `CurrentTransaction`.
+ *
+ * `UnitOfWorkInterceptor` opens one around every request that has a tenant: use cases never do.
  *
  * Commits when `work` resolves; rolls back and rethrows the very same error when it rejects.
  * An abstract class rather than an interface: it doubles as the NestJS injection token.
@@ -25,7 +27,7 @@ export abstract class UnitOfWork {
 }
 
 /**
- * A unit of work started inside another: a bug. Transactions stay explicit, one per use case;
+ * A unit of work started inside another: a bug. Transactions stay explicit, one per request;
  * reusing the outer one would hide where a transaction begins and ends.
  */
 export class NestedUnitOfWorkError extends Error {
