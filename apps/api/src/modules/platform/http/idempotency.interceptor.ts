@@ -20,7 +20,7 @@ type ExpressRequest = IncomingMessage & { readonly originalUrl: string; readonly
  * receives the response of the first time and the controller does not run.
  *
  * Registered after `UnitOfWorkInterceptor`, so inside its transaction: the key is committed with
- * the writes. A request that fails is rolled back with its key, and can be sent again.
+ * the writes. A request that throws is rolled back with its key, and can be sent again.
  */
 export class IdempotencyInterceptor implements NestInterceptor {
   constructor(
@@ -61,10 +61,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const body = await lastValueFrom(next.handle(), { defaultValue: undefined });
-    const status = response.statusCode;
-    if (status >= 200 && status < 300) {
-      await this.store.save(key, { requestHash, status, body });
-    }
+    // Whatever the status: no error was thrown, so the writes will be committed, and the request
+    // must not run again.
+    await this.store.save(key, { requestHash, status: response.statusCode, body });
     return body;
   }
 }

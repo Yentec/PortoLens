@@ -47,10 +47,12 @@ first request is running. It defines no header for a replayed response.
    It is released at the end of the transaction, once the response is visible to others.
 2. Look for a response that has not expired: replay its status and body without running the
    controller, or answer 422 when the request is another one.
-3. Otherwise run the controller and, for a 2xx response only, store the status and the body.
+3. Otherwise run the controller, and store the status and the body it answers.
 
-- **Only successes are kept.** A failure rolls back everything, the key included: nothing was
-  written, so the request can safely run again.
+- **The key follows the transaction, not the status.** An error that is thrown rolls back everything,
+  the key included: nothing was written, so the request can safely run again. Any response that is
+  returned is stored, even one that is not a 2xx: its writes are committed, and running the request
+  again would write twice.
 - A key is valid for 24 hours, by the clock of the database. An expired one is ignored, then
   replaced; the purge comes with lot 11.
 - Response headers are not stored: to review when `ETag` arrives (lot 5).
@@ -62,6 +64,8 @@ first request is running. It defines no header for a replayed response.
   unique violation that aborts its transaction.
 - **Waiting for the first request instead of answering 409**: it would hold a second connection of
   the pool, for up to 5 seconds.
+- **Storing 2xx responses only**: a controller that returned another status without throwing would
+  commit its writes without their key.
 - **Hashing the raw body**: another order of keys would look like another request.
 - **Any string as a key**: short keys (`payment-1`) would collide between two intents.
 - **An `Idempotent-Replayed` header**, as Stripe does: not in the draft, and nothing would read it.

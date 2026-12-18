@@ -26,7 +26,12 @@ export function probeTenantHeader({ workspaceId, userId }: Tenant): string {
 class AppendParams extends createZodDto(z.strictObject({ suffix: z.string().max(5) })) {}
 
 class AppendBody extends createZodDto(
-  z.strictObject({ note: z.string(), tags: z.array(z.string()), delay: z.int().max(1_000) }),
+  z.strictObject({
+    note: z.string(),
+    tags: z.array(z.string()),
+    delay: z.int().max(1_000),
+    status: z.int().min(200).max(499).default(202),
+  }),
 ) {}
 
 class RenameBody extends createZodDto(z.strictObject({ name: z.string().min(1).max(50) })) {}
@@ -56,17 +61,17 @@ export class TenantProbeController {
 
   /**
    * Adds `suffix` to the name of the workspace, after `delay` ms: the name tells how many times it
-   * ran. Answers 202 rather than the default status of a POST.
+   * ran. Answers with `status`, 202 by default (NestJS would answer 201), without any error.
    */
   @Post('append/:suffix')
   async append(
     @Param() { suffix }: AppendParams,
-    @Body() { note, delay }: AppendBody,
+    @Body() { note, delay, status }: AppendBody,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<{ note: string; suffix: string }> {
     await this.transaction.client.$executeRaw`UPDATE workspace SET name = name || ${suffix}`;
     await new Promise((resolve) => setTimeout(resolve, delay));
-    response.statusCode = 202;
+    response.statusCode = status;
     return { note, suffix };
   }
 

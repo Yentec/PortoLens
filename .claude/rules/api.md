@@ -27,8 +27,9 @@ paths:
   `Idempotency-Key` on every `POST`; errors as `application/problem+json` with a `code`; a resource
   of another workspace answers 404.
 - Idempotency (ADR 0023): `IdempotencyInterceptor` handles every `POST` that has a tenant; routes
-  declare nothing. Tests send `Idempotency-Key: "<uuid>"`, quotes included. Only 2xx responses are
-  stored, as JSON: a `POST` handler returns plain data, never a stream.
+  declare nothing. Tests send `Idempotency-Key: "<uuid>"`, quotes included. Every response
+  whose transaction commits is stored, whatever its status: report a failure by throwing. It is
+  stored as JSON: a `POST` handler returns plain data, never a stream.
 - Validation (ADR 0022): every `@Body()`, `@Query()` and `@Param()` parameter is typed with a class
   `extends createZodDto(schema)` (`platform/http/zod-dto.ts`), taken whole: without one, the global
   `ZodValidationPipe` answers 500. Request schemas use `z.strictObject` at every level, and

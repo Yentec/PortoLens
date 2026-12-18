@@ -163,6 +163,22 @@ describe('idempotency keys (ADR 0023)', () => {
     expect(await committedName(tenant)).toBe('x+');
   });
 
+  it('replays whatever was committed, even a response that is not a success', async () => {
+    const tenant = await createWorkspace();
+    const key = uuidv4();
+    const body = { ...BODY, status: 409 };
+
+    const first = await post('append/+', tenant, key, body);
+    const again = await post('append/+', tenant, key, body);
+
+    for (const response of [first, again]) {
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ note: 'Groceries', suffix: '+' });
+    }
+    // Run again, it would have written twice.
+    expect(await committedName(tenant)).toBe('x+');
+  });
+
   it('does not keep the key of a request that failed, which can then run', async () => {
     const tenant = await createWorkspace();
     const key = uuidv4();
