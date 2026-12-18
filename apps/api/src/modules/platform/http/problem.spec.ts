@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
+import { IdempotencyKeyError } from './idempotency-key.js';
 import { toProblem } from './problem.js';
 import { ValidationFailedError } from './validation-failed.error.js';
 import { UnvalidatedInputError } from './zod-validation.pipe.js';
@@ -54,6 +55,9 @@ describe('toProblem', () => {
     [new PayloadTooLargeException(), 413, 'PAYLOAD_TOO_LARGE'],
     [new UnsupportedMediaTypeException(), 415, 'UNSUPPORTED_MEDIA_TYPE'],
     [new DatabaseUnavailableError(), 503, 'SERVICE_UNAVAILABLE'],
+    [new IdempotencyKeyError('IDEMPOTENCY_KEY_INVALID'), 400, 'IDEMPOTENCY_KEY_INVALID'],
+    [new IdempotencyKeyError('IDEMPOTENCY_KEY_IN_USE'), 409, 'IDEMPOTENCY_KEY_IN_USE'],
+    [new IdempotencyKeyError('IDEMPOTENCY_KEY_REUSED'), 422, 'IDEMPOTENCY_KEY_REUSED'],
   ])('maps %s to its status and code, without logging it', (exception, status, code) => {
     const problem = toProblem(exception);
 

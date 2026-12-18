@@ -55,6 +55,7 @@ describe('one transaction per request (ADR 0021)', () => {
     request(app.getHttpServer())
       .post(`/api/probe/tenant/${path}`)
       .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant))
+      .set('Idempotency-Key', `"${uuidv7()}"`)
       .send(body);
 
   it('runs the controller in the transaction of its tenant, and shows no other workspace', async () => {

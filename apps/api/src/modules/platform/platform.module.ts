@@ -7,6 +7,7 @@ import { RequestContext } from './application/request-context.js';
 import { UnitOfWork } from './application/unit-of-work.js';
 import { HealthController } from './http/health.controller.js';
 import { DatabaseReadiness } from './infrastructure/database-readiness.js';
+import { IdempotencyStore } from './infrastructure/idempotency-store.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
 import { SystemClock } from './infrastructure/system-clock.js';
@@ -23,6 +24,7 @@ import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
   providers: [
     PrismaService,
     DatabaseReadiness,
+    IdempotencyStore,
     RequestContext,
     PrismaUnitOfWork,
     { provide: UnitOfWork, useExisting: PrismaUnitOfWork },

@@ -5,6 +5,7 @@ import { ERROR_CODES, type ErrorCode, type ProblemDetails } from '@portolens/con
 import { DomainError } from '@portolens/primitives';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
+import { IdempotencyKeyError, type IdempotencyKeyErrorCode } from './idempotency-key.js';
 import { ValidationFailedError } from './validation-failed.error.js';
 
 /** The response body, without the request identifier that the filter adds. */
@@ -29,6 +30,13 @@ const HTTP_EXCEPTION_CODES: ReadonlyMap<number, ErrorCode> = new Map<number, Err
   [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'UNSUPPORTED_MEDIA_TYPE'],
 ]);
 
+/** The statuses of the IETF draft on the `Idempotency-Key` header (ADR 0023). */
+const IDEMPOTENCY_KEY_STATUSES: Readonly<Record<IdempotencyKeyErrorCode, HttpStatus>> = {
+  IDEMPOTENCY_KEY_INVALID: HttpStatus.BAD_REQUEST,
+  IDEMPOTENCY_KEY_IN_USE: HttpStatus.CONFLICT,
+  IDEMPOTENCY_KEY_REUSED: HttpStatus.UNPROCESSABLE_ENTITY,
+};
+
 /**
  * Maps anything thrown while handling a request to its Problem Details response (ADR 0019).
  * What is not recognised is a bug: 500 without any detail for the client.
@@ -47,6 +55,11 @@ export function toProblem(exception: unknown): Problem {
   if (exception instanceof ValidationFailedError) {
     const body = problemDetails(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED');
     return { body: { ...body, errors: [...exception.errors] } };
+  }
+
+  if (exception instanceof IdempotencyKeyError) {
+    const { code } = exception;
+    return { body: problemDetails(IDEMPOTENCY_KEY_STATUSES[code], code) };
   }
 
   // Not a bug: an outage, logged where it is detected.

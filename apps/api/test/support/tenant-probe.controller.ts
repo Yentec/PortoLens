@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import type { ServerResponse } from 'node:http';
+
+import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
 import { Money } from '@portolens/primitives';
 import { z } from 'zod';
 
@@ -20,6 +22,12 @@ export const PROBE_TENANT_HEADER = 'X-Probe-Tenant';
 export function probeTenantHeader({ workspaceId, userId }: Tenant): string {
   return `${workspaceId}/${userId}`;
 }
+
+class AppendParams extends createZodDto(z.strictObject({ suffix: z.string().max(5) })) {}
+
+class AppendBody extends createZodDto(
+  z.strictObject({ note: z.string(), tags: z.array(z.string()), delay: z.int().max(1_000) }),
+) {}
 
 class RenameBody extends createZodDto(z.strictObject({ name: z.string().min(1).max(50) })) {}
 
@@ -44,6 +52,22 @@ export class TenantProbeController {
   async rename(@Body() { name }: RenameBody): Promise<{ name: string }> {
     await this.writeName(name);
     return { name };
+  }
+
+  /**
+   * Adds `suffix` to the name of the workspace, after `delay` ms: the name tells how many times it
+   * ran. Answers 202 rather than the default status of a POST.
+   */
+  @Post('append/:suffix')
+  async append(
+    @Param() { suffix }: AppendParams,
+    @Body() { note, delay }: AppendBody,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ): Promise<{ note: string; suffix: string }> {
+    await this.transaction.client.$executeRaw`UPDATE workspace SET name = name || ${suffix}`;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    response.statusCode = 202;
+    return { note, suffix };
   }
 
   /** Breaks a business rule (422) once something has been written. */

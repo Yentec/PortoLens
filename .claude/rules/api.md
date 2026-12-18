@@ -6,8 +6,9 @@ paths:
 # API rules (ADR 0011, 0012, 0013)
 
 - Write path: unit of work (one SQL transaction per request, which also sets the RLS settings) →
-  Zod validation (shape only) → controller maps to a command → load aggregates with the required
-  row locks → domain rules → save → audit event → commit → response.
+  idempotency check (`POST`) → Zod validation (shape only) → controller maps to a command → load
+  aggregates with the required row locks → domain rules → save → audit event → store the response
+  under its key → commit → response.
 - Database access (`platform/infrastructure/prisma.service.ts`): `PrismaService` is internal to the
   platform module and never exported; other modules go through the unit of work. The API starts
   without a database; `GET /api/health/ready` answers 503 until it responds.
@@ -25,6 +26,9 @@ paths:
 - HTTP: REST under `/api/v1/workspaces/:workspaceId/…`; `ETag` + `If-Match` (428 / 412);
   `Idempotency-Key` on every `POST`; errors as `application/problem+json` with a `code`; a resource
   of another workspace answers 404.
+- Idempotency (ADR 0023): `IdempotencyInterceptor` handles every `POST` that has a tenant; routes
+  declare nothing. Tests send `Idempotency-Key: "<uuid>"`, quotes included. Only 2xx responses are
+  stored, as JSON: a `POST` handler returns plain data, never a stream.
 - Validation (ADR 0022): every `@Body()`, `@Query()` and `@Param()` parameter is typed with a class
   `extends createZodDto(schema)` (`platform/http/zod-dto.ts`), taken whole: without one, the global
   `ZodValidationPipe` answers 500. Request schemas use `z.strictObject` at every level, and
