@@ -4,6 +4,7 @@ import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
 import { Money } from '@portolens/primitives';
 import { z } from 'zod';
 
+import { AuditLog } from '../../src/modules/platform/application/audit-log.js';
 import { CurrentTransaction } from '../../src/modules/platform/application/current-transaction.js';
 import { IdGenerator } from '../../src/modules/platform/application/id-generator.js';
 import {
@@ -46,6 +47,7 @@ export class TenantProbeController {
     private readonly transaction: CurrentTransaction,
     private readonly requestContext: RequestContext,
     private readonly ids: IdGenerator,
+    private readonly audit: AuditLog,
   ) {}
 
   @Get('workspaces')
@@ -73,6 +75,22 @@ export class TenantProbeController {
     await new Promise((resolve) => setTimeout(resolve, delay));
     response.statusCode = status;
     return { note, suffix };
+  }
+
+  /** Records its change, as a use case does, then fails if the new name is `fail`. */
+  @Post('audited-rename')
+  async auditedRename(@Body() { name }: RenameBody): Promise<{ name: string }> {
+    await this.writeName(name);
+    await this.audit.record({
+      action: 'workspace.renamed',
+      entityId: this.requestContext.tenant.workspaceId,
+      before: { name: 'Household' },
+      after: { name },
+    });
+    if (name === 'fail') {
+      Money.of('1.234', 'EUR');
+    }
+    return { name };
   }
 
   /** Breaks a business rule (422) once something has been written. */

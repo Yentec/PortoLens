@@ -18,9 +18,13 @@ paths:
   `RequestContext`, never from the caller. Never catch the error of a failed statement to carry on:
   the transaction is aborted and the request fails anyway. No slow work (outgoing HTTP) in a use
   case: it holds a connection.
-- Use cases depend on ports (repositories, `Clock`, `IdGenerator`), never on Prisma directly.
-  "Today" for a workspace is `clock.today(workspace.timezone)`, never `new Date()` nor the UTC day
-  (ADR 0005); tests fix the time with `FixedClock` (`test/support`).
+- Audit (ADR 0024): a use case that changes data calls
+  `AuditLog.record({ action, entityId, before, after })` after saving, with whole snapshots; the
+  action reads `operation.voided`. Nothing detects a missing event: each use case tests its own.
+  Read the history by `id`, not by `occurred_at`.
+- Use cases depend on ports (repositories, `AuditLog`, `Clock`, `IdGenerator`), never on Prisma
+  directly. "Today" for a workspace is `clock.today(workspace.timezone)`, never `new Date()` nor
+  the UTC day (ADR 0005); tests fix the time with `FixedClock` (`test/support`).
 - Analytical reads (dashboard, balances) are SQL in the `reporting` module via `$queryRaw`
   tagged templates with a Zod schema per row. `$queryRawUnsafe` / `$executeRawUnsafe` are forbidden.
 - HTTP: REST under `/api/v1/workspaces/:workspaceId/…`; `ETag` + `If-Match` (428 / 412);

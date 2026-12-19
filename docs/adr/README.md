@@ -29,5 +29,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0021](0021-unit-of-work.md)                           | Unit of work                               | Accepted |
 | [0022](0022-request-validation.md)                     | Request validation                         | Accepted |
 | [0023](0023-idempotency-keys.md)                       | Idempotency keys                           | Accepted |
+| [0024](0024-audit-log.md)                              | Audit log                                  | Accepted |
 
 New ADRs start from [template.md](template.md).

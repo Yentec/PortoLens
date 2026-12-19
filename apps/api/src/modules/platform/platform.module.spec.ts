@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import { testConfig } from '../../../test/support/test-config.js';
 import { ConfigModule } from '../../config/config.module.js';
+import { AuditLog } from './application/audit-log.js';
 import { Clock } from './application/clock.js';
 import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
 import { UnitOfWork } from './application/unit-of-work.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
+import { PrismaAuditLog } from './infrastructure/prisma-audit-log.js';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
 import { SystemClock } from './infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
@@ -20,6 +22,7 @@ class CreatesEntities {
   constructor(
     readonly ids: IdGenerator,
     readonly clock: Clock,
+    readonly audit: AuditLog,
   ) {}
 }
 
@@ -50,6 +53,14 @@ describe('PlatformModule', () => {
     const consumer = moduleRef.get(CreatesEntities);
 
     expect(consumer.ids).toBeInstanceOf(UuidV7IdGenerator);
+  });
+
+  it('injects the audit log of the database wherever the AuditLog port is required', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ConfigModule.register(testConfig()), ConsumerModule],
+    }).compile();
+
+    expect(moduleRef.get(CreatesEntities).audit).toBeInstanceOf(PrismaAuditLog);
   });
 
   it('injects the clock of the machine wherever the Clock port is required', async () => {
