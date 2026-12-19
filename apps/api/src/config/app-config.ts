@@ -25,6 +25,13 @@ const environmentSchema = z.object({
     .transform(Number)
     .pipe(z.number().min(1).max(100))
     .default(10),
+  // Requests accepted from one address each minute, all routes together (ADR 0026).
+  RATE_LIMIT_PER_MINUTE: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().min(1).max(10_000))
+    .default(300),
 });
 
 /**
@@ -41,6 +48,10 @@ export abstract class AppConfig {
     readonly url: string;
     /** Maximum number of connections opened by this process. */
     readonly poolSize: number;
+  };
+  abstract readonly rateLimit: {
+    /** Requests accepted from one address each minute. */
+    readonly requestsPerMinute: number;
   };
 }
 
@@ -81,9 +92,10 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     );
   }
 
-  const { PORT, DATABASE_URL, DATABASE_POOL_SIZE } = result.data;
+  const { PORT, DATABASE_URL, DATABASE_POOL_SIZE, RATE_LIMIT_PER_MINUTE } = result.data;
   return Object.freeze({
     port: PORT,
     database: Object.freeze({ url: DATABASE_URL, poolSize: DATABASE_POOL_SIZE }),
+    rateLimit: Object.freeze({ requestsPerMinute: RATE_LIMIT_PER_MINUTE }),
   });
 }

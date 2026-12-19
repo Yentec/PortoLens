@@ -17,7 +17,7 @@ that works, is tested and passes CI. Sizes are relative (S < M < L).
 | 9   | Dashboard (SQL read models, C14 property test, anonymised workbook fixture)                                                                        | L    | To do                 |
 | 10  | Checkpoints and adjustments                                                                                                                        | S    | To do                 |
 | 11  | Security and GDPR: TOTP, sessions management, security events, export and erasure (as `app_maintenance`), CSP                                      | M    | To do                 |
-| 12  | Release: hosting check, deployment, restore drill, monitoring, end-to-end suite                                                                    | M    | To do                 |
+| 12  | Release: hosting check, `trust proxy` (mandatory, 0026), HSTS review (0025), deployment, restore drill, monitoring, end-to-end suite               | M    | To do                 |
 
 Milestones: M1 after lot 9 (replaces the workbook's core locally), M2 after lot 10 (reconciled with
 bank statements), M3 after lot 12 (ready for first users).

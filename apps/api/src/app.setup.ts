@@ -1,5 +1,6 @@
 import type { NestApplicationOptions } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 import { IdGenerator } from './modules/platform/application/id-generator.js';
 import { RequestContext } from './modules/platform/application/request-context.js';
@@ -51,6 +52,9 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   app.disable('etag');
 
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
+
+  // Before authentication and transactions: refusing a request must cost nothing (ADR 0026).
+  app.useGlobalGuards(app.get(ThrottlerGuard));
 
   // A request that acts for a tenant is one transaction, committed before its response (ADR 0021).
   // Inside it, a POST runs once per idempotency key: the key is committed with the writes (ADR 0023).

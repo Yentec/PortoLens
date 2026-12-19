@@ -28,6 +28,7 @@ const HTTP_EXCEPTION_CODES: ReadonlyMap<number, ErrorCode> = new Map<number, Err
   [HttpStatus.NOT_FOUND, 'NOT_FOUND'],
   [HttpStatus.PAYLOAD_TOO_LARGE, 'PAYLOAD_TOO_LARGE'],
   [HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'UNSUPPORTED_MEDIA_TYPE'],
+  [HttpStatus.TOO_MANY_REQUESTS, 'RATE_LIMITED'],
 ]);
 
 /** The statuses of the IETF draft on the `Idempotency-Key` header (ADR 0023). */

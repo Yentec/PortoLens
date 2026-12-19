@@ -23,9 +23,18 @@ function invalidVariables(environment: Record<string, string | undefined>): stri
 
 describe('loadConfig', () => {
   it('maps the environment to the typed configuration', () => {
-    const config = loadConfig({ PORT: '4000', DATABASE_URL, DATABASE_POOL_SIZE: '20' });
+    const config = loadConfig({
+      PORT: '4000',
+      DATABASE_URL,
+      DATABASE_POOL_SIZE: '20',
+      RATE_LIMIT_PER_MINUTE: '50',
+    });
 
-    expect(config).toEqual({ port: 4000, database: { url: DATABASE_URL, poolSize: 20 } });
+    expect(config).toEqual({
+      port: 4000,
+      database: { url: DATABASE_URL, poolSize: 20 },
+      rateLimit: { requestsPerMinute: 50 },
+    });
   });
 
   it('listens on port 3000 when PORT is absent', () => {
@@ -45,10 +54,24 @@ describe('loadConfig', () => {
     },
   );
 
+  it('accepts 300 requests per minute when RATE_LIMIT_PER_MINUTE is absent', () => {
+    expect(loadConfig({ DATABASE_URL }).rateLimit.requestsPerMinute).toBe(300);
+  });
+
+  // 0 would refuse every request.
+  it.each(['', '0', '10001', '-1', '5.5', 'none'])(
+    'rejects RATE_LIMIT_PER_MINUTE=%j (1 to 10000)',
+    (value) => {
+      expect(invalidVariables({ RATE_LIMIT_PER_MINUTE: value, DATABASE_URL })).toEqual([
+        'RATE_LIMIT_PER_MINUTE',
+      ]);
+    },
+  );
+
   it('ignores the variables it does not know', () => {
     const config = loadConfig({ DATABASE_URL, NODE_ENV: 'production', HOME: '/home/someone' });
 
-    expect(Object.keys(config)).toEqual(['port', 'database']);
+    expect(Object.keys(config)).toEqual(['port', 'database', 'rateLimit']);
   });
 
   it('returns a frozen configuration, nested groups included', () => {
@@ -56,6 +79,7 @@ describe('loadConfig', () => {
 
     expect(Object.isFrozen(config)).toBe(true);
     expect(Object.isFrozen(config.database)).toBe(true);
+    expect(Object.isFrozen(config.rateLimit)).toBe(true);
   });
 
   it('rejects a missing DATABASE_URL', () => {

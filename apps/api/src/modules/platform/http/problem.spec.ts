@@ -6,6 +6,7 @@ import {
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
 import { problemDetailsSchema } from '@portolens/contracts';
 import { DomainError, PrimitiveError } from '@portolens/primitives';
 import { describe, expect, it } from 'vitest';
@@ -54,6 +55,7 @@ describe('toProblem', () => {
     [new NotFoundException(), 404, 'NOT_FOUND'],
     [new PayloadTooLargeException(), 413, 'PAYLOAD_TOO_LARGE'],
     [new UnsupportedMediaTypeException(), 415, 'UNSUPPORTED_MEDIA_TYPE'],
+    [new ThrottlerException(), 429, 'RATE_LIMITED'],
     [new DatabaseUnavailableError(), 503, 'SERVICE_UNAVAILABLE'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_INVALID'), 400, 'IDEMPOTENCY_KEY_INVALID'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_IN_USE'), 409, 'IDEMPOTENCY_KEY_IN_USE'],
