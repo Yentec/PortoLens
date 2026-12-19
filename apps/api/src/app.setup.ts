@@ -8,6 +8,7 @@ import { IdempotencyInterceptor } from './modules/platform/http/idempotency.inte
 import { identifyRequests } from './modules/platform/http/identify-requests.js';
 import { logRequests } from './modules/platform/http/log-requests.js';
 import { ProblemDetailsFilter } from './modules/platform/http/problem-details.filter.js';
+import { setSecurityHeaders } from './modules/platform/http/set-security-headers.js';
 import { UnitOfWorkInterceptor } from './modules/platform/http/unit-of-work.interceptor.js';
 import { ZodValidationPipe } from './modules/platform/http/zod-validation.pipe.js';
 import { IdempotencyStore } from './modules/platform/infrastructure/idempotency-store.js';
@@ -42,6 +43,12 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   app.useLogger(new RequestLogger(requestContext));
   app.use(identifyRequests(requestContext, app.get(IdGenerator)));
   app.use(logRequests());
+
+  // Before the body parser too: an error is as protected as a success (ADR 0025).
+  app.use(setSecurityHeaders());
+  // Express would send a hash of each body as its ETag: useless without a cache, and If-Match
+  // must only see the version of an entity.
+  app.disable('etag');
 
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
 

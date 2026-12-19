@@ -1,6 +1,6 @@
 {
   "name": "@portolens/api",
-  "version": "0.4.13",
+  "version": "0.4.14",
   "private": true,
   "type": "module",
   "scripts": {
@@ -29,6 +29,7 @@
     "@portolens/primitives": "*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "helmet": "9.0.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "uuid": "14.0.3",
