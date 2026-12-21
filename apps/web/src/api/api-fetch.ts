@@ -3,13 +3,28 @@ import { problemDetailsSchema } from '@portolens/contracts';
 import { ApiError, ApiUnreachableError, UnexpectedResponseError } from './api-errors';
 
 /** A response schema of `@portolens/contracts`: all that is needed here is that it checks. */
-interface ResponseSchema<T> {
+export interface ResponseSchema<T> {
   /** Returns the checked value; throws when it does not have the expected shape. */
   parse(value: unknown): T;
 }
 
-interface ApiFetchOptions {
+/** Relative: the web app and the API share one origin (ADR 0013). */
+export type ApiPath = `/api/${string}`;
+
+interface ReadOptions {
+  readonly method?: 'GET';
   /** Cancels the call: the one TanStack Query gives to a query function. */
+  readonly signal?: AbortSignal;
+}
+
+interface PostOptions {
+  readonly method: 'POST';
+  readonly body: object;
+  /**
+   * One per intent of the user, the same for every attempt (ADR 0023). Components use
+   * `useApiPost`, which takes care of it.
+   */
+  readonly idempotencyKey: string;
   readonly signal?: AbortSignal;
 }
 
@@ -23,11 +38,10 @@ interface ApiFetchOptions {
  */
 export async function apiFetch<T>(
   schema: ResponseSchema<T>,
-  // Relative: the web app and the API share one origin (ADR 0013).
-  path: `/api/${string}`,
-  { signal }: ApiFetchOptions = {},
+  path: ApiPath,
+  options: ReadOptions | PostOptions = {},
 ): Promise<T> {
-  const { response, body } = await send(path, { signal: signal ?? null });
+  const { response, body } = await send(path, toRequest(options));
 
   // fetch does not reject on an HTTP error.
   if (!response.ok) {
@@ -46,6 +60,23 @@ export async function apiFetch<T>(
   } catch {
     throw new UnexpectedResponseError(response.status);
   }
+}
+
+function toRequest(options: ReadOptions | PostOptions): RequestInit {
+  const signal = options.signal ?? null;
+  if (options.method !== 'POST') {
+    return { signal };
+  }
+  return {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      // The quotes belong to the header: it is a Structured Field string (ADR 0023).
+      'Idempotency-Key': `"${options.idempotencyKey}"`,
+    },
+    body: JSON.stringify(options.body),
+    signal,
+  };
 }
 
 /** Sends the request and reads the whole answer: the network may fail during both. */

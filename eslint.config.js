@@ -8,6 +8,9 @@ import { dirname } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+const USE_API_FETCH =
+  'Use apiFetch or useApiPost (apps/web/src/api) instead: they check the answer against its contract.';
+
 export default defineConfig(
   // Never lint generated or third-party output.
   globalIgnores(['**/dist/', '**/coverage/', '**/generated/']),
@@ -75,6 +78,23 @@ export default defineConfig(
   {
     files: ['apps/web/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
+  },
+
+  // The API is called through apiFetch only: it checks every answer (ADR 0027).
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/api/api-fetch.ts'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', message: USE_API_FETCH }],
+      'no-restricted-properties': [
+        'error',
+        ...['globalThis', 'window', 'self'].map((object) => ({
+          object,
+          property: 'fetch',
+          message: USE_API_FETCH,
+        })),
+      ],
+    },
   },
 
   // Plain JavaScript files (configs) are not part of any tsconfig: no type-aware rules.

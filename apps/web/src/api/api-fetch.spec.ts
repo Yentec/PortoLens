@@ -100,6 +100,13 @@ describe('apiFetch (ADR 0027)', () => {
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(signal);
   });
 
+  it('does not compile a POST without its idempotency key', async () => {
+    answerWith(Response.json({ status: 'ok' }));
+
+    // @ts-expect-error idempotencyKey is required
+    await apiFetch(healthResponseSchema, '/api/health', { method: 'POST', body: {} });
+  });
+
   it.each([200, 403, 502])('never copies the body in an error (HTTP %i)', async (status) => {
     answerWith(new Response('{"amount": "SENTINEL', { status }));
 
