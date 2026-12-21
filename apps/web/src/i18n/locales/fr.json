@@ -4,8 +4,11 @@
   },
   "health": {
     "checking": "Vérification de l’API…",
-    "ok": "L’API est opérationnelle.",
-    "unreachable": "L’API est injoignable."
+    "ok": "L’API est opérationnelle."
+  },
+  "connection": {
+    "unreachable": "Le service est injoignable. Vérifiez votre connexion, puis réessayez.",
+    "unexpectedResponse": "Le service a envoyé une réponse inattendue. Rechargez la page, puis réessayez."
   },
   "language": {
     "label": "Langue",

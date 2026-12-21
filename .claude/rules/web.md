@@ -7,6 +7,9 @@ paths:
 
 - Server state goes through TanStack Query; API calls use relative URLs (`/api/…`), never an
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
+- API client (ADR 0027): never call `fetch` directly, use `apiFetch(schema, path, { signal })`
+  (`src/api`) with a schema of `@portolens/contracts`. Show a failure with `errorMessage(error, t)`,
+  never with `error.message`; in tests, `problemResponse` builds an error of the API.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
 - Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
   are formatted with `Intl`.

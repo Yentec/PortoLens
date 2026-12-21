@@ -4,8 +4,11 @@
   },
   "health": {
     "checking": "Checking the API…",
-    "ok": "The API is up and running.",
-    "unreachable": "The API cannot be reached."
+    "ok": "The API is up and running."
+  },
+  "connection": {
+    "unreachable": "The service cannot be reached. Check your connection, then try again.",
+    "unexpectedResponse": "The service sent an unexpected answer. Reload the page, then try again."
   },
   "language": {
     "label": "Language",

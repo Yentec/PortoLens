@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { problemResponse } from '../../test/problem-response';
 import { renderWithProviders } from '../../test/render-with-providers';
 import { HealthStatus } from './health-status';
 
@@ -20,34 +21,34 @@ describe('HealthStatus', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('shows an alert when the API answers with an error status', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 503 }));
+  // The kinds of failures are those of apiFetch (api-fetch.spec.ts): here, that one is shown.
+  it('shows what the API says when it fails', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(problemResponse(500, 'INTERNAL_ERROR'));
 
     renderWithProviders(<HealthStatus />);
 
-    expect((await screen.findByRole('alert')).textContent).toBe('The API cannot be reached.');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'An unexpected error occurred. Please try again later.',
+    );
   });
 
-  it.each([
-    ['another status', { status: 'degraded' }],
-    ['an empty object', {}],
-    ['a JSON array', [{ status: 'ok' }]],
-  ])(
-    'shows an alert when the API answers 200 with an unexpected body: %s (ADR 0018)',
-    async (_label, body) => {
-      vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body, { status: 200 }));
+  it('shows an alert when the API answers 200 with an unexpected body (ADR 0018)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ status: 'degraded' }));
 
-      renderWithProviders(<HealthStatus />);
+    renderWithProviders(<HealthStatus />);
 
-      expect((await screen.findByRole('alert')).textContent).toBe('The API cannot be reached.');
-    },
-  );
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The service sent an unexpected answer. Reload the page, then try again.',
+    );
+  });
 
   it('shows an alert when the network fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
 
     renderWithProviders(<HealthStatus />);
 
-    expect((await screen.findByRole('alert')).textContent).toBe('The API cannot be reached.');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The service cannot be reached. Check your connection, then try again.',
+    );
   });
 });
