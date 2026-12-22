@@ -8,7 +8,7 @@ that works, is tested and passes CI. Sizes are relative (S < M < L).
 | 0   | Foundations: monorepo, TypeScript, Prettier, ESLint, ADRs, API and web skeletons, tests, PostgreSQL, dependency-cruiser, CI                        | M    | Done (packages 0.2.0) |
 | 1   | `packages/primitives` (`Money`, `Currency`, `CalendarDate`, time zones), API `IdGenerator` (UUIDv7), `contracts` skeleton; unit and property tests | S    | Done (packages 0.3.0) |
 | 2   | Data foundation: Prisma schema and migrations (from the draft), RLS, roles script, test databases per file, schema lint tests                      | M    | Done (packages 0.4.0) |
-| 3   | Platform: request context, unit of work, Problem Details, `ZodValidationPipe`, idempotency, audit, helmet, throttler, database readiness check     | M    | Next                  |
+| 3   | Platform: request context, unit of work, Problem Details, `ZodValidationPipe`, idempotency, audit, helmet, throttler, database readiness check     | M    | Done (packages 0.5.0) |
 | 4   | Identity and workspace: Better Auth, sessions, guards, workspace creation with default categories                                                  | L    | To do                 |
 | 5   | Accounts and categories                                                                                                                            | M    | To do                 |
 | 6   | Transactions: splits, fixed charges, voiding, operation list                                                                                       | L    | To do                 |
@@ -17,7 +17,7 @@ that works, is tested and passes CI. Sizes are relative (S < M < L).
 | 9   | Dashboard (SQL read models, C14 property test, anonymised workbook fixture)                                                                        | L    | To do                 |
 | 10  | Checkpoints and adjustments                                                                                                                        | S    | To do                 |
 | 11  | Security and GDPR: TOTP, sessions management, security events, export and erasure (as `app_maintenance`), CSP                                      | M    | To do                 |
-| 12  | Release: hosting check, deployment, restore drill, monitoring, end-to-end suite                                                                    | M    | To do                 |
+| 12  | Release: hosting check, `trust proxy` (mandatory, 0026), HSTS review (0025), deployment, restore drill, monitoring, end-to-end suite               | M    | To do                 |
 
 Milestones: M1 after lot 9 (replaces the workbook's core locally), M2 after lot 10 (reconciled with
 bank statements), M3 after lot 12 (ready for first users).
@@ -89,7 +89,8 @@ bank statements), M3 after lot 12 (ready for first users).
     directly.
 - To watch:
   - 3 high npm audit findings (`prisma`, `@prisma/config`, `effect`) for one ReDoS advisory in
-    `effect`, used by the Prisma 7 CLI (dev only); `npm audit fix --force` would downgrade Prisma
+    `effect`, used by the Prisma 7 CLI (not loaded by the API, but installed in production: see
+    lot 3); `npm audit fix --force` would downgrade Prisma
     to 6. Wait for a Prisma release.
   - 2 low findings in `minimatch` 11.0.9 through `@nestjs/cli` (dev only); the suggested fix
     downgrades the CLI.
@@ -100,3 +101,52 @@ bank statements), M3 after lot 12 (ready for first users).
     pin their `search_path`).
   - Tests are named after invariant identifiers (`O2`, `R1`, `K1`…) that the ADRs do not define,
     except C14. Define them before lot 5 uses them in the domain.
+
+## Lot 3 outcome
+
+- Versions: root and every workspace at 0.5.0.
+- Dependencies: `zod` 4.6.7 in the API (same version as `contracts`), `helmet` 9.0.0,
+  `@nestjs/throttler` 6.8.0.
+- API platform, one ADR per decision (0019–0026):
+  - configuration validated at startup, errors that name variables and never their values;
+  - Problem Details for every error, `DomainError` → 422, unknown errors → 500; neither the body nor
+    the log ever holds an error message (libraries copy values into them);
+  - `PrismaService` (pool and timeouts), `GET /api/health/ready` (503 without the database);
+  - request identifier in `X-Request-Id`, `RequestLogger`, access log by route template;
+  - unit of work: one transaction per request with a tenant, read-only for `GET`, committed before
+    the response; `CurrentTransaction` for repositories; `Clock` port and `FixedClock`;
+  - `ZodValidationPipe` and `createZodDto`: an input without a Zod DTO is a bug (500);
+  - idempotency keys on every `POST` with a tenant, committed with the writes;
+  - `AuditLog` port, written in the transaction of the request;
+  - security headers (CSP of a JSON API, `no-store`) and one rate limit counter per IP address.
+- Web: `apiFetch` checks every answer and tells three failures apart; `useApiPost` keeps one
+  idempotency key per intent and shares a double click (ADR 0027); ESLint forbids `fetch`
+  elsewhere.
+- Departures from the plan:
+  - Use cases do not open the unit of work: a global interceptor does, so that the idempotency key
+    is committed with the writes. `UnitOfWork`, `CurrentTransaction` and `AuditLog` join the
+    ports of ADR 0011.
+  - The idempotency codes follow the IETF draft: `IDEMPOTENCY_KEY_INVALID` (400, missing or
+    malformed) and `IDEMPOTENCY_KEY_IN_USE` (409) instead of `…_MISSING` and `…_IN_PROGRESS`.
+  - A fix commit stores every response whose transaction commits, whatever its status: storing
+    2xx only would let a request write twice.
+  - dependency-cruiser lets the HTTP layer of a module use `platform/http` (ADR 0022).
+  - The rate limit counts per address for all routes together: the library counts per route by
+    default.
+- Deferred:
+  - Lot 4: text holding a NUL character (`\u0000`) answers 500 instead of 400 (PostgreSQL refuses
+    it in `text` and `jsonb`); idempotency of `POST` without a tenant (workspace creation,
+    sign-in); 400 or 404 for a malformed identifier in a path; `Origin` check and the rate limits of
+    authentication.
+  - Lot 5: `ETag` and `If-Match`, including the `ETag` of a replayed response (ADR 0023).
+  - Lot 11: purge of expired idempotency keys, CSP of the web application.
+  - Lot 12: `trust proxy` (mandatory before going online, ADR 0026), HSTS review (ADR 0025),
+    the HTML 404 that Express answers outside `/api`.
+- To watch:
+  - npm audit: the 5 findings of lot 2 remain; Prisma 7.10.1, the latest stable release, still
+    pins the vulnerable `effect`. The Prisma CLI is an optional peer dependency of
+    `@prisma/client`: `npm ci --omit=dev` installs it. Keep it out of the production image
+    (lot 12).
+  - API tests that compile a Nest module exceeded their 15 s timeout once, with five test runs in
+    parallel on the machine; not reproduced alone.
+  - Invariant identifiers (`O2`, `R1`, `K1`…) are still to be defined before lot 5.

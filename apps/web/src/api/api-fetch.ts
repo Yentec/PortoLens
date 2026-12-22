@@ -1,0 +1,106 @@
+import { problemDetailsSchema } from '@portolens/contracts';
+
+import { ApiError, ApiUnreachableError, UnexpectedResponseError } from './api-errors';
+
+/** A response schema of `@portolens/contracts`: all that is needed here is that it checks. */
+export interface ResponseSchema<T> {
+  /** Returns the checked value; throws when it does not have the expected shape. */
+  parse(value: unknown): T;
+}
+
+/** Relative: the web app and the API share one origin (ADR 0013). */
+export type ApiPath = `/api/${string}`;
+
+interface ReadOptions {
+  readonly method?: 'GET';
+  /** Cancels the call: the one TanStack Query gives to a query function. */
+  readonly signal?: AbortSignal;
+}
+
+interface PostOptions {
+  readonly method: 'POST';
+  readonly body: object;
+  /**
+   * One per intent of the user, the same for every attempt (ADR 0023). Components use
+   * `useApiPost`, which takes care of it.
+   */
+  readonly idempotencyKey: string;
+  readonly signal?: AbortSignal;
+}
+
+/**
+ * Calls the API and checks its answer against the shared contract (ADR 0018, ADR 0027): what it
+ * returns can be trusted, anything else is an error. Every call to the API goes through it.
+ *
+ * @throws ApiError when the API answers with an error.
+ * @throws ApiUnreachableError when the API does not answer.
+ * @throws UnexpectedResponseError when the answer does not match its contract.
+ */
+export async function apiFetch<T>(
+  schema: ResponseSchema<T>,
+  path: ApiPath,
+  options: ReadOptions | PostOptions = {},
+): Promise<T> {
+  const { response, body } = await send(path, toRequest(options));
+
+  // fetch does not reject on an HTTP error.
+  if (!response.ok) {
+    const problem = problemDetailsSchema.safeParse(body);
+    if (problem.success) {
+      throw new ApiError(problem.data);
+    }
+    // The API always explains its errors: this 5xx comes from a proxy that could not reach it.
+    throw response.status >= 500
+      ? new ApiUnreachableError()
+      : new UnexpectedResponseError(response.status);
+  }
+
+  try {
+    return schema.parse(body);
+  } catch {
+    throw new UnexpectedResponseError(response.status);
+  }
+}
+
+function toRequest(options: ReadOptions | PostOptions): RequestInit {
+  const signal = options.signal ?? null;
+  if (options.method !== 'POST') {
+    return { signal };
+  }
+  return {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      // The quotes belong to the header: it is a Structured Field string (ADR 0023).
+      'Idempotency-Key': `"${options.idempotencyKey}"`,
+    },
+    body: JSON.stringify(options.body),
+    signal,
+  };
+}
+
+/** Sends the request and reads the whole answer: the network may fail during both. */
+async function send(
+  path: string,
+  init: RequestInit,
+): Promise<{ response: Response; body: unknown }> {
+  try {
+    const response = await fetch(path, init);
+    return { response, body: parseJson(await response.text()) };
+  } catch (error) {
+    if (init.signal?.aborted) {
+      throw error;
+    }
+    throw new ApiUnreachableError();
+  }
+}
+
+/** `undefined`, which no contract accepts, when the text is not JSON. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    // The error quotes the text.
+    return undefined;
+  }
+}

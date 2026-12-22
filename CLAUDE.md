@@ -44,7 +44,7 @@ receive code. These rules apply to every task.
 | `npm run test:integration`                               | `*.int.spec.ts` of the API, on real databases (`db:up`)                                            |
 | `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                                                                  |
 | `npm run format`                                         | Prettier (never format by hand)                                                                    |
-| `npm run dev:api` / `npm run dev:web`                    | API on :3000, web on :5173 (Vite proxies `/api`)                                                   |
+| `npm run dev:api` / `npm run dev:web`                    | API on :3000 (loads the root `.env`), web on :5173 (Vite proxies `/api`)                           |
 | `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)                                                 |
 | `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)                                         |
 | `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)                                       |
@@ -132,5 +132,12 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   pull request waiting for the old name until the ruleset is updated on GitHub.
 - Dependabot updates neither `compose.yaml` nor the service image of `ci.yml`: bump the
   `postgres` image by hand, in both files at once.
+- A counter-test must fail on the assertion that guards the rule. A failure to compile or to start
+  proves nothing: rewrite the break until the expected test fails for the expected reason.
+- Several test runs in parallel slow the machine enough to exceed the 15 s timeout of the API tests
+  (Nest module compilation): run at most the three groups of `verify` (checks, unit tests,
+  database) at once.
+- API and web pitfalls of lot 3 live at the end of `.claude/rules/api.md` and
+  `.claude/rules/web.md`.
 - SQL rules found while writing the migrations and the integration tests (RLS, privileges,
   `public."line"`) live in `.claude/rules/database.md`.

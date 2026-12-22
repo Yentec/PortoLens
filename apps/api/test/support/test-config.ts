@@ -1,0 +1,20 @@
+import { type AppConfig, loadConfig } from '../../src/config/app-config.js';
+
+/** Nothing listens on port 1: a connection is refused at once, whatever runs on the machine. */
+const UNREACHABLE_DATABASE_URL = 'postgresql://unit_tests@127.0.0.1:1/no_database';
+
+/**
+ * A valid configuration for API tests. It goes through loadConfig, so it stays valid when the
+ * schema changes. Without `DATABASE_URL`, the database is unreachable: a test that needs one is an
+ * integration test and passes `useTestDatabase().runtimeUrl`.
+ *
+ * The rate limit is out of reach: all the requests of a test file come from one address, and they
+ * must not fail because there are many. The tests of the limit set their own.
+ */
+export function testConfig(environment: Readonly<Record<string, string>> = {}): AppConfig {
+  return loadConfig({
+    DATABASE_URL: UNREACHABLE_DATABASE_URL,
+    RATE_LIMIT_PER_MINUTE: '10000',
+    ...environment,
+  });
+}

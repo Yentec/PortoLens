@@ -4,8 +4,11 @@
   },
   "health": {
     "checking": "Checking the API…",
-    "ok": "The API is up and running.",
-    "unreachable": "The API cannot be reached."
+    "ok": "The API is up and running."
+  },
+  "connection": {
+    "unreachable": "The service cannot be reached. Check your connection, then try again.",
+    "unexpectedResponse": "The service sent an unexpected answer. Reload the page, then try again."
   },
   "language": {
     "label": "Language",
@@ -15,8 +18,19 @@
   "errors": {
     "CALENDAR_DATE_INVALID": "The date is not valid.",
     "CURRENCY_UNSUPPORTED": "This currency is not supported.",
+    "IDEMPOTENCY_KEY_IN_USE": "This request is already being processed. Please wait a moment.",
+    "IDEMPOTENCY_KEY_INVALID": "The request could not be identified. Please reload the page and try again.",
+    "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different information. Please reload the page and try again.",
+    "INTERNAL_ERROR": "An unexpected error occurred. Please try again later.",
+    "MALFORMED_REQUEST": "The request could not be read.",
     "MONEY_INVALID_AMOUNT": "The amount is not valid.",
     "MONEY_SCALE_EXCEEDED": "The amount can have at most {{scale}} decimal places.",
-    "TIME_ZONE_INVALID": "This time zone is not supported."
+    "NOT_FOUND": "This item does not exist or is not available to you.",
+    "PAYLOAD_TOO_LARGE": "The data sent is too large.",
+    "RATE_LIMITED": "Too many requests. Wait a minute, then try again.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again in a moment.",
+    "TIME_ZONE_INVALID": "This time zone is not supported.",
+    "UNSUPPORTED_MEDIA_TYPE": "The format of the data sent is not supported.",
+    "VALIDATION_FAILED": "Some of the information entered is not valid."
   }
 }

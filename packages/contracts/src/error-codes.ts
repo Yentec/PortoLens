@@ -1,12 +1,27 @@
 import { PRIMITIVE_ERROR_CODES } from '@portolens/primitives';
 
 /**
- * Every error `code` the API may return in a Problem Details response (ADR 0011, ADR 0014).
+ * Every error `code` the API may return in a Problem Details response (ADR 0011, 0014, 0019).
  * The web app translates each one as `errors.<CODE>` and checks that none is missing.
  *
- * For now: the codes of @portolens/primitives. Module codes (CONCURRENT_MODIFICATION,
- * IDEMPOTENCY_KEY_REUSED…) join this list together with the code that raises them.
+ * A code joins this list together with the code that raises it, never in advance: modules add
+ * theirs (CONCURRENT_MODIFICATION…) when they need them.
  */
-export const ERROR_CODES = [...PRIMITIVE_ERROR_CODES] as const;
+export const ERROR_CODES = [
+  // Raised by the HTTP layer of the API, whatever the endpoint.
+  'IDEMPOTENCY_KEY_IN_USE',
+  'IDEMPOTENCY_KEY_INVALID',
+  'IDEMPOTENCY_KEY_REUSED',
+  'INTERNAL_ERROR',
+  'MALFORMED_REQUEST',
+  'NOT_FOUND',
+  'PAYLOAD_TOO_LARGE',
+  'RATE_LIMITED',
+  'SERVICE_UNAVAILABLE',
+  'UNSUPPORTED_MEDIA_TYPE',
+  'VALIDATION_FAILED',
+  // Business rules: one list per package or module.
+  ...PRIMITIVE_ERROR_CODES,
+] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

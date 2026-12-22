@@ -1,11 +1,19 @@
-import { Module } from '@nestjs/common';
+import { type DynamicModule, Module } from '@nestjs/common';
 
+import type { AppConfig } from './config/app-config.js';
+import { ConfigModule } from './config/config.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 
 /**
  * Root module: only composes business modules (ADR 0011). It holds no logic of its own.
+ * It receives the configuration validated by main.ts (or built by a test).
  */
-@Module({
-  imports: [PlatformModule],
-})
-export class AppModule {}
+@Module({})
+export class AppModule {
+  static register(config: AppConfig): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [ConfigModule.register(config), PlatformModule],
+    };
+  }
+}

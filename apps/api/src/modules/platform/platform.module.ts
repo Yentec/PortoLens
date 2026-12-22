@@ -1,16 +1,46 @@
 import { Module } from '@nestjs/common';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
+import { AppConfig } from '../../config/app-config.js';
+import { AuditLog } from './application/audit-log.js';
+import { Clock } from './application/clock.js';
+import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
+import { RequestContext } from './application/request-context.js';
+import { UnitOfWork } from './application/unit-of-work.js';
 import { HealthController } from './http/health.controller.js';
+import { rateLimitOptions } from './http/rate-limit.js';
+import { DatabaseReadiness } from './infrastructure/database-readiness.js';
+import { IdempotencyStore } from './infrastructure/idempotency-store.js';
+import { PrismaService } from './infrastructure/prisma.service.js';
+import { PrismaAuditLog } from './infrastructure/prisma-audit-log.js';
+import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
+import { SystemClock } from './infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
 
 /**
- * Cross-cutting building blocks (ADR 0011): health endpoint and identifier generation.
- * Other modules import PlatformModule to receive the exported ports.
+ * Cross-cutting building blocks (ADR 0011): database connection, unit of work, health probes,
+ * request context, audit log, rate limit, clock and identifier generation. Other modules import
+ * PlatformModule to receive the exported ports. PrismaService is not exported on purpose: the
+ * database is reached through the unit of work only (ADR 0021).
  */
 @Module({
+  imports: [ThrottlerModule.forRootAsync({ inject: [AppConfig], useFactory: rateLimitOptions })],
   controllers: [HealthController],
-  providers: [{ provide: IdGenerator, useClass: UuidV7IdGenerator }],
-  exports: [IdGenerator],
+  providers: [
+    PrismaService,
+    DatabaseReadiness,
+    IdempotencyStore,
+    RequestContext,
+    // Applied to every route by configureApp.
+    ThrottlerGuard,
+    PrismaUnitOfWork,
+    { provide: UnitOfWork, useExisting: PrismaUnitOfWork },
+    { provide: CurrentTransaction, useExisting: PrismaUnitOfWork },
+    { provide: AuditLog, useClass: PrismaAuditLog },
+    { provide: Clock, useClass: SystemClock },
+    { provide: IdGenerator, useClass: UuidV7IdGenerator },
+  ],
+  exports: [AuditLog, Clock, CurrentTransaction, IdGenerator, RequestContext, UnitOfWork],
 })
 export class PlatformModule {}

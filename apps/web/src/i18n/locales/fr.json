@@ -4,8 +4,11 @@
   },
   "health": {
     "checking": "Vérification de l’API…",
-    "ok": "L’API est opérationnelle.",
-    "unreachable": "L’API est injoignable."
+    "ok": "L’API est opérationnelle."
+  },
+  "connection": {
+    "unreachable": "Le service est injoignable. Vérifiez votre connexion, puis réessayez.",
+    "unexpectedResponse": "Le service a envoyé une réponse inattendue. Rechargez la page, puis réessayez."
   },
   "language": {
     "label": "Langue",
@@ -15,8 +18,19 @@
   "errors": {
     "CALENDAR_DATE_INVALID": "La date n’est pas valide.",
     "CURRENCY_UNSUPPORTED": "Cette devise n’est pas prise en charge.",
+    "IDEMPOTENCY_KEY_IN_USE": "Cette demande est déjà en cours de traitement. Veuillez patienter un instant.",
+    "IDEMPOTENCY_KEY_INVALID": "La demande n’a pas pu être identifiée. Veuillez recharger la page et réessayer.",
+    "IDEMPOTENCY_KEY_REUSED": "Cette demande a déjà été envoyée avec d’autres informations. Veuillez recharger la page et réessayer.",
+    "INTERNAL_ERROR": "Une erreur inattendue s’est produite. Veuillez réessayer plus tard.",
+    "MALFORMED_REQUEST": "La requête n’a pas pu être lue.",
     "MONEY_INVALID_AMOUNT": "Le montant n’est pas valide.",
     "MONEY_SCALE_EXCEEDED": "Le montant ne peut pas avoir plus de {{scale}} décimales.",
-    "TIME_ZONE_INVALID": "Ce fuseau horaire n’est pas pris en charge."
+    "NOT_FOUND": "Cet élément n’existe pas ou ne vous est pas accessible.",
+    "PAYLOAD_TOO_LARGE": "Les données envoyées sont trop volumineuses.",
+    "RATE_LIMITED": "Trop de requêtes. Patientez une minute, puis réessayez.",
+    "SERVICE_UNAVAILABLE": "Le service est momentanément indisponible. Veuillez réessayer dans un instant.",
+    "TIME_ZONE_INVALID": "Ce fuseau horaire n’est pas pris en charge.",
+    "UNSUPPORTED_MEDIA_TYPE": "Le format des données envoyées n’est pas pris en charge.",
+    "VALIDATION_FAILED": "Certaines informations saisies ne sont pas valides."
   }
 }

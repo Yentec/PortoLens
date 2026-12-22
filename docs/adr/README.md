@@ -24,5 +24,14 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0016](0016-deferred-capabilities.md)                  | Deferred capabilities                      | Accepted |
 | [0017](0017-erasable-syntax-scope.md)                  | Scope of `erasableSyntaxOnly`              | Accepted |
 | [0018](0018-mutual-validation-at-the-http-boundary.md) | Mutual validation at the HTTP boundary     | Accepted |
+| [0019](0019-problem-details-format.md)                 | Problem Details format                     | Accepted |
+| [0020](0020-request-identifier-and-logs.md)            | Request identifier and logs                | Accepted |
+| [0021](0021-unit-of-work.md)                           | Unit of work                               | Accepted |
+| [0022](0022-request-validation.md)                     | Request validation                         | Accepted |
+| [0023](0023-idempotency-keys.md)                       | Idempotency keys                           | Accepted |
+| [0024](0024-audit-log.md)                              | Audit log                                  | Accepted |
+| [0025](0025-security-headers.md)                       | Security headers of the API                | Accepted |
+| [0026](0026-rate-limiting.md)                          | Rate limiting                              | Accepted |
+| [0027](0027-web-api-client.md)                         | API client of the web application          | Accepted |
 
 New ADRs start from [template.md](template.md).
