@@ -132,5 +132,12 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   pull request waiting for the old name until the ruleset is updated on GitHub.
 - Dependabot updates neither `compose.yaml` nor the service image of `ci.yml`: bump the
   `postgres` image by hand, in both files at once.
+- A counter-test must fail on the assertion that guards the rule. A failure to compile or to start
+  proves nothing: rewrite the break until the expected test fails for the expected reason.
+- Several test runs in parallel slow the machine enough to exceed the 15 s timeout of the API tests
+  (Nest module compilation): run at most the three groups of `verify` (checks, unit tests,
+  database) at once.
+- API and web pitfalls of lot 3 live at the end of `.claude/rules/api.md` and
+  `.claude/rules/web.md`.
 - SQL rules found while writing the migrations and the integration tests (RLS, privileges,
   `public."line"`) live in `.claude/rules/database.md`.

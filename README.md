@@ -20,4 +20,25 @@ docs/adr/     architecture decision records
 ```bash
 nvm use
 npm install
+cp .env.example .env   # local settings; change the passwords if you like
 ```
+
+Docker runs the local PostgreSQL. Then, once:
+
+```bash
+npm run db:up          # start PostgreSQL (compose.yaml)
+npm run db:roles       # create the roles of the application (ADR 0009)
+npm run db:shadow      # create the database that checks the migrations
+npm run db:migrate     # apply the migrations
+```
+
+Every day:
+
+```bash
+npm run db:up          # if PostgreSQL is stopped
+npm run dev:api        # API on http://localhost:3000/api
+npm run dev:web        # web app on http://localhost:5173
+npm run verify         # every check, as the CI runs them
+```
+
+`CLAUDE.md` lists every command; `docs/roadmap.md` gives the status of the project.

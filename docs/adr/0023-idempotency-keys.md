@@ -36,8 +36,8 @@ first request is running. It defines no header for a replayed response.
 ### Same request
 
 - Two requests are the same when the SHA-256 of their canonical JSON (no spaces, sorted keys) is:
-  method, path **received**, user and body.
-- The path and not the route template: voiding two operations with one key are two requests.
+  method, URL **received** (path and query string), user and body.
+- The URL and not the route template: voiding two operations with one key are two requests.
 - The user, because the table has no user column: in a household, a member must never receive the
   response given to another one.
 
@@ -73,7 +73,7 @@ first request is running. It defines no header for a replayed response.
 ## Consequences
 
 - A `POST` can be retried after a timeout without writing twice.
-- The client creates one key per user intent and keeps it for its retries (lot 3, web client).
+- The client creates one key per user intent and keeps it for its retries (0027).
 - Clients must send the quotes, which many examples of this header omit.
 - Every `POST` costs three more statements. Responses, which hold amounts and labels, stay in the
   table under Row-Level Security until the purge.

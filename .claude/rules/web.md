@@ -18,3 +18,13 @@ paths:
 - Tests: Testing Library queries by role and accessible name; `renderWithProviders` for components
   using queries; mock `fetch` per test with `vi.spyOn`.
 - Organise code by feature under `src/features/<feature>/`.
+
+## Pitfalls met in lot 3
+
+- `tsconfig.base.json` sets `erasableSyntaxOnly`: no parameter properties, enums or namespaces in
+  the web app and the packages (only the API turns it off, for NestJS injection).
+- The error of `JSON.parse` quotes the text it read: never keep it as the `cause` of an error.
+- TanStack Query calls a mutation function again for each attempt: anything created inside it (an
+  idempotency key) changes between attempts.
+- Browsers offer `crypto.randomUUID` only over HTTPS or on `localhost`: opening the development
+  server by its IP address breaks every `POST`.

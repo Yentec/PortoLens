@@ -62,3 +62,18 @@ paths:
   (`src/config/app-config.ts`) before NestJS starts and passes the result to
   `AppModule.register(config)`; providers inject `AppConfig`, tests use `testConfig()`.
   Errors name the variables, never their values (a URL holds a password).
+
+## Pitfalls met in lot 3
+
+- An interceptor that opens an `AsyncLocalStorage` context calls `next.handle()` inside it: NestJS
+  runs the controller in the context where `next.handle()` was called (`UnitOfWorkInterceptor`).
+- `express` is not a dependency of the API (it comes with `@nestjs/platform-express`): type
+  requests with `IncomingMessage` from `node:http`, or dependency-cruiser refuses the import.
+- A test that moves the time while an HTTP server runs fakes `Date` only
+  (`vi.useFakeTimers({ toFake: ['Date'] })`): fake timers would stop the server.
+- supertest has no `localAddress`: send from another address with
+  `.agent(new Agent({ localAddress: '127.0.0.2' }))` (`node:http`).
+- `testConfig()` raises the rate limit out of reach: a test of the limit sets
+  `RATE_LIMIT_PER_MINUTE` itself.
+- `@nestjs/throttler`: `setHeaders: false` also removes `Retry-After`, and its default key is one
+  counter per route.
