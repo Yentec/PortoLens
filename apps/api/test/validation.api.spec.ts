@@ -121,13 +121,23 @@ describe('request validation (ADR 0022)', () => {
     expect(RECEIVED_INPUTS).toEqual([]);
   });
 
-  it('validates the path parameters', async () => {
-    const response = await validate(VALID_BODY, 'limit=10', 'not-a-uuid');
+  it.each([
+    ['a malformed identifier', 'not-a-uuid'],
+    ['a UUID without hyphens, which PostgreSQL would accept', '0193c4f27a1e7c3d9f002b8e5a6d4c10'],
+  ])(
+    'answers a path parameter that fails its schema like an unknown resource: %s (ADR 0028)',
+    async (_label, itemId) => {
+      const logError = vi.spyOn(Logger.prototype, 'error');
 
-    expectProblem(response, 400, 'VALIDATION_FAILED');
-    expect(response.body).toMatchObject({ errors: [{ path: ['itemId'], code: 'invalid_format' }] });
-    expect(RECEIVED_INPUTS).toEqual([]);
-  });
+      const response = await validate(VALID_BODY, 'limit=10', itemId);
+
+      expectProblem(response, 404, 'NOT_FOUND');
+      // Nothing tells it apart from an unknown route: no list of errors.
+      expect(response.body).not.toHaveProperty('errors');
+      expect(RECEIVED_INPUTS).toEqual([]);
+      expect(logError).not.toHaveBeenCalled();
+    },
+  );
 
   describe('text that PostgreSQL cannot store (ADR 0028)', () => {
     it.each([
@@ -176,11 +186,11 @@ describe('request validation (ADR 0022)', () => {
       });
     });
 
-    it('refuses a NUL character in a path parameter', async () => {
+    it('answers a NUL character in a path parameter like an unknown resource', async () => {
+      // The schema of this route accepts any text: only the NUL character makes it fail.
       const response = await request(app.getHttpServer()).get('/api/probe/items/a%00b');
 
-      expectProblem(response, 400, 'VALIDATION_FAILED');
-      expect(response.body).toMatchObject({ errors: [{ path: ['id'], code: 'invalid_format' }] });
+      expectProblem(response, 404, 'NOT_FOUND');
     });
 
     // About 98 kB, under the 100 kB limit: deeper than a recursive walk could go.

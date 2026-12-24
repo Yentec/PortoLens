@@ -1,6 +1,6 @@
 # 0022. Request validation
 
-- Status: Accepted
+- Status: Accepted, path parameters amended by [0028](0028-unsafe-text-and-path-parameters.md)
 - Date: 2026-12-17
 
 ## Context

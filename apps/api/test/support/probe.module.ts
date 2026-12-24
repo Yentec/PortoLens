@@ -13,6 +13,7 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import { idSchema } from '@portolens/contracts';
 import { DomainError, Money } from '@portolens/primitives';
 import { z } from 'zod';
 
@@ -38,7 +39,7 @@ class ItemParams extends createZodDto(z.strictObject({ id: z.string() })) {}
 /** Any JSON object: the tests of this route are about reading the body, not its content. */
 class AnyObjectBody extends createZodDto(z.looseObject({})) {}
 
-class ValidatedParams extends createZodDto(z.strictObject({ itemId: z.uuid() })) {}
+class ValidatedParams extends createZodDto(z.strictObject({ itemId: idSchema })) {}
 
 class ValidatedQuery extends createZodDto(
   z.strictObject({

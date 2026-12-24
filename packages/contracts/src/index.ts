@@ -5,6 +5,8 @@ export { ERROR_CODES } from './error-codes.js';
 export type { ErrorCode } from './error-codes.js';
 export { healthResponseSchema, readinessResponseSchema } from './health.js';
 export type { HealthResponse, ReadinessResponse } from './health.js';
+export { idSchema } from './id.js';
+export type { Id } from './id.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
 export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';

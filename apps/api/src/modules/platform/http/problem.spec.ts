@@ -12,6 +12,7 @@ import { DomainError, PrimitiveError } from '@portolens/primitives';
 import { describe, expect, it } from 'vitest';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
+import { NotFoundError } from '../application/not-found.error.js';
 import { IdempotencyKeyError } from './idempotency-key.js';
 import { toProblem } from './problem.js';
 import { ValidationFailedError } from './validation-failed.error.js';
@@ -55,6 +56,7 @@ describe('toProblem', () => {
     [new PayloadTooLargeException(), 413, 'PAYLOAD_TOO_LARGE'],
     [new UnsupportedMediaTypeException(), 415, 'UNSUPPORTED_MEDIA_TYPE'],
     [new ThrottlerException(), 429, 'RATE_LIMITED'],
+    [new NotFoundError(), 404, 'NOT_FOUND'],
     [new DatabaseUnavailableError(), 503, 'SERVICE_UNAVAILABLE'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_INVALID'), 400, 'IDEMPOTENCY_KEY_INVALID'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_IN_USE'), 409, 'IDEMPOTENCY_KEY_IN_USE'],

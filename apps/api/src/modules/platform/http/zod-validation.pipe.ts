@@ -1,5 +1,6 @@
 import type { ArgumentMetadata, PipeTransform } from '@nestjs/common';
 
+import { NotFoundError } from '../application/not-found.error.js';
 import { findUnsafeText } from './unsafe-text.js';
 import { toValidationErrors, ValidationFailedError } from './validation-failed.error.js';
 import { isZodDto } from './zod-dto.js';
@@ -22,7 +23,8 @@ export class UnvalidatedInputError extends Error {
 /**
  * Validates every request input before a controller sees it (ADR 0018, ADR 0022), and hands
  * over the parsed value: converted, and without what the schema does not declare. Text that
- * PostgreSQL cannot store is refused here, whatever the schema says (ADR 0028).
+ * PostgreSQL cannot store is refused here, whatever the schema says, and an invalid path
+ * parameter answers 404 NOT_FOUND instead of 400 (ADR 0028).
  * Registered globally by `configureApp`. Mirrors the pipe of `nestjs-zod` (ADR 0012), except that
  * an input without a DTO fails instead of passing through unchecked.
  */
@@ -40,6 +42,10 @@ export class ZodValidationPipe implements PipeTransform {
     const unsafeText = findUnsafeText(value);
     const result = metatype.schema.safeParse(value);
     if (unsafeText.length > 0 || !result.success) {
+      if (type === 'param') {
+        // A path that names nothing answers like an unknown resource, and says nothing more.
+        throw new NotFoundError();
+      }
       const issues = result.success ? [] : toValidationErrors(result.error.issues);
       throw new ValidationFailedError([...unsafeText, ...issues]);
     }

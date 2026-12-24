@@ -39,9 +39,11 @@ paths:
   `ZodValidationPipe` answers 500. Request schemas use `z.strictObject` at every level, and
   `z.coerce` for query values, which are strings. An invalid input answers 400 `VALIDATION_FAILED`
   with `errors: [{ path, code }]`. The pipe also refuses text that PostgreSQL cannot store (NUL,
-  lone surrogates) in every value and key, whatever the schema (ADR 0028): a guard that reads a
-  path parameter before the pipe checks it itself. The HTTP layer of a module may import
-  `platform/http` only.
+  lone surrogates) in every value and key, whatever the schema (ADR 0028). An invalid path
+  parameter answers 404 `NOT_FOUND`, like an unknown resource: identifiers use `idSchema`
+  (`@portolens/contracts`), and a guard that reads one before the pipe checks it with it. An
+  unknown resource, or one of another workspace, throws `NotFoundError` (`platform/application`).
+  The HTTP layer of a module may import `platform/http` only.
 - Errors (ADR 0019): business rules throw a `DomainError` subclass (422); anything the filter does
   not recognise, bare `HttpException`s included, is a bug (500, logged). A new code joins
   `ERROR_CODES`, with its en + fr translations, in the same commit as the code that raises it; a
