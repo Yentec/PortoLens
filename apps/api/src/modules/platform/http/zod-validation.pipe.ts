@@ -1,6 +1,7 @@
 import type { ArgumentMetadata, PipeTransform } from '@nestjs/common';
 
-import { ValidationFailedError } from './validation-failed.error.js';
+import { findUnsafeText } from './unsafe-text.js';
+import { toValidationErrors, ValidationFailedError } from './validation-failed.error.js';
 import { isZodDto } from './zod-dto.js';
 
 /** Inputs taken from the request: each one goes through its schema, or the route is a bug. */
@@ -20,7 +21,8 @@ export class UnvalidatedInputError extends Error {
 
 /**
  * Validates every request input before a controller sees it (ADR 0018, ADR 0022), and hands
- * over the parsed value: converted, and without what the schema does not declare.
+ * over the parsed value: converted, and without what the schema does not declare. Text that
+ * PostgreSQL cannot store is refused here, whatever the schema says (ADR 0028).
  * Registered globally by `configureApp`. Mirrors the pipe of `nestjs-zod` (ADR 0012), except that
  * an input without a DTO fails instead of passing through unchecked.
  */
@@ -33,9 +35,13 @@ export class ZodValidationPipe implements PipeTransform {
     if (!isZodDto(metatype)) {
       throw new UnvalidatedInputError(type);
     }
+    // On the input received, not on the parsed value: a key that the schema drops or rejects, or
+    // a value of a loose object, never reaches PostgreSQL unchecked (ADR 0028).
+    const unsafeText = findUnsafeText(value);
     const result = metatype.schema.safeParse(value);
-    if (!result.success) {
-      throw new ValidationFailedError(result.error.issues);
+    if (unsafeText.length > 0 || !result.success) {
+      const issues = result.success ? [] : toValidationErrors(result.error.issues);
+      throw new ValidationFailedError([...unsafeText, ...issues]);
     }
     return result.data;
   }

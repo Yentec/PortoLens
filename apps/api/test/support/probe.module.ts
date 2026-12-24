@@ -41,7 +41,10 @@ class AnyObjectBody extends createZodDto(z.looseObject({})) {}
 class ValidatedParams extends createZodDto(z.strictObject({ itemId: z.uuid() })) {}
 
 class ValidatedQuery extends createZodDto(
-  z.strictObject({ limit: z.coerce.number().int().min(1).max(100) }),
+  z.strictObject({
+    limit: z.coerce.number().int().min(1).max(100),
+    search: z.string().max(50).optional(),
+  }),
 ) {}
 
 class ValidatedBody extends createZodDto(

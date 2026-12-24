@@ -129,6 +129,84 @@ describe('request validation (ADR 0022)', () => {
     expect(RECEIVED_INPUTS).toEqual([]);
   });
 
+  describe('text that PostgreSQL cannot store (ADR 0028)', () => {
+    it.each([
+      ['a NUL character', 'Groc\u0000eries'],
+      ['a lone surrogate', 'Groc\uD800eries'],
+    ])('refuses %s in a body value that its schema accepts', async (_label, label) => {
+      const response = await validate({ ...VALID_BODY, label });
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [{ path: ['label'], code: 'invalid_format' }],
+      });
+      expect(RECEIVED_INPUTS).toEqual([]);
+    });
+
+    it('refuses a key of a loose object, which its schema lets through', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/probe/body')
+        .send({ ['note\u0000']: 1 });
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [{ path: ['note\u0000'], code: 'invalid_key' }],
+      });
+    });
+
+    it('refuses a NUL character in a query value, decoded from %00', async () => {
+      const response = await validate(VALID_BODY, 'limit=10&search=a%00b');
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [{ path: ['search'], code: 'invalid_format' }],
+      });
+      expect(RECEIVED_INPUTS).toEqual([]);
+    });
+
+    it('refuses a NUL character in a query name', async () => {
+      const response = await validate(VALID_BODY, 'limit=10&a%00=1');
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [
+          { path: ['a\u0000'], code: 'invalid_key' },
+          { path: ['a\u0000'], code: 'unrecognized_keys' },
+        ],
+      });
+    });
+
+    it('refuses a NUL character in a path parameter', async () => {
+      const response = await request(app.getHttpServer()).get('/api/probe/items/a%00b');
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({ errors: [{ path: ['id'], code: 'invalid_format' }] });
+    });
+
+    // About 98 kB, under the 100 kB limit: deeper than a recursive walk could go.
+    const DEPTH = 49_000;
+    const deepBody = (leaf: string) =>
+      request(app.getHttpServer())
+        .post('/api/probe/body')
+        .set('Content-Type', 'application/json')
+        .send(`{"a":${'['.repeat(DEPTH)}"${leaf}"${']'.repeat(DEPTH)}}`);
+
+    it('reads a body nested deeper than the call stack allows, without failing', async () => {
+      const response = await deepBody('x');
+
+      expect(response.status).toBe(201);
+    });
+
+    it('finds unsafe text at the bottom of a deeply nested body', async () => {
+      const response = await deepBody('\\u0000');
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      const [error] = (response.body as { errors: { path: unknown[]; code: string }[] }).errors;
+      expect(error?.code).toBe('invalid_format');
+      expect(error?.path).toHaveLength(DEPTH + 1);
+    });
+  });
+
   it.each([
     [
       'a body',

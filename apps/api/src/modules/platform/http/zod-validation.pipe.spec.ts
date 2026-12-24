@@ -41,6 +41,38 @@ describe('ZodValidationPipe', () => {
   });
 
   it.each(['body', 'query', 'param'] as const)(
+    'refuses in a %s text that PostgreSQL cannot store, even when its schema accepts it (ADR 0028)',
+    (type) => {
+      class LooseInput extends createZodDto(z.looseObject({ label: z.string() })) {}
+
+      const failure = () =>
+        pipe.transform({ label: 'a\u0000', ['b\uD800']: 1 }, { type, metatype: LooseInput });
+
+      expect(failure).toThrow(ValidationFailedError);
+      expect(failure).toThrow(
+        expect.objectContaining({
+          errors: [
+            { path: ['label'], code: 'invalid_format' },
+            { path: ['b\uD800'], code: 'invalid_key' },
+          ],
+        }),
+      );
+    },
+  );
+
+  it('reports unsafe text first, then the issues of the schema', () => {
+    expect(() => pipe.transform({ limit: '0', ['x\u0000']: '1' }, query(PageQuery))).toThrow(
+      expect.objectContaining({
+        errors: [
+          { path: ['x\u0000'], code: 'invalid_key' },
+          { path: ['limit'], code: 'too_small' },
+          { path: ['x\u0000'], code: 'unrecognized_keys' },
+        ],
+      }),
+    );
+  });
+
+  it.each(['body', 'query', 'param'] as const)(
     'refuses a %s parameter without a Zod DTO, whatever its value',
     (type) => {
       for (const metatype of [Object, String, undefined]) {

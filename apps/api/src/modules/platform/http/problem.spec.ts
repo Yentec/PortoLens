@@ -10,7 +10,6 @@ import { ThrottlerException } from '@nestjs/throttler';
 import { problemDetailsSchema } from '@portolens/contracts';
 import { DomainError, PrimitiveError } from '@portolens/primitives';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { IdempotencyKeyError } from './idempotency-key.js';
@@ -68,8 +67,9 @@ describe('toProblem', () => {
   });
 
   it('maps a request that failed validation to 400 with its errors, without logging it', () => {
-    const { error } = z.strictObject({ label: z.string() }).safeParse({ label: 1 });
-    const problem = toProblem(new ValidationFailedError(error?.issues ?? []));
+    const problem = toProblem(
+      new ValidationFailedError([{ path: ['label'], code: 'invalid_type' }]),
+    );
 
     expect(problem).toEqual({
       body: {
