@@ -116,9 +116,10 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - Databases named `<database>_test_*` belong to the integration tests, which drop them on every run.
 - PostgreSQL answers `ROLLBACK` to a `COMMIT` sent after a failed statement, without any error:
   never swallow an SQL error inside a transaction.
-- The npm `latest` tag of `prisma` points to an 8.0 release candidate: always install an explicit
-  stable version (`prisma@7.x.y`), and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg`
-  on the same version.
+- Prisma stays on version 7: Better Auth 1.7 accepts Prisma 5 to 7, while the npm `latest` tag of
+  `prisma` points to 8 (ADR 0029). Always install an explicit version (`prisma@7.x.y`), refuse a
+  Dependabot update to 8, and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg` on the
+  same version.
 - The Prisma client is generated into `apps/api/src/generated/prisma` (inside `rootDir`, so
   `nest build` emits it). Its files are `@ts-nocheck`: type-checking never sees an error there,
   which is why the API `postbuild` imports the built client with Node.js.

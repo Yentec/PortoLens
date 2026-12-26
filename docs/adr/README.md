@@ -18,7 +18,7 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0010](0010-database-integrity-and-migrations.md)      | Database integrity and migrations          | Accepted                                  |
 | [0011](0011-backend-architecture.md)                   | Backend architecture                       | Accepted                                  |
 | [0012](0012-http-api-contracts.md)                     | HTTP API contracts                         | Accepted                                  |
-| [0013](0013-authentication-and-security.md)            | Authentication and security                | Accepted                                  |
+| [0013](0013-authentication-and-security.md)            | Authentication and security                | Accepted, integration amended by 0029     |
 | [0014](0014-internationalisation.md)                   | Internationalisation                       | Accepted                                  |
 | [0015](0015-testing-strategy.md)                       | Testing strategy                           | Accepted                                  |
 | [0016](0016-deferred-capabilities.md)                  | Deferred capabilities                      | Accepted                                  |
@@ -34,5 +34,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0026](0026-rate-limiting.md)                          | Rate limiting                              | Accepted                                  |
 | [0027](0027-web-api-client.md)                         | API client of the web application          | Accepted                                  |
 | [0028](0028-unsafe-text-and-path-parameters.md)        | Unsafe text and path parameters            | Accepted                                  |
+| [0029](0029-better-auth-integration.md)                | Better Auth integration                    | Accepted                                  |
 
 New ADRs start from [template.md](template.md).
