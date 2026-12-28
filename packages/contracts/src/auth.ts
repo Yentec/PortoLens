@@ -19,6 +19,8 @@ const passwordSchema = z.string().min(1).max(PASSWORD_LENGTH.max);
 /** Longer than any token the API sends: the one of a verification holds the address. */
 const EMAILED_TOKEN_MAX_LENGTH = 2_000;
 
+const emailedTokenSchema = z.string().min(1).max(EMAILED_TOKEN_MAX_LENGTH);
+
 /**
  * `POST /api/v1/auth/sign-up` (ADR 0033): 202, whether the address already has an account or not. The
  * language is the one of the email that follows.
@@ -36,11 +38,33 @@ export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
  * link of the email. The password proves that whoever opens the link created the account.
  */
 export const verifyEmailRequestSchema = z.strictObject({
-  token: z.string().min(1).max(EMAILED_TOKEN_MAX_LENGTH),
+  token: emailedTokenSchema,
   password: passwordSchema,
 });
 
 export type VerifyEmailRequest = z.infer<typeof verifyEmailRequestSchema>;
+
+/**
+ * `POST /api/v1/auth/forgot-password` (ADR 0033): 202, whether the address has an account or not.
+ */
+export const forgotPasswordRequestSchema = z.strictObject({
+  email: emailSchema,
+  language: languageSchema,
+});
+
+export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
+
+/**
+ * `POST /api/v1/auth/reset-password` (ADR 0033): 204, without a session. The token comes from the link
+ * of the email. The language is the one of the email that tells the change.
+ */
+export const resetPasswordRequestSchema = z.strictObject({
+  token: emailedTokenSchema,
+  password: newPasswordSchema,
+  language: languageSchema,
+});
+
+export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
 
 /**
  * `POST /api/v1/auth/sign-in` (ADR 0033): 204 and a session cookie.

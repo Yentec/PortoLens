@@ -2,6 +2,8 @@ import { IncomingMessage, ServerResponse } from 'node:http';
 
 import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import {
+  forgotPasswordRequestSchema,
+  resetPasswordRequestSchema,
   signInRequestSchema,
   signUpRequestSchema,
   verifyEmailRequestSchema,
@@ -18,6 +20,10 @@ import {
 class SignUpBody extends createZodDto(signUpRequestSchema) {}
 
 class VerifyEmailBody extends createZodDto(verifyEmailRequestSchema) {}
+
+class ForgotPasswordBody extends createZodDto(forgotPasswordRequestSchema) {}
+
+class ResetPasswordBody extends createZodDto(resetPasswordRequestSchema) {}
 
 class SignInBody extends createZodDto(signInRequestSchema) {}
 
@@ -46,6 +52,22 @@ export class AuthController {
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<void> {
     setCookies(response, await this.authentication.confirmEmail(confirmation, clientOf(request)));
+  }
+
+  /** 202: an email follows, if the address has an account. */
+  @Post('forgot-password')
+  @LimitAuthentication()
+  @HttpCode(HttpStatus.ACCEPTED)
+  async forgotPassword(@Body() request: ForgotPasswordBody): Promise<void> {
+    await this.authentication.forgotPassword(request);
+  }
+
+  /** Opens no session: the user signs in with the new password. */
+  @Post('reset-password')
+  @LimitAuthentication()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async resetPassword(@Body() request: ResetPasswordBody): Promise<void> {
+    await this.authentication.resetPassword(request);
   }
 
   @Post('sign-in')

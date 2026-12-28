@@ -23,6 +23,20 @@ export interface EmailConfirmation {
   readonly password: string;
 }
 
+export interface ForgottenPassword {
+  readonly email: string;
+  /** Language of the email that holds the link. */
+  readonly language: Language;
+}
+
+export interface NewPassword {
+  /** From the link of the email. */
+  readonly token: string;
+  readonly password: string;
+  /** Language of the email that tells the change. */
+  readonly language: Language;
+}
+
 /** Values of the `Set-Cookie` headers to return to the client: they open or close its session. */
 export type SessionCookies = readonly string[];
 
@@ -58,6 +72,24 @@ export abstract class Authentication {
     confirmation: EmailConfirmation,
     client: AuthenticationClient,
   ): Promise<SessionCookies>;
+
+  /**
+   * Sends a link to choose a new password, if the address has an account. The caller cannot tell.
+   *
+   * @throws DatabaseUnavailableError
+   */
+  abstract forgotPassword(request: ForgottenPassword): Promise<void>;
+
+  /**
+   * Replaces the password, closes every session of the account and confirms its address: whoever holds
+   * the link has received it there. The other links to choose a password stop working, and an email
+   * tells the change. No session is opened.
+   *
+   * @throws PasswordBreachedError the link can still be used.
+   * @throws ResetTokenInvalidError
+   * @throws DatabaseUnavailableError
+   */
+  abstract resetPassword(request: NewPassword): Promise<void>;
 
   /**
    * Opens a session.

@@ -194,7 +194,8 @@ describe('sessions of Better Auth', () => {
     expect(mailer.sent.at(-1)).toMatchObject({ kind: 'reset-password', to: email });
     expect(mailer.sent.at(-1)?.subject).toBe('Choisissez un nouveau mot de passe');
     const newPassword = 'another battery staple';
-    await auth.api.resetPassword({ body: { token: emailedToken(), newPassword } });
+    const token = emailedToken();
+    await auth.inLanguage('fr', () => auth.api.resetPassword({ body: { token, newPassword } }));
 
     expect(await sessionsOf(email)).toEqual([]);
     expect(await auth.api.getSession({ headers: requestHeaders })).toBeNull();

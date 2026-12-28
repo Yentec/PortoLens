@@ -31,6 +31,7 @@
     "PASSWORD_BREACHED": "Ce mot de passe figure dans une fuite de données connue. Veuillez en choisir un autre.",
     "PAYLOAD_TOO_LARGE": "Les données envoyées sont trop volumineuses.",
     "RATE_LIMITED": "Trop de requêtes. Patientez une minute, puis réessayez.",
+    "RESET_TOKEN_INVALID": "Ce lien n’est pas valide ou a expiré. Demandez-en un nouveau.",
     "SERVICE_UNAVAILABLE": "Le service est momentanément indisponible. Veuillez réessayer dans un instant.",
     "TIME_ZONE_INVALID": "Ce fuseau horaire n’est pas pris en charge.",
     "UNSUPPORTED_MEDIA_TYPE": "Le format des données envoyées n’est pas pris en charge.",

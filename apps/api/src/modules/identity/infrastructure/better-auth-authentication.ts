@@ -12,21 +12,24 @@ import {
   type AuthenticationClient,
   type Credentials,
   type EmailConfirmation,
+  type ForgottenPassword,
+  type NewPassword,
   type SessionCookies,
 } from '../application/authentication.js';
 import {
   EmailNotVerifiedError,
   InvalidCredentialsError,
   PasswordBreachedError,
+  ResetTokenInvalidError,
   VerificationTokenInvalidError,
 } from '../application/authentication-errors.js';
 import { BreachedPasswords } from '../application/breached-passwords.js';
 import { BetterAuth, CLIENT_IP_HEADER } from './better-auth.js';
 
 /**
- * How long a sign-up and a refused sign-in take at least. A password is hashed whether the address has
- * an account or not, but a few milliseconds of difference remain, which many requests could measure
- * (ADR 0033).
+ * How long a sign-up, a forgotten password and a refused sign-in take at least. Better Auth does the
+ * same work whether the address has an account or not, but a few milliseconds of difference remain,
+ * which many requests could measure (ADR 0033).
  */
 const MINIMUM_DURATION_MS = 300;
 
@@ -104,6 +107,36 @@ export class BetterAuthAuthentication extends Authentication {
       });
       return headers.getSetCookie();
     } catch (error) {
+      throw this.translate(error);
+    }
+  }
+
+  async forgotPassword({ email, language }: ForgottenPassword): Promise<void> {
+    const start = performance.now();
+    try {
+      await this.auth.inLanguage(language, () =>
+        this.auth.api.requestPasswordReset({ body: { email } }),
+      );
+    } catch (error) {
+      throw this.translate(error);
+    } finally {
+      await untilMinimumDuration(start);
+    }
+  }
+
+  async resetPassword({ token, password, language }: NewPassword): Promise<void> {
+    // Before the link is used: the user can choose another password with the same one.
+    if (await this.breachedPasswords.includes(password)) {
+      throw new PasswordBreachedError();
+    }
+    try {
+      await this.auth.inLanguage(language, () =>
+        this.auth.api.resetPassword({ body: { token, newPassword: password } }),
+      );
+    } catch (error) {
+      if (TOKEN_REFUSED.has(codeOf(error))) {
+        throw new ResetTokenInvalidError();
+      }
       throw this.translate(error);
     }
   }

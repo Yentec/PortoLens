@@ -25,6 +25,10 @@ answer, which errors they return, nor how they are limited. Checked with Better 
   again takes 500 ms at least.
 - Among five simultaneous sign-ups with one new address, one succeeds and four fail with
   `FAILED_TO_CREATE_USER`.
+- After a new password, **the older links to choose one still work** until they expire, and an address
+  that was never confirmed stays so: the user still cannot sign in. The link, the password and the
+  sessions change in one transaction: when the sessions cannot be deleted, nothing changes.
+- Asking for a new password takes 5.2 ms for a known address and 3.6 ms for an unknown one.
 - A second limit of the throttler puts its name into its headers: `Retry-After-authentication`, which
   no client reads.
 
@@ -34,12 +38,14 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 
 - All are `POST` under `/api/v1/auth/`, with a strict JSON contract in `packages/contracts`.
 
-| Route          | Body                        | Success                                   |
-| -------------- | --------------------------- | ----------------------------------------- |
-| `sign-up`      | email, password, `language` | 202, always the same                      |
-| `verify-email` | token, password             | 204 and the session cookie                |
-| `sign-in`      | email, password, `language` | 204 and the session cookie                |
-| `sign-out`     | none                        | 204, cookie removed, even without session |
+| Route             | Body                        | Success                                   |
+| ----------------- | --------------------------- | ----------------------------------------- |
+| `sign-up`         | email, password, `language` | 202, always the same                      |
+| `verify-email`    | token, password             | 204 and the session cookie                |
+| `sign-in`         | email, password, `language` | 204 and the session cookie                |
+| `forgot-password` | email, `language`           | 202, always the same                      |
+| `reset-password`  | token, password, `language` | 204, no session                           |
+| `sign-out`        | none                        | 204, cookie removed, even without session |
 
 - **No `Idempotency-Key`.** The keys belong to a workspace (0023) and these routes act in none.
   Sending a request again is harmless: at worst it opens a second session or sends a second email.
@@ -72,11 +78,28 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 - The request opens a session at once: the user has just typed their password.
 - The link may be used again during its hour, always with the password.
 
+### Forgotten password
+
+- An address without an account receives nothing, and the answer does not tell.
+- **A new password chosen from the link also confirms the address**: the link was received there. This
+  gives an address back to its owner when someone else had signed up with it, since the password of
+  that person is replaced at the same time.
+- **It cancels the other links** to choose a password: an older email cannot take the account over.
+  Both follow the commit of the password, in a transaction of their own (`onPasswordReset`): Better
+  Auth offers no place inside its own.
+- Every session of the account is closed (0013) and **none is opened**: the user signs in. Once
+  two-factor authentication exists, an email must not be enough to go around it.
+- **An email tells the change**, without a token and outside of the quota below: it is the only sign
+  that the owner gets when someone else has used the link.
+- The breach check comes before the link is used: after a refusal, the same link still works.
+
 ### Errors
 
 - `PASSWORD_BREACHED`: the password appears in a public breach.
 - `VERIFICATION_TOKEN_INVALID`: the link was changed, has expired, or its account no longer exists.
   The answer does not say which.
+- `RESET_TOKEN_INVALID`: the same for the link to choose a new password. It has its own code because
+  the user must ask for another link, not sign in.
 - `INVALID_CREDENTIALS`: unknown address or wrong password, never which one. Also a wrong password
   with a valid link.
 - `EMAIL_NOT_VERIFIED`: the password is right and the address is not confirmed. **A new link is
@@ -92,16 +115,16 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 
 ### Duration
 
-- **A sign-up and a refused sign-in take 300 ms at least**, whatever the reason. This hides the few
-  milliseconds that depend on the account, and covers the call to the breach service. A successful
-  sign-in does not wait.
+- **A sign-up, a forgotten password and a refused sign-in take 300 ms at least**, whatever the reason.
+  This hides the few milliseconds that depend on the account. A successful sign-in does not wait.
 
 ### Limits
 
 - **10 requests a minute per address** for the routes that try a password or an emailed link, all
   together (`AUTH_RATE_LIMIT_PER_MINUTE`), on top of the limit of every route (0026). A route joins
   them with `@LimitAuthentication()`. Sign-out does not.
-- **5 emails an hour to one address** (`EmailQuota`), all kinds together: the requests may come from
+- **5 emails an hour to one address** (`EmailQuota`), all kinds together but "your password has been
+  changed": the requests may come from
   many IP addresses. Over it, the answer does not change, the email is not sent, and a warning
   without the address is logged. The count is in memory, like the rate limit (0026).
 - **No lock-out of an account**: anyone could lock the account of someone else.
@@ -115,6 +138,10 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 - **Asking for the password after the link**, in a sign-in: the address is already confirmed, and the
   attacker can sign in.
 - **Telling that the address is taken**: simpler for the user, but it tells anyone who has an account.
+- **A new link cancels the older ones as soon as it is asked for**: anyone could then cancel the link
+  that the owner is about to open.
+- **Opening a session after a new password**: one step less, to be undone with two-factor
+  authentication.
 - **401 for wrong credentials**: common, but the web application would have to tell "wrong password"
   from "your session has ended" on each route.
 - **403 for an address to confirm**: the same confusion with the refusals of the guards (0013).
@@ -134,7 +161,9 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 - The outages without a code of their own are recognised by the exact text of the errors: an upgrade
   of `pg` or Prisma must pass `authentication.api.spec.ts`.
 - If someone else has signed up with their address, the owner cannot confirm it with a password of
-  their own: they need the forgotten password, which comes next in this lot.
+  their own: they go through the forgotten password.
+- If the database stops right after a new password is saved, the answer is an error although the
+  password has changed. Asking for another link repairs everything.
 - Someone can use up the 5 emails of an address: its owner then waits up to an hour for a link.
   With several processes, or after a restart, more emails can go out.
 - An account that is never confirmed stays in the database: purge with lot 11.

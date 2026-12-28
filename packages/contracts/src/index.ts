@@ -2,12 +2,20 @@
 // Contracts describe what crosses the network (strings, numbers): they never turn values into
 // domain objects such as Money or CalendarDate; API controllers do that mapping (ADR 0011).
 export {
+  forgotPasswordRequestSchema,
   PASSWORD_LENGTH,
+  resetPasswordRequestSchema,
   signInRequestSchema,
   signUpRequestSchema,
   verifyEmailRequestSchema,
 } from './auth.js';
-export type { SignInRequest, SignUpRequest, VerifyEmailRequest } from './auth.js';
+export type {
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
+  SignInRequest,
+  SignUpRequest,
+  VerifyEmailRequest,
+} from './auth.js';
 export { EMAIL_LINK_PATHS } from './email-links.js';
 export { ERROR_CODES } from './error-codes.js';
 export type { ErrorCode } from './error-codes.js';

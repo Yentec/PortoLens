@@ -85,6 +85,11 @@ export class BetterAuth {
           emails.sendPasswordReset({ to: user.email, language: this.language(), token });
           return Promise.resolve();
         },
+        // Runs once the new password is committed. The email first: it must leave whatever follows.
+        onPasswordReset: async ({ user }) => {
+          emails.sendPasswordChanged({ to: user.email, language: this.language() });
+          await acceptAddressOfReset(database, user.id);
+        },
       },
       emailVerification: {
         expiresIn: EMAIL_LINK_LIFETIME_SECONDS,
@@ -163,6 +168,19 @@ export class BetterAuth {
     }
     return language;
   }
+}
+
+/**
+ * What a new password chosen from an emailed link also means (ADR 0033): the address is confirmed,
+ * since the link was received there, and the other links of the user must not work any more. Better
+ * Auth does neither.
+ */
+async function acceptAddressOfReset({ client }: AuthDatabase, userId: string): Promise<void> {
+  await client.$transaction(async (tables) => {
+    await tables.user.update({ where: { id: userId }, data: { emailVerified: true } });
+    // The user id is the value of these links only (ADR 0030).
+    await tables.verification.deleteMany({ where: { value: userId } });
+  });
 }
 
 /** `api.verifyEmail` was called without `BetterAuth.verifyEmail`: a bug. */

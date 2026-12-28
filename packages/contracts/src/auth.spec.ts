@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { signInRequestSchema, signUpRequestSchema, verifyEmailRequestSchema } from './auth.js';
+import {
+  forgotPasswordRequestSchema,
+  resetPasswordRequestSchema,
+  signInRequestSchema,
+  signUpRequestSchema,
+  verifyEmailRequestSchema,
+} from './auth.js';
 
 const REQUEST = { email: 'user@example.test', password: 'correct horse battery', language: 'en' };
 
@@ -41,6 +47,44 @@ describe('verifyEmailRequestSchema (ADR 0033)', () => {
     ['a property that it does not know', { email: 'user@example.test' }, []],
   ])('refuses %s', (_label, change, path) => {
     const { error } = verifyEmailRequestSchema.safeParse({ ...VERIFICATION, ...change });
+
+    expect(error?.issues.map((issue) => issue.path)).toEqual([path]);
+  });
+});
+
+describe('forgotPasswordRequestSchema (ADR 0033)', () => {
+  const FORGOTTEN = { email: 'user@example.test', language: 'fr' };
+
+  it('accepts an address and the language of the email', () => {
+    expect(forgotPasswordRequestSchema.parse(FORGOTTEN)).toEqual(FORGOTTEN);
+  });
+
+  it.each([
+    ['something that is not an address', { email: 'user' }, ['email']],
+    ['no language', { language: undefined }, ['language']],
+    ['a property that it does not know', { redirectTo: 'https://example.test' }, []],
+  ])('refuses %s', (_label, change, path) => {
+    const { error } = forgotPasswordRequestSchema.safeParse({ ...FORGOTTEN, ...change });
+
+    expect(error?.issues.map((issue) => issue.path)).toEqual([path]);
+  });
+});
+
+describe('resetPasswordRequestSchema (ADR 0033)', () => {
+  const RESET = { token: 'aB3', password: 'x'.repeat(12), language: 'fr' };
+
+  it('accepts a token with a new password', () => {
+    expect(resetPasswordRequestSchema.parse(RESET)).toEqual(RESET);
+  });
+
+  it.each([
+    ['a new password of 11 characters', { password: 'x'.repeat(11) }, ['password']],
+    ['a new password of 129 characters', { password: 'x'.repeat(129) }, ['password']],
+    ['an empty token', { token: '' }, ['token']],
+    ['no language', { language: undefined }, ['language']],
+    ['a property that it does not know', { email: 'user@example.test' }, []],
+  ])('refuses %s', (_label, change, path) => {
+    const { error } = resetPasswordRequestSchema.safeParse({ ...RESET, ...change });
 
     expect(error?.issues.map((issue) => issue.path)).toEqual([path]);
   });

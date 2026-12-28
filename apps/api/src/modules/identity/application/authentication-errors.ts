@@ -21,6 +21,13 @@ export class VerificationTokenInvalidError extends DomainError<'VERIFICATION_TOK
   }
 }
 
+/** Never say why: unknown, already used, expired, or for an account that no longer exists. */
+export class ResetTokenInvalidError extends DomainError<'RESET_TOKEN_INVALID'> {
+  constructor() {
+    super('RESET_TOKEN_INVALID', 'The link to choose a new password cannot be used.');
+  }
+}
+
 /** Only for someone who knows the password: anyone else gets `InvalidCredentialsError`. */
 export class EmailNotVerifiedError extends DomainError<'EMAIL_NOT_VERIFIED'> {
   constructor() {

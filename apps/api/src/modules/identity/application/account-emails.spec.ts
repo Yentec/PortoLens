@@ -74,6 +74,27 @@ describe('AccountEmails', () => {
     });
   });
 
+  it('tells that the password was changed, without any token, even over the quota', () => {
+    vi.spyOn(Logger.prototype, 'warn').mockReturnValue(undefined);
+    for (let count = 0; count < 6; count += 1) {
+      emails.sendAccountExists({ to: TO, language: 'en' });
+    }
+    mailer.sent.length = 0;
+
+    emails.sendPasswordChanged({ to: TO, language: 'en' });
+
+    expect(onlyEmail()).toMatchObject({
+      kind: 'password-changed',
+      to: TO,
+      subject: 'Your password has been changed',
+      text: [
+        'The password of your PortoLens account has just been changed, and every device has been signed out. You can sign in with the new one:',
+        'https://app.example.test/sign-in',
+        'If it was not you, someone may be reading your emails. Secure your mailbox, then choose another password from that page.\n',
+      ].join('\n\n'),
+    });
+  });
+
   it('sends five emails an hour to one address, whatever they say, and logs the others', () => {
     const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue(undefined);
     for (let count = 0; count < 2; count += 1) {
@@ -96,6 +117,7 @@ describe('AccountEmails', () => {
       { language, send: 'sendVerification' as const },
       { language, send: 'sendPasswordReset' as const },
       { language, send: 'sendAccountExists' as const },
+      { language, send: 'sendPasswordChanged' as const },
     ]),
   )('says the same in HTML as in text ($language, $send)', ({ language, send }) => {
     emails[send]({ to: TO, language, token: 'aB3' });

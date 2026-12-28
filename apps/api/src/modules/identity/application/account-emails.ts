@@ -89,6 +89,26 @@ const ACCOUNT_EXISTS: Record<Language, EmailContent> = {
   },
 };
 
+/** The only sign that the owner of an account gets when someone else has read the link. */
+const PASSWORD_CHANGED: Record<Language, EmailContent> = {
+  en: {
+    subject: 'Your password has been changed',
+    introduction:
+      'The password of your PortoLens account has just been changed, and every device has been signed out. You can sign in with the new one:',
+    action: 'Sign in',
+    closing:
+      'If it was not you, someone may be reading your emails. Secure your mailbox, then choose another password from that page.',
+  },
+  fr: {
+    subject: 'Votre mot de passe a été modifié',
+    introduction:
+      'Le mot de passe de votre compte PortoLens vient d’être modifié, et tous les appareils ont été déconnectés. Vous pouvez vous connecter avec le nouveau :',
+    action: 'Me connecter',
+    closing:
+      'Si ce n’était pas vous, quelqu’un lit peut-être vos e-mails. Sécurisez votre messagerie, puis choisissez un autre mot de passe depuis cette page.',
+  },
+};
+
 /**
  * Sends the emails about an account. Like `Mailer.send`, it returns at once and never throws. An
  * address that has received its share of the hour gets nothing more, and only the logs tell it.
@@ -122,11 +142,22 @@ export class AccountEmails {
   }
 
   sendAccountExists({ to, language }: AccountEmailRequest): void {
-    const link = `${this.config.appOrigin}${EMAIL_LINK_PATHS.signIn}`;
     this.send({
       kind: 'account-exists',
       to,
-      ...render(ACCOUNT_EXISTS[language], language, link),
+      ...render(ACCOUNT_EXISTS[language], language, this.signInLink()),
+    });
+  }
+
+  /**
+   * Outside of the quota: only a valid link causes this email, and whoever stole one must not be able
+   * to keep it from the owner by using up the quota first.
+   */
+  sendPasswordChanged({ to, language }: AccountEmailRequest): void {
+    this.mailer.send({
+      kind: 'password-changed',
+      to,
+      ...render(PASSWORD_CHANGED[language], language, this.signInLink()),
     });
   }
 
@@ -136,6 +167,10 @@ export class AccountEmails {
       return;
     }
     this.mailer.send(email);
+  }
+
+  private signInLink(): string {
+    return `${this.config.appOrigin}${EMAIL_LINK_PATHS.signIn}`;
   }
 
   /** In the fragment, which a browser never sends to a server (see `EMAIL_LINK_PATHS`). */

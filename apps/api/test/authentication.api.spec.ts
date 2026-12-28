@@ -44,6 +44,28 @@ describe('authentication routes without a working database (ADR 0033)', () => {
     expectProblem(response, 422, 'PASSWORD_BREACHED');
   });
 
+  it('refuses a breached new password before using the link', async () => {
+    app = await startTestApp();
+
+    const response = await post('reset-password').send({
+      token: 'any',
+      password: BREACHED_PASSWORD,
+      language: 'en',
+    });
+
+    expectProblem(response, 422, 'PASSWORD_BREACHED');
+  });
+
+  it.each([
+    ['forgot-password', { email: CREDENTIALS.email, language: 'en' }],
+    ['reset-password', { token: 'token-SENTINEL', password: 'password-SENTINEL', language: 'en' }],
+  ])('%s answers 503, and logs neither the address nor what is secret', async (path, body) => {
+    app = await startTestApp();
+
+    expectProblem(await post(path).send(body), 503, 'SERVICE_UNAVAILABLE');
+    expect(logged).toEqual(['The database does not answer: PrismaClientKnownRequestError (P1001)']);
+  });
+
   it('sign-up answers 503, and logs neither the address nor the password', async () => {
     app = await startTestApp();
 

@@ -80,6 +80,18 @@ describe('authentication routes (ADR 0033)', () => {
   const verifyEmail = (token: string, password = PASSWORD) =>
     post('verify-email').send({ token, password });
 
+  const forgotPassword = (email: string, language = 'en') =>
+    post('forgot-password').send({ email, language });
+
+  const resetPassword = (token: string, password: string, language = 'en') =>
+    post('reset-password').send({ token, password, language });
+
+  /** Asks for a link to choose a new password, and returns its token. */
+  async function resetToken(email: string): Promise<string> {
+    expect((await forgotPassword(email)).status).toBe(202);
+    return emailedToken(email);
+  }
+
   const emailsTo = (email: string) => mailer.sent.filter(({ to }) => to === email);
 
   /** The token of the last email to this address, as the page opened by its link reads it. */
@@ -332,6 +344,154 @@ describe('authentication routes (ADR 0033)', () => {
 
       expectProblem(await verifyEmail(emailedToken(email)), 422, 'VERIFICATION_TOKEN_INVALID');
       expect(await confirmations(email)).toEqual([false]);
+    });
+  });
+
+  describe('POST /api/v1/auth/forgot-password', () => {
+    it('answers the same whether the address has an account or not', async () => {
+      silenceWarnings();
+      const email = await createAccount();
+      const unknown = newAddress();
+
+      const known = await forgotPassword(email.toUpperCase(), 'fr');
+      const other = await forgotPassword(unknown, 'fr');
+
+      expect([known.status, known.text]).toEqual([202, '']);
+      expect([other.status, other.text]).toEqual([202, '']);
+      expect(Object.keys(other.headers)).toEqual(Object.keys(known.headers));
+      expect(emailsTo(email).at(-1)).toMatchObject({
+        kind: 'reset-password',
+        subject: 'Choisissez un nouveau mot de passe',
+      });
+      // Nobody receives an email from us about an account that does not exist.
+      expect(emailsTo(unknown)).toEqual([]);
+    });
+
+    it('takes 300 ms at least, whether the address has an account or not', async () => {
+      silenceWarnings();
+
+      for (const email of [await createAccount(), newAddress()]) {
+        const start = performance.now();
+        await forgotPassword(email);
+        // A timer may fire up to 1 ms early.
+        expect(performance.now() - start).toBeGreaterThanOrEqual(299);
+      }
+    });
+  });
+
+  describe('POST /api/v1/auth/reset-password', () => {
+    const NEW_PASSWORD = 'another battery staple';
+
+    it('replaces the password, closes every session and opens none', async () => {
+      silenceWarnings();
+      const email = await createAccount();
+      const other = await createAccount();
+      await signIn(email);
+      await signIn(email);
+      await signIn(other);
+
+      const response = await resetPassword(await resetToken(email), NEW_PASSWORD);
+
+      expect(response.status).toBe(204);
+      expect(response.headers).not.toHaveProperty('set-cookie');
+      expect(await sessionsOf(email)).toEqual([]);
+      expect(await sessionsOf(other)).toHaveLength(1);
+      expectProblem(await signIn(email), 422, 'INVALID_CREDENTIALS');
+      expect((await signIn(email, { password: NEW_PASSWORD })).status).toBe(204);
+    });
+
+    it('tells the owner of the account, even when the address has received its share', async () => {
+      silenceWarnings();
+      const email = await createAccount();
+      const token = await resetToken(email);
+      for (let count = 0; count < 5; count += 1) {
+        await signUp(email);
+      }
+      const before = emailsTo(email).length;
+
+      await resetPassword(token, NEW_PASSWORD, 'fr');
+
+      expect(emailsTo(email).slice(before)).toMatchObject([
+        { kind: 'password-changed', subject: 'Votre mot de passe a été modifié' },
+      ]);
+    });
+
+    it('gives back an address with which someone else had signed up', async () => {
+      silenceWarnings();
+      const email = newAddress();
+      const attacker = { password: 'password of the attacker' };
+      await signUp(email, attacker);
+      const attackerLink = emailedToken(email);
+
+      expect((await resetPassword(await resetToken(email), PASSWORD)).status).toBe(204);
+
+      expect(await confirmations(email)).toEqual([true]);
+      expect((await signIn(email)).status).toBe(204);
+      expectProblem(await signIn(email, attacker), 422, 'INVALID_CREDENTIALS');
+      expectProblem(await verifyEmail(attackerLink, attacker.password), 422, 'INVALID_CREDENTIALS');
+    });
+
+    it('accepts a link once, and none of the older ones after it', async () => {
+      const email = await createAccount();
+      const other = await createAccount();
+      const older = await resetToken(email);
+      const otherToken = await resetToken(other);
+      const token = await resetToken(email);
+
+      expect((await resetPassword(token, NEW_PASSWORD)).status).toBe(204);
+
+      for (const used of [token, older]) {
+        const response = await resetPassword(used, 'yet another staple');
+        expectProblem(response, 422, 'RESET_TOKEN_INVALID');
+      }
+      expect((await signIn(email, { password: NEW_PASSWORD })).status).toBe(204);
+      // The links of someone else still work.
+      expect((await resetPassword(otherToken, NEW_PASSWORD)).status).toBe(204);
+    });
+
+    it('refuses a link after one hour, and one that we never sent', async () => {
+      const email = await createAccount();
+      const token = await resetToken(email);
+      expectProblem(await resetPassword('unknown', NEW_PASSWORD), 422, 'RESET_TOKEN_INVALID');
+      vi.useFakeTimers({ toFake: ['Date'] });
+
+      vi.setSystemTime(Date.now() + 61 * 60_000);
+
+      expectProblem(await resetPassword(token, NEW_PASSWORD), 422, 'RESET_TOKEN_INVALID');
+      expect((await signIn(email)).status).toBe(204);
+    });
+
+    it('refuses a breached password and leaves the link usable', async () => {
+      const email = await createAccount();
+      const token = await resetToken(email);
+
+      expectProblem(await resetPassword(token, BREACHED_PASSWORD), 422, 'PASSWORD_BREACHED');
+
+      expect((await resetPassword(token, NEW_PASSWORD)).status).toBe(204);
+    });
+
+    it('keeps the old password when the sessions cannot be closed', async () => {
+      silenceWarnings();
+      const email = await createAccount();
+      await signIn(email);
+      const token = await resetToken(email);
+      const sent = emailsTo(email).length;
+      vi.spyOn(Logger.prototype, 'error').mockReturnValue(undefined);
+      await database.asOwner({}, (client) =>
+        client.query('REVOKE DELETE ON session FROM app_runtime'),
+      );
+
+      try {
+        expectProblem(await resetPassword(token, NEW_PASSWORD), 500, 'INTERNAL_ERROR');
+        expect((await signIn(email)).status).toBe(204);
+        expect(emailsTo(email)).toHaveLength(sent);
+      } finally {
+        await database.asOwner({}, (client) =>
+          client.query('GRANT DELETE ON session TO app_runtime'),
+        );
+      }
+      // Nothing was used up: the same link works.
+      expect((await resetPassword(token, NEW_PASSWORD)).status).toBe(204);
     });
   });
 
