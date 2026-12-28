@@ -1,6 +1,6 @@
 {
   "name": "@portolens/api",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30,6 +30,7 @@
     "@portolens/primitives": "*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "better-auth": "1.7.32",
     "helmet": "9.0.0",
     "nodemailer": "11.4.1",
     "reflect-metadata": "0.2.2",

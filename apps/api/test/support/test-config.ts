@@ -1,7 +1,12 @@
+import { randomBytes } from 'node:crypto';
+
 import { type AppConfig, loadConfig } from '../../src/config/app-config.js';
 
 /** Nothing listens on port 1: a connection is refused at once, whatever runs on the machine. */
 const UNREACHABLE_DATABASE_URL = 'postgresql://unit_tests@127.0.0.1:1/no_database';
+
+/** Another one for each run: nothing signed by a test outlives it. */
+const AUTH_SECRET = randomBytes(32).toString('base64');
 
 /**
  * A valid configuration for API tests. It goes through loadConfig, so it stays valid when the
@@ -18,6 +23,7 @@ export function testConfig(environment: Readonly<Record<string, string>> = {}): 
     // Never used by startTestApp, which records the emails; unreachable like the database.
     SMTP_URL: 'smtp://127.0.0.1:1',
     MAIL_FROM: 'no-reply@portolens.test',
+    AUTH_SECRET,
     APP_ORIGIN: 'http://localhost:5173',
     ...environment,
   });

@@ -51,6 +51,9 @@ const environmentSchema = z.object({
   SMTP_URL: smtpUrlSchema,
   // An address alone; the name is always Portolens.
   MAIL_FROM: z.email(),
+  // Signs the session cookies and the tokens of the verification emails (ADR 0032). Changing it
+  // signs everyone out.
+  AUTH_SECRET: z.string().min(32),
   // Where people open the web application: the links of the emails start with it (ADR 0031).
   APP_ORIGIN: z.string().refine(isWebOrigin, {
     message: 'Expected an origin such as https://app.example.com, with nothing after the host',
@@ -81,6 +84,10 @@ export abstract class AppConfig {
     readonly smtp: SmtpServer;
     /** Address of the sender. */
     readonly from: string;
+  };
+  abstract readonly auth: {
+    /** Never log it. */
+    readonly secret: string;
   };
   /** Origin of the web application, without a final slash. */
   abstract readonly appOrigin: string;
@@ -130,6 +137,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     RATE_LIMIT_PER_MINUTE,
     SMTP_URL,
     MAIL_FROM,
+    AUTH_SECRET,
     APP_ORIGIN,
   } = result.data;
   return Object.freeze({
@@ -137,6 +145,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     database: Object.freeze({ url: DATABASE_URL, poolSize: DATABASE_POOL_SIZE }),
     rateLimit: Object.freeze({ requestsPerMinute: RATE_LIMIT_PER_MINUTE }),
     mail: Object.freeze({ smtp: SMTP_URL, from: MAIL_FROM }),
+    auth: Object.freeze({ secret: AUTH_SECRET }),
     appOrigin: APP_ORIGIN,
   });
 }

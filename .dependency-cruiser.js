@@ -115,6 +115,15 @@ export default {
       },
     },
     {
+      name: 'auth-tables-only-for-identity',
+      comment:
+        'AuthDatabase works outside of the unit of work, on tables without Row-Level Security: ' +
+        'only the identity module may use it (ADR 0032).',
+      severity: 'error',
+      from: { path: '^apps/api/src/', pathNot: `${API_MODULES}/(identity|platform)/` },
+      to: { path: `${API_MODULES}/platform/application/auth-database[.]ts$` },
+    },
+    {
       name: 'ledger-and-reporting-independent',
       comment: 'Reporting reads ledger tables in SQL; neither module imports the other (ADR 0011).',
       severity: 'error',

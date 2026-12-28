@@ -9,6 +9,7 @@ const REQUIRED = {
   DATABASE_URL,
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'no-reply@portolens.test',
+  AUTH_SECRET: 'x'.repeat(32),
   APP_ORIGIN: 'http://localhost:5173',
 };
 
@@ -46,6 +47,7 @@ describe('loadConfig', () => {
         smtp: { host: 'localhost', port: 1025, encryption: 'none', credentials: undefined },
         from: 'no-reply@portolens.test',
       },
+      auth: { secret: 'x'.repeat(32) },
       appOrigin: 'http://localhost:5173',
     });
   });
@@ -84,7 +86,14 @@ describe('loadConfig', () => {
   it('ignores the variables it does not know', () => {
     const config = loadConfig({ ...REQUIRED, NODE_ENV: 'production', HOME: '/home/someone' });
 
-    expect(Object.keys(config)).toEqual(['port', 'database', 'rateLimit', 'mail', 'appOrigin']);
+    expect(Object.keys(config)).toEqual([
+      'port',
+      'database',
+      'rateLimit',
+      'mail',
+      'auth',
+      'appOrigin',
+    ]);
   });
 
   it('returns a frozen configuration, nested groups included', () => {
@@ -94,11 +103,18 @@ describe('loadConfig', () => {
     expect(Object.isFrozen(config.database)).toBe(true);
     expect(Object.isFrozen(config.rateLimit)).toBe(true);
     expect(Object.isFrozen(config.mail)).toBe(true);
+    expect(Object.isFrozen(config.auth)).toBe(true);
     expect(Object.isFrozen(config.mail.smtp)).toBe(true);
   });
 
-  it('has no default for the database, the emails nor the web application', () => {
-    expect(invalidVariables({})).toEqual(['DATABASE_URL', 'SMTP_URL', 'MAIL_FROM', 'APP_ORIGIN']);
+  it('has no default for the database, the emails, the secret nor the web application', () => {
+    expect(invalidVariables({})).toEqual([
+      'DATABASE_URL',
+      'SMTP_URL',
+      'MAIL_FROM',
+      'AUTH_SECRET',
+      'APP_ORIGIN',
+    ]);
   });
 
   it.each([
@@ -116,6 +132,10 @@ describe('loadConfig', () => {
       expect(invalidVariables({ ...REQUIRED, MAIL_FROM: value })).toEqual(['MAIL_FROM']);
     },
   );
+
+  it.each(['', 'x'.repeat(31)])('rejects AUTH_SECRET=%j (32 characters at least)', (value) => {
+    expect(invalidVariables({ ...REQUIRED, AUTH_SECRET: value })).toEqual(['AUTH_SECRET']);
+  });
 
   it.each([
     'https://app.example.test',
@@ -165,10 +185,11 @@ describe('loadConfig', () => {
       DATABASE_URL: 'mysql://app_runtime:password-SENTINEL@127.0.0.1:3306/portolens',
       SMTP_URL: 'smtp://user:password-SENTINEL@host/path',
       MAIL_FROM: 'SENTINEL',
+      AUTH_SECRET: 'too-short-SENTINEL',
       APP_ORIGIN: 'https://SENTINEL.example.test/',
     });
 
-    expect(error.issues).toHaveLength(5);
+    expect(error.issues).toHaveLength(6);
     expect(error.message).not.toContain('SENTINEL');
     expect(JSON.stringify(error.issues)).not.toContain('SENTINEL');
   });

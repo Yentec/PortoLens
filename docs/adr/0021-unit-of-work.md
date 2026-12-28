@@ -1,6 +1,6 @@
 # 0021. Unit of work
 
-- Status: Accepted
+- Status: Accepted, authentication tables amended by [0032](0032-authentication-module.md)
 - Date: 2026-12-16
 
 ## Context

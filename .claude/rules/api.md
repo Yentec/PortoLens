@@ -68,6 +68,10 @@ paths:
   subject nor link. `startTestApp` records the emails: `app.get(Mailer)` is a `RecordingMailer`.
   Texts live in the module that sends them (`identity/application/account-emails.ts`), with an entry
   per `Language` (`@portolens/contracts`), and never hold data typed by a user.
+- Better Auth (ADR 0029, 0032): routes call `BetterAuth.api.*`, inside `inLanguage(language, …)` when
+  the call sends an email. Never mount its handler, nor return its answers or errors as they are.
+  `AuthDatabase` (authentication tables, outside of the unit of work) is for `identity` only.
+  Upgrade `better-auth` alone, in its own commit, and run the integration tests.
 - Passwords (ADR 0029, 0032): `hashPassword` / `verifyPassword` (`identity/infrastructure`) normalise
   the password themselves. A route that sets a password asks `BreachedPasswords` first, outside any
   transaction. Tests use `FakeBreachedPasswords` (`test/support`): never call the real service.
