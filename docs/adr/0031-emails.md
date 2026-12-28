@@ -48,8 +48,8 @@ backend never returns display text. Checked with Better Auth
 
 - **The API writes the text of the emails**, the only text for people it produces: the web application
   is not there when they are sent. Everything else still follows 0014.
-- Two emails, in `AccountEmails` (module `identity`): confirm an address, choose a new password. Their
-  links work for one hour.
+- Three emails, in `AccountEmails` (module `identity`): confirm an address, choose a new password,
+  "you already have an account" (0033). The links of the first two hold a token and work for one hour.
 - One TypeScript record per email with an entry per language, without a library: a missing translation
   does not compile. The languages (`LANGUAGES`) move to `packages/contracts`, shared with the web.
   The request that causes an email says its language (0030).

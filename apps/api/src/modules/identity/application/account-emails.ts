@@ -1,16 +1,21 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EMAIL_LINK_PATHS, type Language } from '@portolens/contracts';
 
 import { AppConfig } from '../../../config/app-config.js';
 import { type Email, Mailer } from '../../platform/application/mailer.js';
+import { EmailQuota } from './email-quota.js';
 
 /** How long the links work. The texts below say "one hour": change both together. */
 export const EMAIL_LINK_LIFETIME_SECONDS = 3_600;
 
-/** Who receives the email, in which language, and the token that proves it was received. */
+/** Who receives the email, and in which language. */
 export interface AccountEmailRequest {
   readonly to: string;
   readonly language: Language;
+}
+
+/** With the token that proves that the email was received. */
+export interface TokenEmailRequest extends AccountEmailRequest {
   readonly token: string;
 }
 
@@ -64,30 +69,73 @@ const RESET_PASSWORD: Record<Language, EmailContent> = {
   },
 };
 
-/** Sends the emails about an account. Like `Mailer.send`, it returns at once and never throws. */
+/** The answer to a sign-up never tells that the address has an account: only its owner learns it. */
+const ACCOUNT_EXISTS: Record<Language, EmailContent> = {
+  en: {
+    subject: 'You already have an account',
+    introduction:
+      'Someone, probably you, asked to create a PortoLens account with this address, which already has one. You can sign in:',
+    action: 'Sign in',
+    closing:
+      'If you forgot your password, choose a new one from that page. If it was not you, ignore this email: nothing has changed.',
+  },
+  fr: {
+    subject: 'Vous avez déjà un compte',
+    introduction:
+      'Quelqu’un, sans doute vous, a demandé à créer un compte PortoLens avec cette adresse, qui en a déjà un. Vous pouvez vous connecter :',
+    action: 'Me connecter',
+    closing:
+      'Si vous avez oublié votre mot de passe, choisissez-en un nouveau depuis cette page. Si ce n’était pas vous, ignorez cet e-mail : rien n’a changé.',
+  },
+};
+
+/**
+ * Sends the emails about an account. Like `Mailer.send`, it returns at once and never throws. An
+ * address that has received its share of the hour gets nothing more, and only the logs tell it.
+ */
 @Injectable()
 export class AccountEmails {
+  private readonly logger = new Logger(AccountEmails.name);
+
   constructor(
     private readonly mailer: Mailer,
     private readonly config: AppConfig,
+    private readonly quota: EmailQuota,
   ) {}
 
-  sendVerification({ to, language, token }: AccountEmailRequest): void {
+  sendVerification({ to, language, token }: TokenEmailRequest): void {
     const link = this.linkTo(EMAIL_LINK_PATHS.verifyEmail, token);
-    this.mailer.send({
+    this.send({
       kind: 'verify-email',
       to,
       ...render(VERIFY_EMAIL[language], language, link),
     });
   }
 
-  sendPasswordReset({ to, language, token }: AccountEmailRequest): void {
+  sendPasswordReset({ to, language, token }: TokenEmailRequest): void {
     const link = this.linkTo(EMAIL_LINK_PATHS.resetPassword, token);
-    this.mailer.send({
+    this.send({
       kind: 'reset-password',
       to,
       ...render(RESET_PASSWORD[language], language, link),
     });
+  }
+
+  sendAccountExists({ to, language }: AccountEmailRequest): void {
+    const link = `${this.config.appOrigin}${EMAIL_LINK_PATHS.signIn}`;
+    this.send({
+      kind: 'account-exists',
+      to,
+      ...render(ACCOUNT_EXISTS[language], language, link),
+    });
+  }
+
+  private send(email: Email): void {
+    if (!this.quota.take(email.to)) {
+      this.logger.warn(`Too many emails to one address in an hour, not sent: ${email.kind}`);
+      return;
+    }
+    this.mailer.send(email);
   }
 
   /** In the fragment, which a browser never sends to a server (see `EMAIL_LINK_PATHS`). */

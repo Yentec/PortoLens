@@ -24,6 +24,8 @@ export const ERROR_CODES = [
   // Accounts and sessions (ADR 0033).
   'EMAIL_NOT_VERIFIED',
   'INVALID_CREDENTIALS',
+  'PASSWORD_BREACHED',
+  'VERIFICATION_TOKEN_INVALID',
   ...PRIMITIVE_ERROR_CODES,
 ] as const;
 

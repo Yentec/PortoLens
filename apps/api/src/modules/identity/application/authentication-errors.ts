@@ -7,6 +7,20 @@ export class InvalidCredentialsError extends DomainError<'INVALID_CREDENTIALS'> 
   }
 }
 
+/** The password appears in a public breach (ADR 0032): the user must choose another one. */
+export class PasswordBreachedError extends DomainError<'PASSWORD_BREACHED'> {
+  constructor() {
+    super('PASSWORD_BREACHED', 'The password appears in a data breach.');
+  }
+}
+
+/** Never say why: changed, expired, or for an account that no longer exists. */
+export class VerificationTokenInvalidError extends DomainError<'VERIFICATION_TOKEN_INVALID'> {
+  constructor() {
+    super('VERIFICATION_TOKEN_INVALID', 'The verification link cannot be used.');
+  }
+}
+
 /** Only for someone who knows the password: anyone else gets `InvalidCredentialsError`. */
 export class EmailNotVerifiedError extends DomainError<'EMAIL_NOT_VERIFIED'> {
   constructor() {

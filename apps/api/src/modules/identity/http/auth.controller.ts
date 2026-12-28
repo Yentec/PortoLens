@@ -1,7 +1,11 @@
 import { IncomingMessage, ServerResponse } from 'node:http';
 
 import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
-import { signInRequestSchema } from '@portolens/contracts';
+import {
+  signInRequestSchema,
+  signUpRequestSchema,
+  verifyEmailRequestSchema,
+} from '@portolens/contracts';
 
 import { LimitAuthentication } from '../../platform/http/rate-limit.js';
 import { createZodDto } from '../../platform/http/zod-dto.js';
@@ -10,6 +14,10 @@ import {
   type AuthenticationClient,
   type SessionCookies,
 } from '../application/authentication.js';
+
+class SignUpBody extends createZodDto(signUpRequestSchema) {}
+
+class VerifyEmailBody extends createZodDto(verifyEmailRequestSchema) {}
 
 class SignInBody extends createZodDto(signInRequestSchema) {}
 
@@ -20,6 +28,25 @@ class SignInBody extends createZodDto(signInRequestSchema) {}
 @Controller('v1/auth')
 export class AuthController {
   constructor(private readonly authentication: Authentication) {}
+
+  /** 202: what follows is in the email, which depends on whether the address has an account. */
+  @Post('sign-up')
+  @LimitAuthentication()
+  @HttpCode(HttpStatus.ACCEPTED)
+  async signUp(@Body() credentials: SignUpBody): Promise<void> {
+    await this.authentication.signUp(credentials);
+  }
+
+  @Post('verify-email')
+  @LimitAuthentication()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async verifyEmail(
+    @Body() confirmation: VerifyEmailBody,
+    @Req() request: IncomingMessage,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ): Promise<void> {
+    setCookies(response, await this.authentication.confirmEmail(confirmation, clientOf(request)));
+  }
 
   @Post('sign-in')
   @LimitAuthentication()

@@ -1,8 +1,50 @@
 import { describe, expect, it } from 'vitest';
 
-import { signInRequestSchema } from './auth.js';
+import { signInRequestSchema, signUpRequestSchema, verifyEmailRequestSchema } from './auth.js';
 
 const REQUEST = { email: 'user@example.test', password: 'correct horse battery', language: 'en' };
+
+describe('signUpRequestSchema (ADR 0033)', () => {
+  it.each([12, 128])('accepts a password of %i characters', (length) => {
+    const request = { ...REQUEST, password: 'x'.repeat(length) };
+
+    expect(signUpRequestSchema.parse(request)).toEqual(request);
+  });
+
+  it.each([
+    ['a password of 11 characters', { password: 'x'.repeat(11) }, 'password'],
+    ['a password of 129 characters', { password: 'x'.repeat(129) }, 'password'],
+    ['something that is not an address', { email: 'user' }, 'email'],
+    ['no language', { language: undefined }, 'language'],
+  ])('refuses %s', (_label, change, property) => {
+    const { error } = signUpRequestSchema.safeParse({ ...REQUEST, ...change });
+
+    expect(error?.issues.map(({ path }) => path)).toEqual([[property]]);
+  });
+
+  it('refuses a property that it does not know', () => {
+    expect(signUpRequestSchema.safeParse({ ...REQUEST, emailVerified: true }).success).toBe(false);
+  });
+});
+
+describe('verifyEmailRequestSchema (ADR 0033)', () => {
+  const VERIFICATION = { token: 'header.payload.signature', password: 'correct horse battery' };
+
+  it('accepts a token with the password of the account', () => {
+    expect(verifyEmailRequestSchema.parse(VERIFICATION)).toEqual(VERIFICATION);
+  });
+
+  it.each([
+    ['no password: the link alone is not enough', { password: undefined }, ['password']],
+    ['an empty token', { token: '' }, ['token']],
+    ['a token longer than any we send', { token: 'x'.repeat(2_001) }, ['token']],
+    ['a property that it does not know', { email: 'user@example.test' }, []],
+  ])('refuses %s', (_label, change, path) => {
+    const { error } = verifyEmailRequestSchema.safeParse({ ...VERIFICATION, ...change });
+
+    expect(error?.issues.map((issue) => issue.path)).toEqual([path]);
+  });
+});
 
 describe('signInRequestSchema (ADR 0033)', () => {
   it.each([

@@ -25,6 +25,7 @@ describe('isDatabaseOutage', () => {
   it.each([
     ['a unique constraint', prismaError('P2002', '23505')],
     ['a missing privilege', prismaError('P2039', '42501')],
+    ['a transaction used after its end', prismaError('P2028')],
     ['any other error', new Error('Connection of ideas')],
     ['something that is not an error', 'P1001'],
   ])('does not take %s for an outage', (_case, error) => {

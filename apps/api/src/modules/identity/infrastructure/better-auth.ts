@@ -1,14 +1,16 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { Injectable, Logger } from '@nestjs/common';
-import type { Language } from '@portolens/contracts';
+import { type Language, PASSWORD_LENGTH } from '@portolens/contracts';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { createEmailVerificationToken } from 'better-auth/api';
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 
 import { AppConfig } from '../../../config/app-config.js';
 import { AuthDatabase } from '../../platform/application/auth-database.js';
 import { IdGenerator } from '../../platform/application/id-generator.js';
 import { AccountEmails, EMAIL_LINK_LIFETIME_SECONDS } from '../application/account-emails.js';
+import { InvalidCredentialsError } from '../application/authentication-errors.js';
 import { betterAuthLogger } from './better-auth-logger.js';
 import { hashSessionTokens } from './hash-session-tokens.js';
 import { hashPassword, verifyPassword } from './password-hash.js';
@@ -35,6 +37,9 @@ export class BetterAuth {
 
   private readonly languages = new AsyncLocalStorage<Language>();
 
+  /** The password given with the token of an email (see `verifyEmail`). */
+  private readonly passwords = new AsyncLocalStorage<string>();
+
   constructor(config: AppConfig, database: AuthDatabase, ids: IdGenerator, emails: AccountEmails) {
     const storedInDatabase = prismaAdapter(database.client, {
       provider: 'postgresql',
@@ -52,11 +57,27 @@ export class BetterAuth {
         enabled: true,
         requireEmailVerification: true,
         autoSignIn: false,
-        minPasswordLength: 12,
-        maxPasswordLength: 128,
+        minPasswordLength: PASSWORD_LENGTH.min,
+        maxPasswordLength: PASSWORD_LENGTH.max,
         password: {
           hash: hashPassword,
           verify: ({ password, hash }) => verifyPassword(password, hash),
+        },
+        onExistingUserSignUp: async ({ user }) => {
+          const recipient = { to: user.email, language: this.language() };
+          if (user.emailVerified) {
+            emails.sendAccountExists(recipient);
+            return;
+          }
+          // Not `api.sendVerificationEmail`: it takes 500 ms, which would tell that the account exists.
+          const token = await createEmailVerificationToken(
+            config.auth.secret,
+            user.email,
+            undefined,
+            EMAIL_LINK_LIFETIME_SECONDS,
+            { userId: user.id },
+          );
+          emails.sendVerification({ ...recipient, token });
         },
         resetPasswordTokenExpiresIn: EMAIL_LINK_LIFETIME_SECONDS,
         revokeSessionsOnPasswordReset: true,
@@ -68,12 +89,14 @@ export class BetterAuth {
       emailVerification: {
         expiresIn: EMAIL_LINK_LIFETIME_SECONDS,
         sendOnSignUp: true,
-        // Only after the right password: nobody else can make us write to this address.
+        // Only after the right password.
         sendOnSignIn: true,
         sendVerificationEmail: async ({ user, token }) => {
           emails.sendVerification({ to: user.email, language: this.language(), token });
           return Promise.resolve();
         },
+        // Runs once the token is checked and before the address is confirmed.
+        beforeEmailVerification: (user) => this.checkPassword(database, user.id),
       },
       session: {
         // Sliding, renewed at most once a day. The 30 days absolute are checked by the AuthGuard.
@@ -106,12 +129,48 @@ export class BetterAuth {
     return this.languages.run(language, call);
   }
 
+  /**
+   * `api.verifyEmail`, for whoever also knows the password of the account. Called without this method,
+   * it throws: a link alone never confirms an address (ADR 0033).
+   *
+   * An address already confirmed is not checked again: signing in then checks the password.
+   *
+   * @throws InvalidCredentialsError
+   */
+  async verifyEmail(token: string, password: string): Promise<void> {
+    await this.passwords.run(password, () => this.api.verifyEmail({ query: { token } }));
+  }
+
+  private async checkPassword(database: AuthDatabase, userId: string): Promise<void> {
+    const password = this.passwords.getStore();
+    if (password === undefined) {
+      throw new NoPasswordError();
+    }
+    const account = await database.client.authAccount.findFirst({
+      where: { userId, providerId: 'credential' },
+      select: { password: true },
+    });
+    const hash = account?.password ?? null;
+    if (hash === null || !(await verifyPassword(password, hash))) {
+      throw new InvalidCredentialsError();
+    }
+  }
+
   private language(): Language {
     const language = this.languages.getStore();
     if (language === undefined) {
       throw new NoEmailLanguageError();
     }
     return language;
+  }
+}
+
+/** `api.verifyEmail` was called without `BetterAuth.verifyEmail`: a bug. */
+export class NoPasswordError extends Error {
+  override readonly name = 'NoPasswordError';
+
+  constructor() {
+    super('An address cannot be confirmed without the password of its account.');
   }
 }
 

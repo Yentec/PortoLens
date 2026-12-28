@@ -68,6 +68,7 @@ paths:
   throws. Never make a response wait for an email: its duration would tell which addresses have an
   account. A failure is logged by `SmtpMailer` with the `kind` of the email only, never its address,
   subject nor link. `startTestApp` records the emails: `app.get(Mailer)` is a `RecordingMailer`.
+  An address receives 5 emails an hour (`EmailQuota`): tests use a new address each time.
   Texts live in the module that sends them (`identity/application/account-emails.ts`), with an entry
   per `Language` (`@portolens/contracts`), and never hold data typed by a user.
 - Better Auth (ADR 0029, 0032): routes call `BetterAuth.api.*`, inside `inLanguage(language, …)` when
@@ -77,7 +78,8 @@ paths:
 - Authentication routes (ADR 0033): controllers call the port `Authentication`; only
   `BetterAuthAuthentication` calls Better Auth, translates its errors, and turns an outage
   (`AuthDatabase.isOutage`) into `DatabaseUnavailableError`. A refused password or link answers 422:
-  401 is only for a missing session. Never answer sooner, nor differently, when an address is unknown.
+  401 is only for a missing session. Confirm an address through `BetterAuth.verifyEmail(token,
+password)` only: a link alone would confirm the account of someone else. Never answer sooner, nor differently, when an address is unknown.
 - Passwords (ADR 0029, 0032): `hashPassword` / `verifyPassword` (`identity/infrastructure`) normalise
   the password themselves. A route that sets a password asks `BreachedPasswords` first, outside any
   transaction. Tests use `FakeBreachedPasswords` (`test/support`): never call the real service.

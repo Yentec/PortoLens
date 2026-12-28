@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { Injectable, Logger } from '@nestjs/common';
 import { isAPIError } from 'better-auth/api';
+import { z } from 'zod';
 
 import { AuthDatabase } from '../../platform/application/auth-database.js';
 import { DatabaseUnavailableError } from '../../platform/application/database-unavailable.error.js';
@@ -10,19 +11,34 @@ import {
   Authentication,
   type AuthenticationClient,
   type Credentials,
+  type EmailConfirmation,
   type SessionCookies,
 } from '../application/authentication.js';
 import {
   EmailNotVerifiedError,
   InvalidCredentialsError,
+  PasswordBreachedError,
+  VerificationTokenInvalidError,
 } from '../application/authentication-errors.js';
+import { BreachedPasswords } from '../application/breached-passwords.js';
 import { BetterAuth, CLIENT_IP_HEADER } from './better-auth.js';
 
 /**
- * How long a refused sign-in takes at least. A password is hashed for an unknown address too, but
- * a few milliseconds of difference remain, which many requests could measure (ADR 0033).
+ * How long a sign-up and a refused sign-in take at least. A password is hashed whether the address has
+ * an account or not, but a few milliseconds of difference remain, which many requests could measure
+ * (ADR 0033).
  */
-export const FAILED_SIGN_IN_MS = 300;
+const MINIMUM_DURATION_MS = 300;
+
+/** Two sign-ups with one new address at the same time: the second one cannot create the account. */
+const FAILED_TO_CREATE_USER = 'FAILED_TO_CREATE_USER';
+
+const TOKEN_REFUSED: ReadonlySet<unknown> = new Set([
+  'INVALID_TOKEN',
+  'TOKEN_EXPIRED',
+  // Deleted since the email was sent.
+  'USER_NOT_FOUND',
+]);
 
 /** Browsers send about 100 characters. The header may hold up to 16 kB, stored with each session. */
 const USER_AGENT_MAX_LENGTH = 512;
@@ -44,8 +60,52 @@ export class BetterAuthAuthentication extends Authentication {
   constructor(
     private readonly auth: BetterAuth,
     private readonly database: AuthDatabase,
+    private readonly breachedPasswords: BreachedPasswords,
   ) {
     super();
+  }
+
+  async signUp({ email, password, language }: Credentials): Promise<void> {
+    const start = performance.now();
+    const create = () =>
+      this.auth.inLanguage(language, () =>
+        // No name: Portolens does not ask for one (ADR 0030).
+        this.auth.api.signUpEmail({ body: { email, password, name: '' } }),
+      );
+    try {
+      // Before looking for the account, so that this answer says nothing about it either.
+      if (await this.breachedPasswords.includes(password)) {
+        throw new PasswordBreachedError();
+      }
+      await create().catch(async (error: unknown) => {
+        if (codeOf(error) !== FAILED_TO_CREATE_USER) {
+          throw error;
+        }
+        // Once: the account now exists and is found, or the failure is a real one.
+        await create();
+      });
+    } catch (error) {
+      throw this.translate(error);
+    } finally {
+      await untilMinimumDuration(start);
+    }
+  }
+
+  async confirmEmail(
+    { token, password }: EmailConfirmation,
+    client: AuthenticationClient,
+  ): Promise<SessionCookies> {
+    try {
+      await this.auth.verifyEmail(token, password);
+      const { headers } = await this.auth.api.signInEmail({
+        body: { email: emailOf(token), password },
+        headers: connectionHeaders(client),
+        returnHeaders: true,
+      });
+      return headers.getSetCookie();
+    } catch (error) {
+      throw this.translate(error);
+    }
   }
 
   async signIn(
@@ -63,7 +123,7 @@ export class BetterAuthAuthentication extends Authentication {
       );
       return headers.getSetCookie();
     } catch (error) {
-      await sleep(Math.max(0, start + FAILED_SIGN_IN_MS - performance.now()));
+      await untilMinimumDuration(start);
       throw this.translate(error);
     }
   }
@@ -89,15 +149,34 @@ export class BetterAuthAuthentication extends Authentication {
       this.logger.warn(`The database does not answer: ${describeError(error).summary}`);
       return new DatabaseUnavailableError();
     }
-    const code = isAPIError(error) ? error.body?.code : undefined;
+    const code = codeOf(error);
     if (code === 'INVALID_EMAIL_OR_PASSWORD') {
       return new InvalidCredentialsError();
     }
     if (code === 'EMAIL_NOT_VERIFIED') {
       return new EmailNotVerifiedError();
     }
+    if (TOKEN_REFUSED.has(code)) {
+      return new VerificationTokenInvalidError();
+    }
     return error;
   }
+}
+
+function codeOf(error: unknown): string | undefined {
+  return isAPIError(error) ? error.body?.code : undefined;
+}
+
+async function untilMinimumDuration(start: number): Promise<void> {
+  await sleep(Math.max(0, start + MINIMUM_DURATION_MS - performance.now()));
+}
+
+const tokenPayloadSchema = z.object({ email: z.string() });
+
+/** The address of a verification token (a JWT) that Better Auth has just accepted. */
+function emailOf(token: string): string {
+  const payload = Buffer.from(token.split('.')[1] ?? '', 'base64url').toString();
+  return tokenPayloadSchema.parse(JSON.parse(payload)).email;
 }
 
 /**

@@ -122,6 +122,18 @@ describe('Rate limit (ADR 0026)', () => {
       expect(Object.keys(refused.headers).filter((name) => /-auth/i.test(name))).toEqual([]);
     });
 
+    it('counts signing up, confirming an address and signing in together', async () => {
+      await startLimitedApp(100, 2);
+      const post = (path: string) =>
+        request(app.getHttpServer()).post(`/api/v1/auth/${path}`).send({});
+
+      expect((await post('sign-up')).status).toBe(400);
+      expect((await post('verify-email')).status).toBe(400);
+      for (const path of ['sign-up', 'verify-email', 'sign-in']) {
+        expectProblem(await post(path), 429, 'RATE_LIMITED');
+      }
+    });
+
     it('leaves the other routes to the address, sign-out included', async () => {
       await startLimitedApp(100, 1);
       await signIn();

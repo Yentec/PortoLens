@@ -5,12 +5,15 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request, { type Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { BetterAuth } from '../../src/modules/identity/infrastructure/better-auth.js';
+import {
+  BetterAuth,
+  NoPasswordError,
+} from '../../src/modules/identity/infrastructure/better-auth.js';
 import { Mailer } from '../../src/modules/platform/application/mailer.js';
 import { expectProblem } from '../support/expect-problem.js';
 import type { RecordingMailer } from '../support/recording-mailer.js';
 import { SESSION_COOKIE, sessionCookie } from '../support/session-cookie.js';
-import { startTestApp } from '../support/test-app.js';
+import { BREACHED_PASSWORD, startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
 import { useTestDatabase } from './support/test-database.js';
 
@@ -32,6 +35,7 @@ describe('authentication routes (ADR 0033)', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -39,10 +43,14 @@ describe('authentication routes (ADR 0033)', () => {
     await app.close();
   });
 
+  function newAddress(): string {
+    users += 1;
+    return `user-${users}@example.test`;
+  }
+
   /** An account made without the routes, whose address is confirmed unless told otherwise. */
   async function createAccount({ verified = true } = {}): Promise<string> {
-    users += 1;
-    const email = `user-${users}@example.test`;
+    const email = newAddress();
     const auth = app.get(BetterAuth, { strict: false });
     await auth.inLanguage('en', () =>
       auth.api.signUpEmail({ body: { email, password: PASSWORD, name: '' } }),
@@ -59,6 +67,37 @@ describe('authentication routes (ADR 0033)', () => {
 
   const signIn = (email: string, { password = PASSWORD, language = 'en' } = {}) =>
     post('sign-in').send({ email, password, language });
+
+  const signUp = (email: string, { password = PASSWORD, language = 'en' } = {}) =>
+    post('sign-up').send({ email, password, language });
+
+  async function signUpDuration(email: string): Promise<number> {
+    const start = performance.now();
+    expect((await signUp(email)).status).toBe(202);
+    return performance.now() - start;
+  }
+
+  const verifyEmail = (token: string, password = PASSWORD) =>
+    post('verify-email').send({ token, password });
+
+  const emailsTo = (email: string) => mailer.sent.filter(({ to }) => to === email);
+
+  /** The token of the last email to this address, as the page opened by its link reads it. */
+  function emailedToken(email: string): string {
+    const link = /^http\S+$/m.exec(emailsTo(email).at(-1)?.text ?? '')?.[0] ?? '';
+    return new URLSearchParams(new URL(link).hash.slice(1)).get('token') ?? '';
+  }
+
+  /** Whether each account with this address is confirmed: one entry, or none without account. */
+  function confirmations(email: string): Promise<boolean[]> {
+    return database.asRuntime({}, async (client) => {
+      const { rows } = await client.query<{ email_verified: boolean }>(
+        'SELECT email_verified FROM "user" WHERE email = $1',
+        [email],
+      );
+      return rows.map((row) => row.email_verified);
+    });
+  }
 
   /** The `Set-Cookie` headers of the session: supertest types them as one string. */
   function setCookies(response: Response): string[] {
@@ -89,6 +128,212 @@ describe('authentication routes (ADR 0033)', () => {
   function silenceWarnings() {
     return vi.spyOn(Logger.prototype, 'warn').mockReturnValue(undefined);
   }
+
+  describe('POST /api/v1/auth/sign-up', () => {
+    it('creates an account that waits for its confirmation, and opens no session', async () => {
+      const email = newAddress();
+
+      const response = await signUp(email, { language: 'fr' });
+
+      expect(response.status).toBe(202);
+      expect(response.text).toBe('');
+      expect(response.headers).not.toHaveProperty('set-cookie');
+      expect(await confirmations(email)).toEqual([false]);
+      expect(emailsTo(email)).toMatchObject([
+        { kind: 'verify-email', subject: 'Confirmez votre adresse e-mail' },
+      ]);
+    });
+
+    it('answers the same for an address with an account, whose owner alone is told', async () => {
+      silenceWarnings();
+      const email = await createAccount();
+      const before = emailsTo(email).length;
+
+      const created = await signUp(newAddress());
+      const existing = await signUp(email.toUpperCase(), { password: 'another battery staple' });
+
+      expect([existing.status, existing.text]).toEqual([created.status, created.text]);
+      expect(Object.keys(existing.headers)).toEqual(Object.keys(created.headers));
+      expect(
+        emailsTo(email)
+          .slice(before)
+          .map(({ kind }) => kind),
+      ).toEqual(['account-exists']);
+      // The account keeps its password.
+      expect((await signIn(email, { password: 'another battery staple' })).status).toBe(422);
+      expect((await signIn(email)).status).toBe(204);
+    });
+
+    it('sends a new link when the account still waits for its confirmation', async () => {
+      const email = newAddress();
+      await signUp(email);
+
+      expect((await signUp(email, { language: 'fr' })).status).toBe(202);
+
+      expect(emailsTo(email).map(({ subject }) => subject)).toEqual([
+        'Confirm your email address',
+        'Confirmez votre adresse e-mail',
+      ]);
+      expect((await verifyEmail(emailedToken(email))).status).toBe(204);
+    });
+
+    it('creates one account when the same request arrives several times at once', async () => {
+      const email = newAddress();
+      vi.spyOn(Logger.prototype, 'error').mockReturnValue(undefined);
+
+      const responses = await Promise.all(Array.from({ length: 5 }, () => signUp(email)));
+
+      expect(responses.map(({ status }) => status)).toEqual([202, 202, 202, 202, 202]);
+      expect(await confirmations(email)).toEqual([false]);
+    });
+
+    it('never answers a success when the account could not be created', async () => {
+      const email = newAddress();
+      vi.spyOn(Logger.prototype, 'error').mockReturnValue(undefined);
+      await database.asOwner({}, (client) =>
+        client.query('REVOKE INSERT ON "user" FROM app_runtime'),
+      );
+
+      try {
+        expectProblem(await signUp(email), 500, 'INTERNAL_ERROR');
+        expect(emailsTo(email)).toEqual([]);
+      } finally {
+        await database.asOwner({}, (client) =>
+          client.query('GRANT INSERT ON "user" TO app_runtime'),
+        );
+      }
+    });
+
+    it('refuses a breached password, without an account nor an email', async () => {
+      const email = newAddress();
+
+      expectProblem(await signUp(email, { password: BREACHED_PASSWORD }), 422, 'PASSWORD_BREACHED');
+
+      expect(await confirmations(email)).toEqual([]);
+      expect(emailsTo(email)).toEqual([]);
+    });
+
+    it('takes 300 ms at least, whether the address has an account or not', async () => {
+      const verified = await createAccount();
+      const unverified = await createAccount({ verified: false });
+
+      for (const email of [newAddress(), verified, unverified]) {
+        // A timer may fire up to 1 ms early.
+        expect(await signUpDuration(email)).toBeGreaterThanOrEqual(299);
+      }
+    });
+
+    it('does not take longer for an account to confirm, as the resend of Better Auth does', async () => {
+      const email = await createAccount({ verified: false });
+
+      // The fastest of three: the machine may be busy, but that resend never takes less than 500 ms.
+      const durations = [
+        await signUpDuration(email),
+        await signUpDuration(email),
+        await signUpDuration(email),
+      ];
+
+      expect(Math.min(...durations)).toBeLessThan(490);
+    });
+
+    it('stops writing to an address after five emails in an hour, and answers the same', async () => {
+      const warnings = silenceWarnings();
+      const email = newAddress();
+
+      for (let count = 0; count < 6; count += 1) {
+        expect((await signUp(email)).status).toBe(202);
+      }
+
+      expect(emailsTo(email)).toHaveLength(5);
+      expect(warnings.mock.calls).toEqual([
+        ['Too many emails to one address in an hour, not sent: verify-email'],
+      ]);
+    });
+  });
+
+  describe('POST /api/v1/auth/verify-email', () => {
+    it('confirms the address and opens a session', async () => {
+      const email = newAddress();
+      await signUp(email);
+
+      const response = await verifyEmail(emailedToken(email)).set('User-Agent', 'Browser');
+
+      expect(response.status).toBe(204);
+      expect(setCookies(response)).toHaveLength(1);
+      expect(await confirmations(email)).toEqual([true]);
+      expect(await sessionsOf(email)).toMatchObject([
+        { ip_address: '127.0.0.1', user_agent: 'Browser' },
+      ]);
+    });
+
+    it('does not confirm an account that someone else created with this address', async () => {
+      silenceWarnings();
+      const email = newAddress();
+      const attacker = { password: 'password of the attacker' };
+      await signUp(email, attacker);
+      // The owner signs up in turn, with a password of their own, and opens the link they receive.
+      await signUp(email);
+
+      const response = await verifyEmail(emailedToken(email));
+
+      expectProblem(response, 422, 'INVALID_CREDENTIALS');
+      expect(response.headers).not.toHaveProperty('set-cookie');
+      expect(await confirmations(email)).toEqual([false]);
+      expectProblem(await signIn(email, attacker), 422, 'EMAIL_NOT_VERIFIED');
+    });
+
+    it('never confirms an address without a password, even by mistake in our code', async () => {
+      const email = newAddress();
+      await signUp(email);
+      const { api } = app.get(BetterAuth, { strict: false });
+
+      await expect(api.verifyEmail({ query: { token: emailedToken(email) } })).rejects.toThrow(
+        NoPasswordError,
+      );
+      expect(await confirmations(email)).toEqual([false]);
+    });
+
+    it('accepts the link again, but only with the password', async () => {
+      silenceWarnings();
+      const email = newAddress();
+      await signUp(email);
+      const token = emailedToken(email);
+      await verifyEmail(token);
+
+      expect((await verifyEmail(token)).status).toBe(204);
+      expectProblem(await verifyEmail(token, 'wrong battery'), 422, 'INVALID_CREDENTIALS');
+      expect(await sessionsOf(email)).toHaveLength(2);
+    });
+
+    it('refuses a changed link, and one whose account was deleted', async () => {
+      const email = newAddress();
+      await signUp(email);
+      const token = emailedToken(email);
+      const [header = '', payload = '', signature = ''] = token.split('.');
+      const otherPayload = Buffer.from(
+        Buffer.from(payload, 'base64url').toString().replace(email, 'other@example.test'),
+      ).toString('base64url');
+
+      const changed = await verifyEmail([header, otherPayload, signature].join('.'));
+      expectProblem(changed, 422, 'VERIFICATION_TOKEN_INVALID');
+
+      await database.asOwner({}, (client) =>
+        client.query('DELETE FROM "user" WHERE email = $1', [email]),
+      );
+      expectProblem(await verifyEmail(token), 422, 'VERIFICATION_TOKEN_INVALID');
+    });
+
+    it('refuses a link after one hour', async () => {
+      const email = newAddress();
+      await signUp(email);
+      vi.useFakeTimers({ toFake: ['Date'] });
+
+      vi.setSystemTime(Date.now() + 61 * 60_000);
+
+      expectProblem(await verifyEmail(emailedToken(email)), 422, 'VERIFICATION_TOKEN_INVALID');
+      expect(await confirmations(email)).toEqual([false]);
+    });
+  });
 
   describe('POST /api/v1/auth/sign-in', () => {
     it('answers 204 with the cookie of a session, and nothing about the account', async () => {

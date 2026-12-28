@@ -1,10 +1,13 @@
 import { LANGUAGES } from '@portolens/contracts';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FixedClock } from '../../../../test/support/fixed-clock.js';
 import { RecordingMailer } from '../../../../test/support/recording-mailer.js';
 import { testConfig } from '../../../../test/support/test-config.js';
 import type { Email } from '../../platform/application/mailer.js';
 import { AccountEmails } from './account-emails.js';
+import { EmailQuota } from './email-quota.js';
 
 const TO = 'someone@example.test';
 
@@ -14,7 +17,11 @@ describe('AccountEmails', () => {
 
   beforeEach(() => {
     mailer = new RecordingMailer();
-    emails = new AccountEmails(mailer, testConfig({ APP_ORIGIN: 'https://app.example.test' }));
+    emails = new AccountEmails(
+      mailer,
+      testConfig({ APP_ORIGIN: 'https://app.example.test' }),
+      new EmailQuota(new FixedClock('2026-12-28T10:00:00Z')),
+    );
   });
 
   function onlyEmail(): Email {
@@ -52,10 +59,43 @@ describe('AccountEmails', () => {
     });
   });
 
+  it('tells the owner of an address that it already has an account, without any token', () => {
+    emails.sendAccountExists({ to: TO, language: 'en' });
+
+    expect(onlyEmail()).toMatchObject({
+      kind: 'account-exists',
+      to: TO,
+      subject: 'You already have an account',
+      text: [
+        'Someone, probably you, asked to create a PortoLens account with this address, which already has one. You can sign in:',
+        'https://app.example.test/sign-in',
+        'If you forgot your password, choose a new one from that page. If it was not you, ignore this email: nothing has changed.\n',
+      ].join('\n\n'),
+    });
+  });
+
+  it('sends five emails an hour to one address, whatever they say, and logs the others', () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue(undefined);
+    for (let count = 0; count < 2; count += 1) {
+      emails.sendVerification({ to: TO, language: 'en', token: 'aB3' });
+      emails.sendPasswordReset({ to: TO, language: 'en', token: 'aB3' });
+      emails.sendAccountExists({ to: TO, language: 'en' });
+    }
+
+    expect(mailer.sent).toHaveLength(5);
+    // Neither the address nor the link.
+    expect(warn.mock.calls).toEqual([
+      ['Too many emails to one address in an hour, not sent: account-exists'],
+    ]);
+    emails.sendAccountExists({ to: 'another@example.test', language: 'en' });
+    expect(mailer.sent).toHaveLength(6);
+  });
+
   it.each(
     LANGUAGES.flatMap((language) => [
       { language, send: 'sendVerification' as const },
       { language, send: 'sendPasswordReset' as const },
+      { language, send: 'sendAccountExists' as const },
     ]),
   )('says the same in HTML as in text ($language, $send)', ({ language, send }) => {
     emails[send]({ to: TO, language, token: 'aB3' });

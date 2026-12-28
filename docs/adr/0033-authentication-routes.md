@@ -17,6 +17,14 @@ answer, which errors they return, nor how they are limited. Checked with Better 
   logged.
 - A database outage reaches the caller as an error of Prisma, or of the PostgreSQL driver without any
   code. When reading a session, Better Auth wraps it in an error 500 of its own.
+- **An account belongs to whoever created it, not to the owner of the address.** Someone signs up with
+  the address of a victim. When the victim signs up later, their password is ignored; the link that
+  they receive confirms the account of the attacker, who then signs in.
+- Signing up with an address that has an account sends nothing, so its owner does not know why no
+  email comes. Better Auth calls `onExistingUserSignUp` in that case. Its own function to send a link
+  again takes 500 ms at least.
+- Among five simultaneous sign-ups with one new address, one succeeds and four fail with
+  `FAILED_TO_CREATE_USER`.
 - A second limit of the throttler puts its name into its headers: `Retry-After-authentication`, which
   no client reads.
 
@@ -26,13 +34,15 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 
 - All are `POST` under `/api/v1/auth/`, with a strict JSON contract in `packages/contracts`.
 
-| Route      | Body                        | Success                                   |
-| ---------- | --------------------------- | ----------------------------------------- |
-| `sign-in`  | email, password, `language` | 204 and the session cookie                |
-| `sign-out` | none                        | 204, cookie removed, even without session |
+| Route          | Body                        | Success                                   |
+| -------------- | --------------------------- | ----------------------------------------- |
+| `sign-up`      | email, password, `language` | 202, always the same                      |
+| `verify-email` | token, password             | 204 and the session cookie                |
+| `sign-in`      | email, password, `language` | 204 and the session cookie                |
+| `sign-out`     | none                        | 204, cookie removed, even without session |
 
 - **No `Idempotency-Key`.** The keys belong to a workspace (0023) and these routes act in none.
-  Sending a request again is harmless: at worst it opens a second session.
+  Sending a request again is harmless: at worst it opens a second session or sends a second email.
 - `language` is the language of the email that the request may send (0031).
 - The controllers call a port, **`Authentication`** (`identity/application`). Its implementation is the
   only code that knows the answers of Better Auth: the HTTP layer sees our errors and the cookies to
@@ -40,12 +50,38 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 - Better Auth receives headers built from scratch: the address of the connection, and the
   `User-Agent` cut to 512 characters. Sign-out receives the cookie only.
 
+### Sign-up
+
+- The answer never tells whether the address has an account. **Its owner learns it by email**:
+
+| The address has       | Email sent                                                     |
+| --------------------- | -------------------------------------------------------------- |
+| no account            | the link to confirm the address                                |
+| an account to confirm | a new link; the account keeps its first password               |
+| a confirmed account   | "You already have an account", with a link to the sign-in page |
+
+- The breach check (0032) comes first, before looking for the account.
+- When the account cannot be created, the API tries once more: a simultaneous request may have just
+  created it. A second failure is a real one.
+
+### Confirming an address
+
+- **The link is not enough: the password of the account is required too.** The password is checked
+  after the token and before the address is confirmed, inside the verification of Better Auth
+  (`beforeEmailVerification`): calling it without a password throws.
+- The request opens a session at once: the user has just typed their password.
+- The link may be used again during its hour, always with the password.
+
 ### Errors
 
-- `INVALID_CREDENTIALS`: unknown address or wrong password, never which one.
+- `PASSWORD_BREACHED`: the password appears in a public breach.
+- `VERIFICATION_TOKEN_INVALID`: the link was changed, has expired, or its account no longer exists.
+  The answer does not say which.
+- `INVALID_CREDENTIALS`: unknown address or wrong password, never which one. Also a wrong password
+  with a valid link.
 - `EMAIL_NOT_VERIFIED`: the password is right and the address is not confirmed. **A new link is
-  sent**: nobody else can make us write to this address.
-- Both answer **422**, like any refused rule (0019). **401 means one thing only: this request needs a
+  sent**.
+- All answer **422**, like any refused rule (0019). **401 means one thing only: this request needs a
   session and has none**, so that the web application can send the user to the sign-in page
   whichever route answers it.
 - A database that does not answer is a **503** (0019), as everywhere else. `AuthDatabase.isOutage`
@@ -56,19 +92,29 @@ answer, which errors they return, nor how they are limited. Checked with Better 
 
 ### Duration
 
-- **A refused sign-in takes 300 ms at least**, whatever the reason. This hides the few milliseconds
-  that separate an unknown address from a wrong password. A successful one does not wait.
+- **A sign-up and a refused sign-in take 300 ms at least**, whatever the reason. This hides the few
+  milliseconds that depend on the account, and covers the call to the breach service. A successful
+  sign-in does not wait.
 
 ### Limits
 
 - **10 requests a minute per address** for the routes that try a password or an emailed link, all
   together (`AUTH_RATE_LIMIT_PER_MINUTE`), on top of the limit of every route (0026). A route joins
   them with `@LimitAuthentication()`. Sign-out does not.
+- **5 emails an hour to one address** (`EmailQuota`), all kinds together: the requests may come from
+  many IP addresses. Over it, the answer does not change, the email is not sent, and a warning
+  without the address is logged. The count is in memory, like the rate limit (0026).
 - **No lock-out of an account**: anyone could lock the account of someone else.
 - `RateLimitGuard` replaces `ThrottlerGuard`, only to send `Retry-After` under its real name.
 
 ## Alternatives considered
 
+- **The link alone confirms the address**, the usual way: it leaves the account to whoever created it.
+- **A new sign-up replaces the password** of an account to confirm: the attacker can do the same just
+  before the victim opens the link.
+- **Asking for the password after the link**, in a sign-in: the address is already confirmed, and the
+  attacker can sign in.
+- **Telling that the address is taken**: simpler for the user, but it tells anyone who has an account.
 - **401 for wrong credentials**: common, but the web application would have to tell "wrong password"
   from "your session has ended" on each route.
 - **403 for an address to confirm**: the same confusion with the refusals of the guards (0013).
@@ -85,7 +131,12 @@ answer, which errors they return, nor how they are limited. Checked with Better 
   Measure it with the deployment (lot 12).
 - An attacker with many addresses gets around the limit per address: the length of the passwords, the
   breach check (0032) and the cost of argon2id remain.
-- The outages without a code are recognised by the exact text of the driver errors: an upgrade
-  of `pg` must pass `authentication.api.spec.ts`.
+- The outages without a code of their own are recognised by the exact text of the errors: an upgrade
+  of `pg` or Prisma must pass `authentication.api.spec.ts`.
+- If someone else has signed up with their address, the owner cannot confirm it with a password of
+  their own: they need the forgotten password, which comes next in this lot.
+- Someone can use up the 5 emails of an address: its owner then waits up to an hour for a link.
+  With several processes, or after a restart, more emails can go out.
+- An account that is never confirmed stays in the database: purge with lot 11.
 - The stored address of an IPv6 client is its /64 network, as Better Auth writes it.
 - Until the `Origin` check of this lot, another site can make a browser sign out.

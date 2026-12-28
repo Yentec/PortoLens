@@ -21,13 +21,17 @@ const PRISMA_CODES: ReadonlySet<unknown> = new Set([
 /** SQLSTATE classes: 08 connection, 53 no resources left, 57P server stopping or starting. */
 const SQL_STATE = /^(?:08|53|57P)/;
 
-/** node-postgres gives no code to these errors, and Prisma passes them on as they are. */
-const DRIVER_MESSAGES: ReadonlySet<string> = new Set([
+/**
+ * Errors without a code of their own. node-postgres gives none to its errors, and Prisma passes them
+ * on as they are; the code of the last one, P2028, is also the one of transactions used wrongly.
+ */
+const MESSAGES: ReadonlySet<string> = new Set([
   'Connection terminated',
   'Connection terminated due to connection timeout',
   'Connection terminated unexpectedly',
   'Query read timeout',
   'timeout exceeded when trying to connect',
+  'Transaction API error: Unable to start a transaction in the given time.',
 ]);
 
 /** Better Auth wraps an error once; a chain of causes could loop. */
@@ -40,7 +44,7 @@ export function isDatabaseOutage(error: unknown): boolean {
     if (
       ('code' in current && PRISMA_CODES.has(current.code)) ||
       SQL_STATE.test(sqlStateOf(current) ?? '') ||
-      DRIVER_MESSAGES.has(current.message)
+      MESSAGES.has(current.message)
     ) {
       return true;
     }

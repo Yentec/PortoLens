@@ -55,7 +55,7 @@ describe('sessions of Better Auth', () => {
     await auth.inLanguage('en', () =>
       auth.api.signUpEmail({ body: { email, password: PASSWORD, name: '' } }),
     );
-    await auth.api.verifyEmail({ query: { token: emailedToken() } });
+    await auth.verifyEmail(emailedToken(), PASSWORD);
     return email;
   }
 

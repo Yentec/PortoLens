@@ -13,19 +13,52 @@ export interface AuthenticationClient {
 export interface Credentials {
   readonly email: string;
   readonly password: string;
-  /** Language of the email that a sign-in may send. */
+  /** Language of the email that the request may send. */
   readonly language: Language;
+}
+
+export interface EmailConfirmation {
+  /** From the link of the email. */
+  readonly token: string;
+  readonly password: string;
 }
 
 /** Values of the `Set-Cookie` headers to return to the client: they open or close its session. */
 export type SessionCookies = readonly string[];
 
 /**
- * Signs people in and out (ADR 0033). The HTTP layer only knows this port and the errors below; what
+ * Signs people up, in and out (ADR 0033). The HTTP layer only knows this port and the errors below; what
  * the authentication library answers never goes further than its implementation (ADR 0029).
  * Never `import type` it: decorator metadata needs the runtime class.
  */
 export abstract class Authentication {
+  /**
+   * Creates an account, which works once its address is confirmed.
+   *
+   * An address that already has an account keeps it unchanged, password included. **The caller cannot
+   * tell**, not even by the time it takes: only the email says it, to the owner of the address.
+   *
+   * @throws PasswordBreachedError
+   * @throws DatabaseUnavailableError
+   */
+  abstract signUp(credentials: Credentials): Promise<void>;
+
+  /**
+   * Confirms the address of an account and opens a session. The link may be used again.
+   *
+   * The password is required because someone else may have created the account with this address: the
+   * link alone would then confirm it for them (ADR 0033).
+   *
+   * @throws VerificationTokenInvalidError
+   * @throws InvalidCredentialsError when the password is not the one of the account, whose address
+   *   stays to be confirmed.
+   * @throws DatabaseUnavailableError
+   */
+  abstract confirmEmail(
+    confirmation: EmailConfirmation,
+    client: AuthenticationClient,
+  ): Promise<SessionCookies>;
+
   /**
    * Opens a session.
    *

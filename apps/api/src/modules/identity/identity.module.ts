@@ -4,6 +4,7 @@ import { PlatformModule } from '../platform/platform.module.js';
 import { AccountEmails } from './application/account-emails.js';
 import { Authentication } from './application/authentication.js';
 import { BreachedPasswords } from './application/breached-passwords.js';
+import { EmailQuota } from './application/email-quota.js';
 import { AuthController } from './http/auth.controller.js';
 import { BetterAuth } from './infrastructure/better-auth.js';
 import { BetterAuthAuthentication } from './infrastructure/better-auth-authentication.js';
@@ -16,6 +17,7 @@ import { PwnedPasswords } from './infrastructure/pwned-passwords.js';
   providers: [
     AccountEmails,
     BetterAuth,
+    EmailQuota,
     { provide: Authentication, useClass: BetterAuthAuthentication },
     { provide: BreachedPasswords, useClass: PwnedPasswords },
   ],

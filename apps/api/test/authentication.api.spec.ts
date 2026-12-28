@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectProblem } from './support/expect-problem.js';
 import { sessionCookie } from './support/session-cookie.js';
 import { type SilentPostgres, startSilentPostgres } from './support/silent-postgres.js';
-import { startTestApp } from './support/test-app.js';
+import { BREACHED_PASSWORD, startTestApp } from './support/test-app.js';
 import { testConfig } from './support/test-config.js';
 
 const CREDENTIALS = { email: 'user@example.test', password: 'password-SENTINEL', language: 'en' };
@@ -34,6 +34,40 @@ describe('authentication routes without a working database (ADR 0033)', () => {
   });
 
   const post = (path: string) => request(app.getHttpServer()).post(`/api/v1/auth/${path}`);
+
+  it('refuses a breached password before looking for the account', async () => {
+    app = await startTestApp();
+
+    const response = await post('sign-up').send({ ...CREDENTIALS, password: BREACHED_PASSWORD });
+
+    // Not 503: the answer cannot depend on the account.
+    expectProblem(response, 422, 'PASSWORD_BREACHED');
+  });
+
+  it('sign-up answers 503, and logs neither the address nor the password', async () => {
+    app = await startTestApp();
+
+    expectProblem(await post('sign-up').send(CREDENTIALS), 503, 'SERVICE_UNAVAILABLE');
+    expect(logged).toEqual(['The database does not answer: PrismaClientKnownRequestError (P1001)']);
+  });
+
+  it.each(['silent', 'accepted'] as const)(
+    'sign-up answers 503 when the database stops answering (login: %s)',
+    async (login) => {
+      postgres = await startSilentPostgres({ login });
+      app = await startTestApp(testConfig({ DATABASE_URL: postgres.url }));
+
+      expectProblem(await post('sign-up').send(CREDENTIALS), 503, 'SERVICE_UNAVAILABLE');
+    },
+  );
+
+  it('refuses a token that is not ours without the database', async () => {
+    app = await startTestApp();
+
+    const response = await post('verify-email').send({ token: 'a.b.c', password: 'any' });
+
+    expectProblem(response, 422, 'VERIFICATION_TOKEN_INVALID');
+  });
 
   it('refuses an invalid sign-in before looking for the account', async () => {
     app = await startTestApp();
