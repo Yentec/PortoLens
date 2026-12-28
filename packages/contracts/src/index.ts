@@ -1,12 +1,15 @@
 // Public entry point of @portolens/contracts: import from the package name, never from internal files.
 // Contracts describe what crosses the network (strings, numbers): they never turn values into
 // domain objects such as Money or CalendarDate; API controllers do that mapping (ADR 0011).
+export { EMAIL_LINK_PATHS } from './email-links.js';
 export { ERROR_CODES } from './error-codes.js';
 export type { ErrorCode } from './error-codes.js';
 export { healthResponseSchema, readinessResponseSchema } from './health.js';
 export type { HealthResponse, ReadinessResponse } from './health.js';
 export { idSchema } from './id.js';
 export type { Id } from './id.js';
+export { LANGUAGES, languageSchema } from './language.js';
+export type { Language } from './language.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
 export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';

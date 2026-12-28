@@ -1,6 +1,19 @@
 import { z } from 'zod';
 
 import { type SmtpServer, smtpUrlSchema } from './smtp-url.js';
+import { isThisMachine } from './this-machine.js';
+
+/**
+ * Exactly what a browser sends in `Origin`: no path, no final slash, no default port, lower case.
+ * HTTPS, except on this machine: the session cookie and the links of the emails need it.
+ */
+function isWebOrigin(value: string): boolean {
+  const url = URL.parse(value);
+  return (
+    url?.origin === value &&
+    (url.protocol === 'https:' || (url.protocol === 'http:' && isThisMachine(url.hostname)))
+  );
+}
 
 /**
  * Environment variables read by the API, validated once at startup (`.claude/rules/api.md`).
@@ -38,6 +51,10 @@ const environmentSchema = z.object({
   SMTP_URL: smtpUrlSchema,
   // An address alone; the name is always Portolens.
   MAIL_FROM: z.email(),
+  // Where people open the web application: the links of the emails start with it (ADR 0031).
+  APP_ORIGIN: z.string().refine(isWebOrigin, {
+    message: 'Expected an origin such as https://app.example.com, with nothing after the host',
+  }),
 });
 
 /**
@@ -65,6 +82,8 @@ export abstract class AppConfig {
     /** Address of the sender. */
     readonly from: string;
   };
+  /** Origin of the web application, without a final slash. */
+  abstract readonly appOrigin: string;
 }
 
 /** One invalid variable: its name and why it was rejected, never its value. */
@@ -104,12 +123,20 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     );
   }
 
-  const { PORT, DATABASE_URL, DATABASE_POOL_SIZE, RATE_LIMIT_PER_MINUTE, SMTP_URL, MAIL_FROM } =
-    result.data;
+  const {
+    PORT,
+    DATABASE_URL,
+    DATABASE_POOL_SIZE,
+    RATE_LIMIT_PER_MINUTE,
+    SMTP_URL,
+    MAIL_FROM,
+    APP_ORIGIN,
+  } = result.data;
   return Object.freeze({
     port: PORT,
     database: Object.freeze({ url: DATABASE_URL, poolSize: DATABASE_POOL_SIZE }),
     rateLimit: Object.freeze({ requestsPerMinute: RATE_LIMIT_PER_MINUTE }),
     mail: Object.freeze({ smtp: SMTP_URL, from: MAIL_FROM }),
+    appOrigin: APP_ORIGIN,
   });
 }

@@ -5,7 +5,8 @@
 
 ## Context
 
-Sign-up and forgotten passwords need emails (0013). Nothing sends any yet. Checked with Better Auth
+Sign-up and forgotten passwords need emails (0013). Nothing sends any yet, and 0014 says that the
+backend never returns display text. Checked with Better Auth
 1.7.32, nodemailer 11.4.1 and 10.6.11, Mailpit 1.35.1, and SMTP servers that fail on purpose:
 
 - **Better Auth waits for the email before it answers**, unless told otherwise. With an email that
@@ -43,6 +44,28 @@ Sign-up and forgotten passwords need emails (0013). Nothing sends any yet. Check
 - The API parses `SMTP_URL` itself and refuses a path, a query string or a fragment, so that a URL
   cannot turn the check of certificates off.
 
+### Content
+
+- **The API writes the text of the emails**, the only text for people it produces: the web application
+  is not there when they are sent. Everything else still follows 0014.
+- Two emails, in `AccountEmails` (module `identity`): confirm an address, choose a new password. Their
+  links work for one hour.
+- One TypeScript record per email with an entry per language, without a library: a missing translation
+  does not compile. The languages (`LANGUAGES`) move to `packages/contracts`, shared with the web.
+  The request that causes an email says its language (0030).
+- **No data of the user in the text**, not even a name: whoever signs up with the address of someone
+  else cannot make Portolens send them a text of their choice.
+- Text and simple HTML, made from the same sentences. No image, no style, no tracking.
+
+### Links
+
+- They open a page of the web application (0029), with the token in the **fragment**:
+  `APP_ORIGIN/verify-email#token=…`. A browser never sends the fragment to a server: the token reaches
+  neither the access logs nor the `Referer` header. The page reads it and sends it to the API.
+- The paths (`EMAIL_LINK_PATHS`) are in `packages/contracts`: the API writes them, the web serves them.
+- `APP_ORIGIN` is required, and is exactly what a browser sends in `Origin`: no path, no final slash,
+  no default port. HTTPS, except on this machine.
+
 ### Local machine and tests
 
 - Mailpit in `compose.yaml`, started by `npm run db:up`, on localhost only. It delivers nothing and
@@ -59,11 +82,17 @@ Sign-up and forgotten passwords need emails (0013). Nothing sends any yet. Check
 - **nodemailer 10.6.11**: already replaced, and less strict on addresses.
 - **The HTTP API of a provider** (Resend and others): ties the choice of a provider to this lot, and
   cannot be tried on Mailpit.
+- **The token in the query string**: works without JavaScript, but ends in the logs of every server
+  that serves the page.
+- **i18next, or a template library** (MJML, React Email): a dependency for four short texts.
+- **Text only**: shows a link of several hundred characters, the token of a verification being a JWT
+  (0029).
 - **Sending in clear by default, TLS by configuration**: a forgotten setting would go unnoticed.
 
 ## Consequences
 
 - An outage of the SMTP server shows only in the logs: watching them comes with the deployment
   (lot 12), like the choice of the provider, SPF and DKIM.
+- The pages opened by the links need JavaScript, like the rest of the application.
 - A relay on a private network without TLS is refused.
 - Dependabot does not update the Mailpit image of `compose.yaml`: bump it by hand.

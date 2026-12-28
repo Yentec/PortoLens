@@ -19,7 +19,7 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0011](0011-backend-architecture.md)                   | Backend architecture                       | Accepted                                  |
 | [0012](0012-http-api-contracts.md)                     | HTTP API contracts                         | Accepted                                  |
 | [0013](0013-authentication-and-security.md)            | Authentication and security                | Accepted, integration amended by 0029     |
-| [0014](0014-internationalisation.md)                   | Internationalisation                       | Accepted                                  |
+| [0014](0014-internationalisation.md)                   | Internationalisation                       | Accepted, email text amended by 0031      |
 | [0015](0015-testing-strategy.md)                       | Testing strategy                           | Accepted                                  |
 | [0016](0016-deferred-capabilities.md)                  | Deferred capabilities                      | Accepted                                  |
 | [0017](0017-erasable-syntax-scope.md)                  | Scope of `erasableSyntaxOnly`              | Accepted                                  |

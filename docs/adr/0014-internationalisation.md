@@ -1,6 +1,6 @@
 # 0014. Internationalisation
 
-- Status: Accepted
+- Status: Accepted, email text amended by [0031](0031-emails.md)
 - Date: 2026-11-07
 
 ## Decision

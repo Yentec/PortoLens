@@ -18,6 +18,7 @@ export function testConfig(environment: Readonly<Record<string, string>> = {}): 
     // Never used by startTestApp, which records the emails; unreachable like the database.
     SMTP_URL: 'smtp://127.0.0.1:1',
     MAIL_FROM: 'no-reply@portolens.test',
+    APP_ORIGIN: 'http://localhost:5173',
     ...environment,
   });
 }

@@ -66,6 +66,8 @@ paths:
   throws. Never make a response wait for an email: its duration would tell which addresses have an
   account. A failure is logged by `SmtpMailer` with the `kind` of the email only, never its address,
   subject nor link. `startTestApp` records the emails: `app.get(Mailer)` is a `RecordingMailer`.
+  Texts live in the module that sends them (`identity/application/account-emails.ts`), with an entry
+  per `Language` (`@portolens/contracts`), and never hold data typed by a user.
 - Configuration comes from environment variables validated at startup; document each new variable
   in `.env.example`. Only `src/main.ts` reads `process.env` (ESLint): it calls `loadConfig`
   (`src/config/app-config.ts`) before NestJS starts and passes the result to

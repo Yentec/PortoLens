@@ -9,6 +9,7 @@ const REQUIRED = {
   DATABASE_URL,
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'no-reply@portolens.test',
+  APP_ORIGIN: 'http://localhost:5173',
 };
 
 /** The error that loadConfig throws for this environment. */
@@ -45,6 +46,7 @@ describe('loadConfig', () => {
         smtp: { host: 'localhost', port: 1025, encryption: 'none', credentials: undefined },
         from: 'no-reply@portolens.test',
       },
+      appOrigin: 'http://localhost:5173',
     });
   });
 
@@ -82,7 +84,7 @@ describe('loadConfig', () => {
   it('ignores the variables it does not know', () => {
     const config = loadConfig({ ...REQUIRED, NODE_ENV: 'production', HOME: '/home/someone' });
 
-    expect(Object.keys(config)).toEqual(['port', 'database', 'rateLimit', 'mail']);
+    expect(Object.keys(config)).toEqual(['port', 'database', 'rateLimit', 'mail', 'appOrigin']);
   });
 
   it('returns a frozen configuration, nested groups included', () => {
@@ -95,8 +97,8 @@ describe('loadConfig', () => {
     expect(Object.isFrozen(config.mail.smtp)).toBe(true);
   });
 
-  it('has no default for the database nor for the emails', () => {
-    expect(invalidVariables({})).toEqual(['DATABASE_URL', 'SMTP_URL', 'MAIL_FROM']);
+  it('has no default for the database, the emails nor the web application', () => {
+    expect(invalidVariables({})).toEqual(['DATABASE_URL', 'SMTP_URL', 'MAIL_FROM', 'APP_ORIGIN']);
   });
 
   it.each([
@@ -114,6 +116,28 @@ describe('loadConfig', () => {
       expect(invalidVariables({ ...REQUIRED, MAIL_FROM: value })).toEqual(['MAIL_FROM']);
     },
   );
+
+  it.each([
+    'https://app.example.test',
+    'https://app.example.test:8443',
+    'http://127.0.0.1:5173',
+    'http://[::1]:5173',
+  ])('accepts APP_ORIGIN=%j', (value) => {
+    expect(loadConfig({ ...REQUIRED, APP_ORIGIN: value }).appOrigin).toBe(value);
+  });
+
+  it.each([
+    ['HTTP on the network', 'http://app.example.test'],
+    ['a final slash', 'https://app.example.test/'],
+    ['a path', 'https://app.example.test/app'],
+    ['the default port, which a browser leaves out', 'https://app.example.test:443'],
+    ['upper case', 'https://App.example.test'],
+    ['another scheme', 'ftp://localhost'],
+    ['the origin of a file', 'null'],
+    ['an empty value', ''],
+  ])('rejects an APP_ORIGIN with %s', (_case, value) => {
+    expect(invalidVariables({ ...REQUIRED, APP_ORIGIN: value })).toEqual(['APP_ORIGIN']);
+  });
 
   it.each(['abc', '', ' 3000', '0x10', '3000.5', '-1', '0', '65536'])(
     'rejects PORT=%j (digits only, 1 to 65535)',
@@ -141,9 +165,10 @@ describe('loadConfig', () => {
       DATABASE_URL: 'mysql://app_runtime:password-SENTINEL@127.0.0.1:3306/portolens',
       SMTP_URL: 'smtp://user:password-SENTINEL@host/path',
       MAIL_FROM: 'SENTINEL',
+      APP_ORIGIN: 'https://SENTINEL.example.test/',
     });
 
-    expect(error.issues).toHaveLength(4);
+    expect(error.issues).toHaveLength(5);
     expect(error.message).not.toContain('SENTINEL');
     expect(JSON.stringify(error.issues)).not.toContain('SENTINEL');
   });

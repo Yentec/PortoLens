@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isThisMachine } from './this-machine.js';
+
 /** Where and how emails are handed over. */
 export interface SmtpServer {
   readonly host: string;
@@ -16,7 +18,6 @@ export interface SmtpServer {
 
 const HOST_NAME = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
 const IPV6_HOST = /^\[[0-9a-f:.]+\]$/;
-const THIS_MACHINE = /^(?:localhost|127(?:\.\d{1,3}){3}|::1)$/;
 
 /**
  * `smtp://` or `smtps://`, with a user and a password or neither, percent-encoded.
@@ -72,7 +73,7 @@ function parseSmtpUrl(value: string): SmtpServer | string {
   return Object.freeze({
     host,
     port: url.port === '' ? (implicit ? 465 : 587) : Number(url.port),
-    encryption: implicit ? 'implicit' : THIS_MACHINE.test(host) ? 'none' : 'starttls',
+    encryption: implicit ? 'implicit' : isThisMachine(written) ? 'none' : 'starttls',
     credentials,
   });
 }
