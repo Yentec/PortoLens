@@ -17,17 +17,18 @@
   "signIn": {
     "title": "Sign in",
     "submit": "Sign in",
+    "forgotPassword": "Forgot your password?",
     "signUp": "No account yet? Create one"
   },
   "signUp": {
     "title": "Create an account",
     "submit": "Create my account",
     "signIn": "Already have an account? Sign in",
+    "sent": "We have sent an email to {{email}}.",
     "next": "Open the link that it contains to finish creating your account. It works for one hour."
   },
   "checkInbox": {
     "title": "Check your inbox",
-    "sent": "We have sent an email to {{email}}.",
     "nothing": "Nothing received? Check the address and your spam folder, then start again in a few minutes."
   },
   "verifyEmail": {
@@ -35,6 +36,26 @@
     "explanation": "Enter the password that you chose when you created your account.",
     "submit": "Confirm my address",
     "noToken": "This link is incomplete. Open the one of the email again, or sign in to receive a new one.",
+    "signIn": "Sign in"
+  },
+  "forgotPassword": {
+    "title": "Forgotten password",
+    "explanation": "Enter the address of your account to receive a link to choose a new password.",
+    "submit": "Send me a link",
+    "signIn": "Back to the sign-in page",
+    "sent": "If {{email}} has an account, we have sent an email to this address.",
+    "next": "Open the link that it contains to choose a new password. It works for one hour."
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "password": "New password",
+    "submit": "Change my password",
+    "noToken": "This link is incomplete. Open the one of the email again, or ask for a new one.",
+    "askAgain": "Ask for a new link"
+  },
+  "passwordChanged": {
+    "title": "Your password has been changed",
+    "explanation": "Every device has been signed out of your account. Sign in with your new password.",
     "signIn": "Sign in"
   },
   "email": {

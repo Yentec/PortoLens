@@ -40,6 +40,9 @@ export function SignInPage() {
         />
       </ApiForm>
       <p>
+        <Link to="/forgot-password">{t('signIn.forgotPassword')}</Link>
+      </p>
+      <p>
         <Link to="/sign-up">{t('signIn.signUp')}</Link>
       </p>
     </Page>

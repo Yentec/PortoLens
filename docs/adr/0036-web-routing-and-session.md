@@ -68,6 +68,12 @@ for a few hours (GHSA-g7cv-rxg3-hmpx).
 - These pages work with or without a session: the link may be opened where someone else is signed in,
   whose data is then forgotten.
 - After a sign-up, the page says that an email was sent, whether the address has an account or not (0033).
+  After a forgotten password, it says that one was sent **if** the address has an account: the API sends
+  nothing to the others, and does not tell.
+- `/forgot-password` opens with a session too: a link that is too old leads there, wherever it was opened,
+  and so may someone who is still signed in but no longer knows their password.
+- **After a new password, the page says so and leads to the sign-in page**, instead of opening it at once: where
+  someone else is signed in, that page would open their home page, without a word about the password.
 
 ### Pages
 

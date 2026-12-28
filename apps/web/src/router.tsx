@@ -8,6 +8,8 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 
+import { ForgotPasswordPage } from './features/account/forgot-password-page';
+import { ResetPasswordPage } from './features/account/reset-password-page';
 import { SignUpPage } from './features/account/sign-up-page';
 import { VerifyEmailPage } from './features/account/verify-email-page';
 import { HomePage } from './features/home/home-page';
@@ -57,6 +59,19 @@ const verifyEmailRoute = createRoute({
   component: VerifyEmailPage,
 });
 
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: EMAIL_LINK_PATHS.resetPassword,
+  component: ResetPasswordPage,
+});
+
+/** With or without a session: a link that is too old leads here, wherever it was opened. */
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/forgot-password',
+  component: ForgotPasswordPage,
+});
+
 /**
  * Parent of the pages that need a session: they are loaded once the API has said who is signed in,
  * and receive it as `me` in their context. The API protects the data, not this route.
@@ -88,6 +103,8 @@ const homeRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   signedOutRoute.addChildren([signInRoute, signUpRoute]),
   verifyEmailRoute,
+  resetPasswordRoute,
+  forgotPasswordRoute,
   signedInRoute.addChildren([homeRoute]),
 ]);
 

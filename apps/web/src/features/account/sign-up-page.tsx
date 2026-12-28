@@ -13,10 +13,10 @@ import { CheckInboxPage } from './check-inbox-page';
 export function SignUpPage() {
   const { t } = useTranslation();
   const language = useLanguage();
-  const [sentTo, setSentTo] = useState<string>();
+  const [email, setEmail] = useState<string>();
 
-  if (sentTo !== undefined) {
-    return <CheckInboxPage email={sentTo}>{t('signUp.next')}</CheckInboxPage>;
+  if (email !== undefined) {
+    return <CheckInboxPage sent={t('signUp.sent', { email })}>{t('signUp.next')}</CheckInboxPage>;
   }
   return (
     <Page title={t('signUp.title')}>
@@ -26,8 +26,8 @@ export function SignUpPage() {
         path="/api/v1/auth/sign-up"
         added={{ language }}
         submitLabel={t('signUp.submit')}
-        onSuccess={(_answer, { email }) => {
-          setSentTo(email);
+        onSuccess={(_answer, sent) => {
+          setEmail(sent.email);
         }}
       >
         <TextField

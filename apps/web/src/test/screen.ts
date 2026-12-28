@@ -10,7 +10,10 @@ export const alertText = async () => (await screen.findByRole('alert')).textCont
 export const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 
 export function type(label: string, value: string): void {
-  fireEvent.change(field(label), { target: { value } });
+  const input = field(label);
+  // The event alone would leave the focus where it was: a test could not see that a page moves it.
+  input.focus();
+  fireEvent.change(input, { target: { value } });
 }
 
 export function press(name: string): void {

@@ -17,17 +17,18 @@
   "signIn": {
     "title": "Connexion",
     "submit": "Se connecter",
+    "forgotPassword": "Mot de passe oublié ?",
     "signUp": "Pas encore de compte ? Créez-en un"
   },
   "signUp": {
     "title": "Créer un compte",
     "submit": "Créer mon compte",
     "signIn": "Déjà un compte ? Connectez-vous",
+    "sent": "Nous avons envoyé un e-mail à {{email}}.",
     "next": "Ouvrez le lien qu’il contient pour terminer la création de votre compte. Il fonctionne pendant une heure."
   },
   "checkInbox": {
     "title": "Consultez votre boîte e-mail",
-    "sent": "Nous avons envoyé un e-mail à {{email}}.",
     "nothing": "Rien reçu ? Vérifiez l’adresse et vos courriers indésirables, puis recommencez dans quelques minutes."
   },
   "verifyEmail": {
@@ -35,6 +36,26 @@
     "explanation": "Saisissez le mot de passe que vous avez choisi en créant votre compte.",
     "submit": "Confirmer mon adresse",
     "noToken": "Ce lien est incomplet. Ouvrez de nouveau celui de l’e-mail, ou connectez-vous pour en recevoir un autre.",
+    "signIn": "Se connecter"
+  },
+  "forgotPassword": {
+    "title": "Mot de passe oublié",
+    "explanation": "Saisissez l’adresse de votre compte pour recevoir un lien qui permet de choisir un nouveau mot de passe.",
+    "submit": "Recevoir un lien",
+    "signIn": "Retour à la connexion",
+    "sent": "Si {{email}} correspond à un compte, nous avons envoyé un e-mail à cette adresse.",
+    "next": "Ouvrez le lien qu’il contient pour choisir un nouveau mot de passe. Il fonctionne pendant une heure."
+  },
+  "resetPassword": {
+    "title": "Choisissez un nouveau mot de passe",
+    "password": "Nouveau mot de passe",
+    "submit": "Changer mon mot de passe",
+    "noToken": "Ce lien est incomplet. Ouvrez de nouveau celui de l’e-mail, ou demandez-en un autre.",
+    "askAgain": "Demander un nouveau lien"
+  },
+  "passwordChanged": {
+    "title": "Votre mot de passe a été modifié",
+    "explanation": "Tous les appareils ont été déconnectés de votre compte. Connectez-vous avec votre nouveau mot de passe.",
     "signIn": "Se connecter"
   },
   "email": {

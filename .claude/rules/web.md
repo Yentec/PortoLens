@@ -21,7 +21,8 @@ paths:
 - Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField` and
   `PasswordField` (`src/forms`), each named after a property of the request. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
-- After a request that opens or closes a session, call `useChangeSession`: it empties the cache.
+- After a request that opens or closes a session, call `useChangeSession`: it empties the cache,
+  then opens a page, or stays on the current one without an argument.
 - A page opened by an email (`EMAIL_LINK_PATHS`) reads its token with `useEmailedToken`, never from the
   address itself, and works with or without a session.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
