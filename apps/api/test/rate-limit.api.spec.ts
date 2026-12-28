@@ -15,8 +15,16 @@ describe('Rate limit (ADR 0026)', () => {
   let app: NestExpressApplication;
 
   /** An application of its own for each test: the counters live in its memory. */
-  async function startLimitedApp(requestsPerMinute: number): Promise<void> {
-    app = await startTestApp(testConfig({ RATE_LIMIT_PER_MINUTE: String(requestsPerMinute) }));
+  async function startLimitedApp(
+    requestsPerMinute: number,
+    authenticationsPerMinute = 10_000,
+  ): Promise<void> {
+    app = await startTestApp(
+      testConfig({
+        RATE_LIMIT_PER_MINUTE: String(requestsPerMinute),
+        AUTH_RATE_LIMIT_PER_MINUTE: String(authenticationsPerMinute),
+      }),
+    );
   }
 
   beforeEach(() => {
@@ -96,6 +104,60 @@ describe('Rate limit (ADR 0026)', () => {
     }
 
     expect((await get('/api/probe/items/1')).status).toBe(200);
+  });
+
+  describe('of authentication (ADR 0033)', () => {
+    /** Refused by its schema (400), after the rate limit: these tests need no account. */
+    const signIn = () => request(app.getHttpServer()).post('/api/v1/auth/sign-in').send({});
+
+    it('refuses the attempts over its own limit, and says when to try again', async () => {
+      await startLimitedApp(100, 2);
+
+      expect((await signIn()).status).toBe(400);
+      expect((await signIn()).status).toBe(400);
+      const refused = await signIn();
+
+      expectProblem(refused, 429, 'RATE_LIMITED');
+      expect(refused.headers['retry-after']).toBe('60');
+      expect(Object.keys(refused.headers).filter((name) => /-auth/i.test(name))).toEqual([]);
+    });
+
+    it('leaves the other routes to the address, sign-out included', async () => {
+      await startLimitedApp(100, 1);
+      await signIn();
+      expectProblem(await signIn(), 429, 'RATE_LIMITED');
+
+      expect((await get('/api/probe/items/1')).status).toBe(200);
+      const signOut = await request(app.getHttpServer()).post('/api/v1/auth/sign-out');
+      expect(signOut.status).toBe(204);
+    });
+
+    it('does not count the requests of the other routes', async () => {
+      await startLimitedApp(100, 1);
+      await get('/api/probe/items/1');
+      await get('/api/probe/items/1');
+
+      expect((await signIn()).status).toBe(400);
+    });
+
+    it('counts the attempts in the limit of every route too', async () => {
+      await startLimitedApp(2, 100);
+      await signIn();
+      await signIn();
+
+      expectProblem(await signIn(), 429, 'RATE_LIMITED');
+      expectProblem(await get('/api/probe/items/1'), 429, 'RATE_LIMITED');
+    });
+
+    it('accepts the address again after a minute', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      await startLimitedApp(100, 1);
+      await signIn();
+      expect((await signIn()).status).toBe(429);
+
+      vi.setSystemTime(Date.now() + 61_000);
+      expect((await signIn()).status).toBe(400);
+    });
   });
 
   it('refuses a request before opening its transaction', async () => {

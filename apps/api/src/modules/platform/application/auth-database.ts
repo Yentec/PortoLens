@@ -17,4 +17,10 @@ export interface AuthDatabaseClient extends AuthTables {
  */
 export abstract class AuthDatabase {
   abstract readonly client: AuthDatabaseClient;
+
+  /**
+   * Whether `error`, or one of its causes, tells that the database cannot be reached or does not
+   * answer. Better Auth queries it by itself: nothing else tells an outage from a bug.
+   */
+  abstract isOutage(error: unknown): boolean;
 }

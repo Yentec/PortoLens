@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { AppConfig } from '../../config/app-config.js';
 import { AuditLog } from './application/audit-log.js';
@@ -11,6 +11,7 @@ import { Mailer } from './application/mailer.js';
 import { RequestContext } from './application/request-context.js';
 import { UnitOfWork } from './application/unit-of-work.js';
 import { HealthController } from './http/health.controller.js';
+import { RateLimitGuard } from './http/rate-limit.guard.js';
 import { rateLimitOptions } from './http/rate-limit.js';
 import { DatabaseReadiness } from './infrastructure/database-readiness.js';
 import { IdempotencyStore } from './infrastructure/idempotency-store.js';
@@ -38,7 +39,7 @@ import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
     IdempotencyStore,
     RequestContext,
     // Applied to every route by configureApp.
-    ThrottlerGuard,
+    RateLimitGuard,
     PrismaUnitOfWork,
     { provide: UnitOfWork, useExisting: PrismaUnitOfWork },
     { provide: CurrentTransaction, useExisting: PrismaUnitOfWork },

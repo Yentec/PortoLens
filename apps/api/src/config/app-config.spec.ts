@@ -37,12 +37,13 @@ describe('loadConfig', () => {
       ...REQUIRED,
       DATABASE_POOL_SIZE: '20',
       RATE_LIMIT_PER_MINUTE: '50',
+      AUTH_RATE_LIMIT_PER_MINUTE: '5',
     });
 
     expect(config).toEqual({
       port: 4000,
       database: { url: DATABASE_URL, poolSize: 20 },
-      rateLimit: { requestsPerMinute: 50 },
+      rateLimit: { requestsPerMinute: 50, authenticationsPerMinute: 5 },
       mail: {
         smtp: { host: 'localhost', port: 1025, encryption: 'none', credentials: undefined },
         from: 'no-reply@portolens.test',
@@ -69,19 +70,19 @@ describe('loadConfig', () => {
     },
   );
 
-  it('accepts 300 requests per minute when RATE_LIMIT_PER_MINUTE is absent', () => {
-    expect(loadConfig(REQUIRED).rateLimit.requestsPerMinute).toBe(300);
+  it('accepts 300 requests per minute, 10 of them to authenticate, by default', () => {
+    expect(loadConfig(REQUIRED).rateLimit).toEqual({
+      requestsPerMinute: 300,
+      authenticationsPerMinute: 10,
+    });
   });
 
   // 0 would refuse every request.
-  it.each(['', '0', '10001', '-1', '5.5', 'none'])(
-    'rejects RATE_LIMIT_PER_MINUTE=%j (1 to 10000)',
-    (value) => {
-      expect(invalidVariables({ RATE_LIMIT_PER_MINUTE: value, ...REQUIRED })).toEqual([
-        'RATE_LIMIT_PER_MINUTE',
-      ]);
-    },
-  );
+  describe.each(['RATE_LIMIT_PER_MINUTE', 'AUTH_RATE_LIMIT_PER_MINUTE'])('%s', (variable) => {
+    it.each(['', '0', '10001', '-1', '5.5', 'none'])('rejects %j (1 to 10000)', (value) => {
+      expect(invalidVariables({ [variable]: value, ...REQUIRED })).toEqual([variable]);
+    });
+  });
 
   it('ignores the variables it does not know', () => {
     const config = loadConfig({ ...REQUIRED, NODE_ENV: 'production', HOME: '/home/someone' });

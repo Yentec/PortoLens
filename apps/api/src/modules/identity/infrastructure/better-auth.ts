@@ -68,6 +68,8 @@ export class BetterAuth {
       emailVerification: {
         expiresIn: EMAIL_LINK_LIFETIME_SECONDS,
         sendOnSignUp: true,
+        // Only after the right password: nobody else can make us write to this address.
+        sendOnSignIn: true,
         sendVerificationEmail: async ({ user, token }) => {
           emails.sendVerification({ to: user.email, language: this.language(), token });
           return Promise.resolve();

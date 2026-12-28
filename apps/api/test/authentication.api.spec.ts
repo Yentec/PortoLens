@@ -1,0 +1,90 @@
+import { Logger } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { expectProblem } from './support/expect-problem.js';
+import { sessionCookie } from './support/session-cookie.js';
+import { type SilentPostgres, startSilentPostgres } from './support/silent-postgres.js';
+import { startTestApp } from './support/test-app.js';
+import { testConfig } from './support/test-config.js';
+
+const CREDENTIALS = { email: 'user@example.test', password: 'password-SENTINEL', language: 'en' };
+
+// Without a database. The nominal cases need one (test/integration/authentication.int.spec.ts).
+describe('authentication routes without a working database (ADR 0033)', () => {
+  let app: NestExpressApplication;
+  let postgres: SilentPostgres | undefined;
+  let logged: string[];
+
+  beforeEach(() => {
+    logged = [];
+    const log = (...line: unknown[]) => {
+      logged.push(line.join(' '));
+    };
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(log);
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(log);
+  });
+
+  afterEach(async () => {
+    // The server first: closing its sockets ends the queries that the pool still waits for.
+    await postgres?.close();
+    postgres = undefined;
+    await app.close();
+  });
+
+  const post = (path: string) => request(app.getHttpServer()).post(`/api/v1/auth/${path}`);
+
+  it('refuses an invalid sign-in before looking for the account', async () => {
+    app = await startTestApp();
+
+    const response = await post('sign-in').send({ ...CREDENTIALS, email: 'user', role: 'admin' });
+
+    expectProblem(response, 400, 'VALIDATION_FAILED');
+    expect((response.body as { errors: unknown }).errors).toEqual([
+      { path: ['email'], code: 'invalid_format' },
+      { path: ['role'], code: 'unrecognized_keys' },
+    ]);
+  });
+
+  it('sign-in answers 503, and logs neither the address nor the password', async () => {
+    app = await startTestApp();
+
+    const response = await post('sign-in').send(CREDENTIALS);
+
+    expectProblem(response, 503, 'SERVICE_UNAVAILABLE');
+    expect(response.headers).not.toHaveProperty('set-cookie');
+    expect(logged).toEqual(['The database does not answer: PrismaClientKnownRequestError (P1001)']);
+  });
+
+  it('sign-in answers 503 when the database accepts connections but not the login', async () => {
+    postgres = await startSilentPostgres({ login: 'silent' });
+    app = await startTestApp(testConfig({ DATABASE_URL: postgres.url }));
+
+    expectProblem(await post('sign-in').send(CREDENTIALS), 503, 'SERVICE_UNAVAILABLE');
+  });
+
+  it('sign-out answers 503 rather than a success while the session may be open', async () => {
+    const config = testConfig();
+    app = await startTestApp(config);
+
+    const response = await post('sign-out').set('Cookie', sessionCookie('any', config.auth.secret));
+
+    expectProblem(response, 503, 'SERVICE_UNAVAILABLE');
+    // The browser keeps its cookie: the user can try again.
+    expect(response.headers).not.toHaveProperty('set-cookie');
+  });
+
+  it.each([
+    ['without a cookie', undefined],
+    ['with a cookie that is not ours', sessionCookie('any', 'another secret')],
+  ])('sign-out %s succeeds without the database', async (_case, cookie) => {
+    app = await startTestApp();
+    const signOut = post('sign-out');
+
+    const response = await (cookie === undefined ? signOut : signOut.set('Cookie', cookie));
+
+    expect(response.status).toBe(204);
+    expect(logged).toEqual([]);
+  });
+});

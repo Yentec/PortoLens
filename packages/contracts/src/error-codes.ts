@@ -21,6 +21,9 @@ export const ERROR_CODES = [
   'UNSUPPORTED_MEDIA_TYPE',
   'VALIDATION_FAILED',
   // Business rules: one list per package or module.
+  // Accounts and sessions (ADR 0033).
+  'EMAIL_NOT_VERIFIED',
+  'INVALID_CREDENTIALS',
   ...PRIMITIVE_ERROR_CODES,
 ] as const;
 

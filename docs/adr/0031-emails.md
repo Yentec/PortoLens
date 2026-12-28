@@ -29,8 +29,8 @@ backend never returns display text. Checked with Better Auth
   `describeError`: never the address, the subject nor the link.
 - **No retry, no queue.** An email lost to an outage or to a stop of the process is asked for again
   by the user.
-- `app.close()` waits for the emails being sent. The API does not listen to `SIGTERM` yet: this comes
-  with the deployment (lot 12).
+- `app.close()` waits for the emails being sent, also when the host stops the process: the API
+  listens to `SIGTERM`.
 
 ### SMTP
 

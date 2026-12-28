@@ -47,6 +47,13 @@ const environmentSchema = z.object({
     .transform(Number)
     .pipe(z.number().min(1).max(10_000))
     .default(300),
+  // Among them, those that try a password or a link (ADR 0033).
+  AUTH_RATE_LIMIT_PER_MINUTE: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().min(1).max(10_000))
+    .default(10),
   // Emails (ADR 0031). Both are required: a default would let a server start and lose them.
   SMTP_URL: smtpUrlSchema,
   // An address alone; the name is always Portolens.
@@ -78,6 +85,8 @@ export abstract class AppConfig {
   abstract readonly rateLimit: {
     /** Requests accepted from one address each minute. */
     readonly requestsPerMinute: number;
+    /** Among them, those that try a password or an emailed link. */
+    readonly authenticationsPerMinute: number;
   };
   abstract readonly mail: {
     /** Contains a password: never log it. */
@@ -135,6 +144,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     DATABASE_URL,
     DATABASE_POOL_SIZE,
     RATE_LIMIT_PER_MINUTE,
+    AUTH_RATE_LIMIT_PER_MINUTE,
     SMTP_URL,
     MAIL_FROM,
     AUTH_SECRET,
@@ -143,7 +153,10 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
   return Object.freeze({
     port: PORT,
     database: Object.freeze({ url: DATABASE_URL, poolSize: DATABASE_POOL_SIZE }),
-    rateLimit: Object.freeze({ requestsPerMinute: RATE_LIMIT_PER_MINUTE }),
+    rateLimit: Object.freeze({
+      requestsPerMinute: RATE_LIMIT_PER_MINUTE,
+      authenticationsPerMinute: AUTH_RATE_LIMIT_PER_MINUTE,
+    }),
     mail: Object.freeze({ smtp: SMTP_URL, from: MAIL_FROM }),
     auth: Object.freeze({ secret: AUTH_SECRET }),
     appOrigin: APP_ORIGIN,

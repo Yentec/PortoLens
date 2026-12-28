@@ -38,5 +38,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0030](0030-authentication-tables.md)                  | Authentication tables                      | Accepted                                        |
 | [0031](0031-emails.md)                                 | Emails                                     | Accepted                                        |
 | [0032](0032-authentication-module.md)                  | Authentication module                      | Accepted                                        |
+| [0033](0033-authentication-routes.md)                  | Authentication routes                      | Accepted                                        |
 
 New ADRs start from [template.md](template.md).
