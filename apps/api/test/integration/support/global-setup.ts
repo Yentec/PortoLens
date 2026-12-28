@@ -1,8 +1,12 @@
 /**
- * Builds the template database of the integration tests, once per run (ADR 0015).
+ * Creates the databases of the integration tests, once per run (ADR 0015): one per test file, cloned
+ * from a template. The template is rebuilt each time with roles.sql and `prisma migrate deploy`, as
+ * in production, so the tests always check the current migrations.
  *
- * Every test file clones it (see test-database.ts). It is rebuilt each time with roles.sql and
- * `prisma migrate deploy`, as in production, so the tests always check the current migrations.
+ * Databases are created before the first test and dropped after the last one, never in between.
+ * CREATE DATABASE writes to the disk while it holds a lock that every new connection needs
+ * (RelationMappingLock), and DROP DATABASE forces a checkpoint. When the disk stalls, connections
+ * to the whole server take seconds, and tests of the other files fail at random: the API waits 2 s.
  */
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -28,10 +32,13 @@ export default async function setup(project: TestProject): Promise<() => Promise
 
   // Stays open during the whole run: it holds the lock.
   const admin = await connectAsAdmin(adminUrl);
+  let databases: Record<string, string>;
   try {
     await lockTestDatabases(admin, prefix);
     await dropTestDatabases(admin, prefix); // left by an interrupted run
     await createTemplate(admin, template, credentials);
+    const { testFiles } = await project.globTestFiles();
+    databases = await cloneTemplate(admin, template, prefix, testFiles);
   } catch (error) {
     await admin.end();
     throw error;
@@ -41,7 +48,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
     adminUrl: credentials.adminUrl,
     ownerUrl: credentials.migratorUrl,
     runtimeUrl: credentials.runtimeUrl,
-    template,
+    databases,
   } satisfies TestDatabaseSettings);
 
   return async () => {
@@ -118,6 +125,25 @@ async function createTemplate(
 
   // PostgreSQL refuses to clone a database that has an open connection: forbid them.
   await admin.query(`ALTER DATABASE ${name} WITH ALLOW_CONNECTIONS false`);
+}
+
+/** One database per test file, even when the run is limited to some of them. */
+async function cloneTemplate(
+  admin: pg.Client,
+  template: string,
+  prefix: string,
+  testFiles: readonly string[],
+): Promise<Record<string, string>> {
+  const databases: Record<string, string> = {};
+  for (const [index, file] of testFiles.entries()) {
+    const name = `${prefix}${index}`;
+    await admin.query(
+      `CREATE DATABASE ${admin.escapeIdentifier(name)}
+         TEMPLATE ${admin.escapeIdentifier(template)}`,
+    );
+    databases[file] = name;
+  }
+  return databases;
 }
 
 async function migrate(migratorUrl: string): Promise<void> {
