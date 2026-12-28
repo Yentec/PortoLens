@@ -4,7 +4,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { testConfig } from '../../../../test/support/test-config.js';
 import { NoUnitOfWorkError } from '../application/current-transaction.js';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
-import { NoTenantError, RequestContext } from '../application/request-context.js';
+import { NoTenantError, NoUserError, RequestContext } from '../application/request-context.js';
 import { PrismaService } from './prisma.service.js';
 import { PrismaUnitOfWork } from './prisma-unit-of-work.js';
 
@@ -34,6 +34,17 @@ describe('PrismaUnitOfWork without a database', () => {
     const running = requestContext.run({ requestId: 'request-a' }, () => unitOfWork.run(work));
 
     await expect(running).rejects.toThrow(NoTenantError);
+    expect(work).not.toHaveBeenCalled();
+  });
+
+  it('refuses to read for a user when nobody is signed in, before any connection', async () => {
+    const work = vi.fn(() => Promise.resolve());
+
+    const running = requestContext.run({ requestId: 'request-a' }, () =>
+      unitOfWork.readAsUser(work),
+    );
+
+    await expect(running).rejects.toThrow(NoUserError);
     expect(work).not.toHaveBeenCalled();
   });
 

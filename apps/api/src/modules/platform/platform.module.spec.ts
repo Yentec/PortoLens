@@ -8,10 +8,12 @@ import { AuditLog } from './application/audit-log.js';
 import { Clock } from './application/clock.js';
 import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
+import { Mailer } from './application/mailer.js';
 import { UnitOfWork } from './application/unit-of-work.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
 import { PrismaAuditLog } from './infrastructure/prisma-audit-log.js';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
+import { SmtpMailer } from './infrastructure/smtp-mailer.js';
 import { SystemClock } from './infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
 import { PlatformModule } from './platform.module.js';
@@ -23,6 +25,7 @@ class CreatesEntities {
     readonly ids: IdGenerator,
     readonly clock: Clock,
     readonly audit: AuditLog,
+    readonly mailer: Mailer,
   ) {}
 }
 
@@ -71,6 +74,14 @@ describe('PlatformModule', () => {
     const consumer = moduleRef.get(CreatesEntities);
 
     expect(consumer.clock).toBeInstanceOf(SystemClock);
+  });
+
+  it('injects the SMTP adapter wherever the Mailer port is required', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ConfigModule.register(testConfig()), ConsumerModule],
+    }).compile();
+
+    expect(moduleRef.get(CreatesEntities).mailer).toBeInstanceOf(SmtpMailer);
   });
 
   it('gives the unit of work and its transaction to other modules, as one object', async () => {

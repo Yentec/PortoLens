@@ -23,10 +23,10 @@ npm install
 cp .env.example .env   # local settings; change the passwords if you like
 ```
 
-Docker runs the local PostgreSQL. Then, once:
+Docker runs the local PostgreSQL and Mailpit, which catches the emails. Then, once:
 
 ```bash
-npm run db:up          # start PostgreSQL (compose.yaml)
+npm run db:up          # start PostgreSQL and Mailpit (compose.yaml)
 npm run db:roles       # create the roles of the application (ADR 0009)
 npm run db:shadow      # create the database that checks the migrations
 npm run db:migrate     # apply the migrations
@@ -35,10 +35,20 @@ npm run db:migrate     # apply the migrations
 Every day:
 
 ```bash
-npm run db:up          # if PostgreSQL is stopped
+npm run db:up          # if PostgreSQL and Mailpit are stopped
 npm run dev:api        # API on http://localhost:3000/api
 npm run dev:web        # web app on http://localhost:5173
 npm run verify         # every check, as the CI runs them
 ```
+
+The API sends no real email, whatever the address: read them on http://localhost:8025 (Mailpit).
+Until the API has compiled, Vite logs `ECONNREFUSED`: try again a moment later.
+
+The first time, open http://localhost:5173 and:
+
+1. create an account, with any address and a password of 12 characters or more that no known breach
+   holds;
+2. open the link of the email, in Mailpit, and type the password again;
+3. name your workspace and choose its time zone.
 
 `CLAUDE.md` lists every command; `docs/roadmap.md` gives the status of the project.

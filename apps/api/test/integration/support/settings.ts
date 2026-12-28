@@ -8,7 +8,8 @@ export interface TestDatabaseSettings {
   readonly adminUrl: string;
   readonly ownerUrl: string;
   readonly runtimeUrl: string;
-  readonly template: string;
+  /** The database of each test file, by the path of the file. */
+  readonly databases: Readonly<Record<string, string>>;
 }
 
 declare module 'vitest' {

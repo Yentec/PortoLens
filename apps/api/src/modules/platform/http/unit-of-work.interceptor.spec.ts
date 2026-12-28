@@ -14,6 +14,10 @@ class RecordingUnitOfWork extends UnitOfWork {
     this.opened.push(options);
     return work();
   }
+
+  readAsUser<T>(): Promise<T> {
+    throw new Error('The interceptor never opens this one.');
+  }
 }
 
 describe('UnitOfWorkInterceptor', () => {

@@ -10,7 +10,7 @@ import {
 } from '../application/current-transaction.js';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { describeError, sqlStateOf } from '../application/describe-error.js';
-import { RequestContext } from '../application/request-context.js';
+import { RequestContext, type Tenant } from '../application/request-context.js';
 import {
   NestedUnitOfWorkError,
   TransactionAbortedError,
@@ -24,6 +24,9 @@ const MAX_WAIT_MS = 2_000;
 
 /** The whole unit of work, from BEGIN to COMMIT. Prisma rolls back past it (P2028). */
 const TIMEOUT_MS = 5_000;
+
+/** What `app_workspace_id()` reads as NULL: no row belongs to it. */
+const NO_WORKSPACE = '';
 
 /** SQLSTATE of a statement sent after another one failed in the same transaction. */
 const IN_FAILED_TRANSACTION = '25P02';
@@ -52,10 +55,22 @@ export class PrismaUnitOfWork implements UnitOfWork, CurrentTransaction {
   }
 
   async run<T>(work: () => Promise<T>, options: UnitOfWorkOptions = {}): Promise<T> {
+    return this.inTransaction(this.requestContext.tenant, options, work);
+  }
+
+  async readAsUser<T>(work: () => Promise<T>): Promise<T> {
+    const { userId } = this.requestContext;
+    return this.inTransaction({ workspaceId: NO_WORKSPACE, userId }, { readOnly: true }, work);
+  }
+
+  private async inTransaction<T>(
+    { workspaceId, userId }: Tenant,
+    options: UnitOfWorkOptions,
+    work: () => Promise<T>,
+  ): Promise<T> {
     if (this.transactions.getStore() !== undefined) {
       throw new NestedUnitOfWorkError();
     }
-    const { workspaceId, userId } = this.requestContext.tenant;
 
     // Prisma calls the callback once it holds a connection and BEGIN succeeded.
     let opened = false;

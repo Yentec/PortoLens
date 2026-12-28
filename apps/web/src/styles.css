@@ -1,0 +1,74 @@
+/* The bare minimum to read and use the pages, until a design system is chosen (ADR 0036). */
+
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 1rem;
+}
+
+header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+header p {
+  font-weight: bold;
+}
+
+/* Focused by the application when the page changes: nobody has moved there with the keyboard. */
+h1:focus {
+  outline: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+form,
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+form {
+  gap: 1rem;
+  justify-items: start;
+}
+
+.field {
+  justify-self: stretch;
+}
+
+.field p {
+  margin: 0;
+}
+
+[aria-invalid='true'] {
+  border-color: #d32f2f;
+}
+
+[aria-disabled='true'] {
+  opacity: 0.6;
+}
+
+[role='alert'],
+.field-error {
+  border-inline-start: 0.25rem solid #d32f2f;
+  padding-inline-start: 0.75rem;
+}
+
+/* The button that Edge adds to password fields: `PasswordField` has its own, for every browser. */
+::-ms-reveal {
+  display: none;
+}

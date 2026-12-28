@@ -1,6 +1,6 @@
 # 0027. API client of the web application
 
-- Status: Accepted
+- Status: Accepted, answers without a body added by [0036](0036-web-routing-and-session.md)
 - Date: 2026-12-21
 
 ## Context

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { RECEIVED_INPUTS } from './support/probe.module.js';
 import { startTestApp } from './support/test-app.js';
 
@@ -31,7 +32,7 @@ describe('request validation (ADR 0022)', () => {
 
   /** The validation probe: path `itemId` (UUID), query `limit` (1 to 100), body as VALID_BODY. */
   const validate = (body: object = VALID_BODY, query = 'limit=10', itemId = ITEM_ID) =>
-    request(app.getHttpServer()).post(`/api/probe/validation/${itemId}?${query}`).send(body);
+    fromWebApp(app).post(`/api/probe/validation/${itemId}?${query}`).send(body);
 
   it('hands the controller its inputs once parsed: path, query and body, converted', async () => {
     const response = await validate();
@@ -89,10 +90,7 @@ describe('request validation (ADR 0022)', () => {
   });
 
   it.each([
-    [
-      'a missing body',
-      () => request(app.getHttpServer()).post(`/api/probe/validation/${ITEM_ID}?limit=10`),
-    ],
+    ['a missing body', () => fromWebApp(app).post(`/api/probe/validation/${ITEM_ID}?limit=10`)],
     ['an array instead of an object', () => validate([VALID_BODY])],
   ])('reports %s at the root of the body', async (_label, send) => {
     const response = await send();
@@ -121,19 +119,104 @@ describe('request validation (ADR 0022)', () => {
     expect(RECEIVED_INPUTS).toEqual([]);
   });
 
-  it('validates the path parameters', async () => {
-    const response = await validate(VALID_BODY, 'limit=10', 'not-a-uuid');
+  it.each([
+    ['a malformed identifier', 'not-a-uuid'],
+    ['a UUID without hyphens, which PostgreSQL would accept', '0193c4f27a1e7c3d9f002b8e5a6d4c10'],
+  ])(
+    'answers a path parameter that fails its schema like an unknown resource: %s (ADR 0028)',
+    async (_label, itemId) => {
+      const logError = vi.spyOn(Logger.prototype, 'error');
 
-    expectProblem(response, 400, 'VALIDATION_FAILED');
-    expect(response.body).toMatchObject({ errors: [{ path: ['itemId'], code: 'invalid_format' }] });
-    expect(RECEIVED_INPUTS).toEqual([]);
+      const response = await validate(VALID_BODY, 'limit=10', itemId);
+
+      expectProblem(response, 404, 'NOT_FOUND');
+      // Nothing tells it apart from an unknown route: no list of errors.
+      expect(response.body).not.toHaveProperty('errors');
+      expect(RECEIVED_INPUTS).toEqual([]);
+      expect(logError).not.toHaveBeenCalled();
+    },
+  );
+
+  describe('text that PostgreSQL cannot store (ADR 0028)', () => {
+    it.each([
+      ['a NUL character', 'Groc\u0000eries'],
+      ['a lone surrogate', 'Groc\uD800eries'],
+    ])('refuses %s in a body value that its schema accepts', async (_label, label) => {
+      const response = await validate({ ...VALID_BODY, label });
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [{ path: ['label'], code: 'invalid_format' }],
+      });
+      expect(RECEIVED_INPUTS).toEqual([]);
+    });
+
+    it('refuses a key of a loose object, which its schema lets through', async () => {
+      const response = await fromWebApp(app)
+        .post('/api/probe/body')
+        .send({ ['note\u0000']: 1 });
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [{ path: ['note\u0000'], code: 'invalid_key' }],
+      });
+    });
+
+    it('refuses a NUL character in a query value, decoded from %00', async () => {
+      const response = await validate(VALID_BODY, 'limit=10&search=a%00b');
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [{ path: ['search'], code: 'invalid_format' }],
+      });
+      expect(RECEIVED_INPUTS).toEqual([]);
+    });
+
+    it('refuses a NUL character in a query name', async () => {
+      const response = await validate(VALID_BODY, 'limit=10&a%00=1');
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      expect(response.body).toMatchObject({
+        errors: [
+          { path: ['a\u0000'], code: 'invalid_key' },
+          { path: ['a\u0000'], code: 'unrecognized_keys' },
+        ],
+      });
+    });
+
+    it('answers a NUL character in a path parameter like an unknown resource', async () => {
+      // The schema of this route accepts any text: only the NUL character makes it fail.
+      const response = await request(app.getHttpServer()).get('/api/probe/items/a%00b');
+
+      expectProblem(response, 404, 'NOT_FOUND');
+    });
+
+    // About 98 kB, under the 100 kB limit: deeper than a recursive walk could go.
+    const DEPTH = 49_000;
+    const deepBody = (leaf: string) =>
+      fromWebApp(app)
+        .post('/api/probe/body')
+        .set('Content-Type', 'application/json')
+        .send(`{"a":${'['.repeat(DEPTH)}"${leaf}"${']'.repeat(DEPTH)}}`);
+
+    it('reads a body nested deeper than the call stack allows, without failing', async () => {
+      const response = await deepBody('x');
+
+      expect(response.status).toBe(201);
+    });
+
+    it('finds unsafe text at the bottom of a deeply nested body', async () => {
+      const response = await deepBody('\\u0000');
+
+      expectProblem(response, 400, 'VALIDATION_FAILED');
+      const [error] = (response.body as { errors: { path: unknown[]; code: string }[] }).errors;
+      expect(error?.code).toBe('invalid_format');
+      expect(error?.path).toHaveLength(DEPTH + 1);
+    });
   });
 
   it.each([
-    [
-      'a body',
-      () => request(app.getHttpServer()).post('/api/probe/unvalidated/body').send({ a: 1 }),
-    ],
+    ['a body', () => fromWebApp(app).post('/api/probe/unvalidated/body').send({ a: 1 })],
     ['a query', () => request(app.getHttpServer()).get('/api/probe/unvalidated/query?a=1')],
     ['a path parameter', () => request(app.getHttpServer()).get('/api/probe/unvalidated/param/1')],
   ])('treats %s read without a Zod DTO as a bug, whatever the request', async (_label, send) => {

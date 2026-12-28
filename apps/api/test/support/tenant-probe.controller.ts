@@ -11,12 +11,13 @@ import {
   RequestContext,
   type Tenant,
 } from '../../src/modules/platform/application/request-context.js';
+import { Public } from '../../src/modules/platform/http/public.js';
 import { createZodDto } from '../../src/modules/platform/http/zod-dto.js';
 
 /**
  * Header that gives the tenant of a request to the tenant probes: `<workspaceId>/<userId>`.
- * Test code only: the API itself never takes its tenant from the client. In lot 4, the membership
- * guard sets it.
+ * Test code only: in the API, the membership guard sets it (ADR 0034). These routes are therefore
+ * public: their tests are about what comes after the guards.
  */
 export const PROBE_TENANT_HEADER = 'X-Probe-Tenant';
 
@@ -41,6 +42,7 @@ class RenameBody extends createZodDto(z.strictObject({ name: z.string().min(1).m
  * Stands for the routes of a business module: they query as a repository would, and none of them
  * opens a transaction. Test code only: never part of the API.
  */
+@Public()
 @Controller('probe/tenant')
 export class TenantProbeController {
   constructor(

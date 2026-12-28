@@ -9,7 +9,13 @@ import { useTestDatabase } from './support/test-database.js';
 // written below on purpose: adding one changes this file, which shows in the review.
 
 /** Tables outside Row-Level Security: authentication (ADR 0009) and Prisma's migration history. */
-const TABLES_WITHOUT_RLS = ['_prisma_migrations', 'user'];
+const TABLES_WITHOUT_RLS = [
+  '_prisma_migrations',
+  'auth_account',
+  'session',
+  'user',
+  'verification',
+];
 
 /** Policies other than tenant_isolation. PostgreSQL ORs permissive policies: each one widens access. */
 const OTHER_POLICIES = [
@@ -25,6 +31,7 @@ const RUNTIME_PRIVILEGES = {
   _prisma_migrations: '',
   account: 'DELETE, INSERT, SELECT, UPDATE',
   audit_event: 'INSERT, SELECT', // append-only (ADR 0009)
+  auth_account: 'INSERT, SELECT, UPDATE', // purged by app_maintenance
   category: 'DELETE, INSERT, SELECT, UPDATE',
   checkpoint: 'DELETE, INSERT, SELECT, UPDATE',
   entry: 'DELETE, INSERT, SELECT, UPDATE',
@@ -32,7 +39,9 @@ const RUNTIME_PRIVILEGES = {
   line: 'DELETE, INSERT, SELECT, UPDATE',
   membership: 'DELETE, INSERT, SELECT, UPDATE',
   operation: 'DELETE, INSERT, SELECT, UPDATE',
+  session: 'DELETE, INSERT, SELECT, UPDATE',
   user: 'INSERT, SELECT, UPDATE', // purged by app_maintenance
+  verification: 'DELETE, INSERT, SELECT, UPDATE',
   workspace: 'INSERT, SELECT, UPDATE', // purged by app_maintenance
 };
 

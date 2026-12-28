@@ -19,6 +19,10 @@ describe('ConfigModule', () => {
   it('injects the registered configuration wherever AppConfig is required', async () => {
     const config = loadConfig({
       DATABASE_URL: 'postgresql://app_runtime@127.0.0.1:5432/portolens',
+      SMTP_URL: 'smtp://localhost:1025',
+      MAIL_FROM: 'no-reply@portolens.test',
+      AUTH_SECRET: 'x'.repeat(32),
+      APP_ORIGIN: 'http://localhost:5173',
     });
 
     const moduleRef = await Test.createTestingModule({

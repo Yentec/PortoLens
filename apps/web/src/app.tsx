@@ -1,16 +1,14 @@
-import { useTranslation } from 'react-i18next';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { RouterProvider } from '@tanstack/react-router';
 
-import { HealthStatus } from './features/health/health-status';
-import { LanguageSwitcher } from './i18n/language-switcher';
+import type { createApp } from './create-app';
 
-export function App() {
-  const { t } = useTranslation();
-
+export function App({ queryClient, router }: ReturnType<typeof createApp>) {
   return (
-    <main>
-      <h1>{t('app.title')}</h1>
-      <LanguageSwitcher />
-      <HealthStatus />
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+    </QueryClientProvider>
   );
 }

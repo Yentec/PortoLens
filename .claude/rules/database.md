@@ -13,6 +13,10 @@ paths:
   `db:migrate:new -- --name <name>` (an empty migration when the schema has not changed), then
   `db:migrate` (`migrate deploy`, as in production). Never run `migrate dev` without
   `--create-only`: it applies the migration before review.
+- When Prisma warns about a change (a new unique constraint, for example), `db:migrate:new` asks for
+  a confirmation and fails without an interactive terminal. Write the SQL with this command, run in
+  `apps/api`, and put it in a new `<timestamp>_<name>/migration.sql`:
+  `npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --script`.
 - Wrap every new migration in `BEGIN;` … `COMMIT;`: Prisma does not run a migration in one
   transaction, so a failure halfway would leave a partly migrated database (verified).
 - Every PL/pgSQL function sets `SET search_path = pg_catalog, public, pg_temp`: otherwise a

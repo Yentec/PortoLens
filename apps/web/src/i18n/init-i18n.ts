@@ -1,24 +1,28 @@
+import { type Language, LANGUAGES } from '@portolens/contracts';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import en from './locales/en.json';
 import fr from './locales/fr.json';
 
-export const SUPPORTED_LANGUAGES = ['en', 'fr'] as const;
-export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+/** A language without its messages does not compile. */
+const RESOURCES: Record<Language, { translation: object }> = {
+  en: { translation: en },
+  fr: { translation: fr },
+};
 
-const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
+const DEFAULT_LANGUAGE: Language = 'en';
 const STORAGE_KEY = 'portolens.language';
 
-function isSupported(value: string): value is SupportedLanguage {
-  return (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
+function isSupported(value: string): value is Language {
+  return (LANGUAGES as readonly string[]).includes(value);
 }
 
 /**
  * Picks the stored choice, then the browser preferences, then English (ADR 0014).
  * Storage can be unavailable (private mode, blocked site data): it is optional.
  */
-export function detectLanguage(): SupportedLanguage {
+export function detectLanguage(): Language {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored && isSupported(stored)) {
@@ -36,7 +40,7 @@ export function detectLanguage(): SupportedLanguage {
   return DEFAULT_LANGUAGE;
 }
 
-export function rememberLanguage(language: SupportedLanguage): void {
+export function rememberLanguage(language: Language): void {
   try {
     localStorage.setItem(STORAGE_KEY, language);
   } catch {
@@ -47,10 +51,10 @@ export function rememberLanguage(language: SupportedLanguage): void {
 export async function initI18n(): Promise<void> {
   const language = detectLanguage();
   await i18next.use(initReactI18next).init({
-    resources: { en: { translation: en }, fr: { translation: fr } },
+    resources: RESOURCES,
     lng: language,
     fallbackLng: DEFAULT_LANGUAGE,
-    supportedLngs: SUPPORTED_LANGUAGES,
+    supportedLngs: LANGUAGES,
     // React already escapes rendered values.
     interpolation: { escapeValue: false },
   });

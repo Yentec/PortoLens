@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { MAX_VALIDATION_ERRORS, ValidationFailedError } from './validation-failed.error.js';
+import {
+  MAX_VALIDATION_ERRORS,
+  toValidationErrors,
+  ValidationFailedError,
+} from './validation-failed.error.js';
 
 /** The error the pipe would throw for `input`. */
 function failureOf(schema: z.ZodType, input: unknown): ValidationFailedError {
@@ -9,7 +13,7 @@ function failureOf(schema: z.ZodType, input: unknown): ValidationFailedError {
   if (result.success) {
     throw new Error('Expected the input to be invalid.');
   }
-  return new ValidationFailedError(result.error.issues);
+  return new ValidationFailedError(toValidationErrors(result.error.issues));
 }
 
 describe('ValidationFailedError', () => {

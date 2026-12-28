@@ -1,14 +1,12 @@
 /**
- * One real database per test file, cloned from the migrated template (ADR 0015).
+ * One real database per test file, created by global-setup.ts before the first test (ADR 0015).
  *
  * Tests COMMIT for real: deferred constraint triggers never run on ROLLBACK. Data therefore stays
  * until the end of the file: tests of the same file use their own workspaces.
  */
-import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { afterAll, beforeAll, inject } from 'vitest';
-import { derivedDatabaseName } from '../../../scripts/shadow-database.js';
-import { databaseUrl, TEST_SUFFIX } from './settings.js';
+import { afterAll, expect, inject } from 'vitest';
+import { databaseUrl } from './settings.js';
 
 /** What a request sets before its queries (ADR 0009). Nothing is set for a missing value. */
 export interface RequestContext {
@@ -36,11 +34,11 @@ export interface TestDatabase {
 /** Call it once, at the top level of a test file. */
 export function useTestDatabase(): TestDatabase {
   const settings = inject('testDatabases');
-  const name = derivedDatabaseName(
-    new URL(settings.adminUrl),
-    `${TEST_SUFFIX}${randomBytes(4).toString('hex')}`,
-  );
-  // Pools connect on first use, once beforeAll has created the database.
+  const { testPath } = expect.getState();
+  const name = testPath === undefined ? undefined : settings.databases[testPath];
+  if (name === undefined) {
+    throw new Error(`global-setup.ts created no database for ${testPath ?? 'this file'}.`);
+  }
   const owner = new pg.Pool({ connectionString: databaseUrl(settings.ownerUrl, name), max: 5 });
   const runtimeUrl = databaseUrl(settings.runtimeUrl, name);
   const runtime = new pg.Pool({ connectionString: runtimeUrl, max: 5 });
@@ -49,20 +47,9 @@ export function useTestDatabase(): TestDatabase {
     pool.on('error', () => undefined);
   }
 
-  beforeAll(async () => {
-    await runAsAdmin(settings.adminUrl, (admin) =>
-      admin.query(
-        `CREATE DATABASE ${admin.escapeIdentifier(name)}
-           TEMPLATE ${admin.escapeIdentifier(settings.template)}`,
-      ),
-    );
-  });
-
+  // The database itself stays until global-setup.ts drops them all, once every test is done.
   afterAll(async () => {
     await Promise.all([owner.end(), runtime.end()]);
-    await runAsAdmin(settings.adminUrl, (admin) =>
-      admin.query(`DROP DATABASE IF EXISTS ${admin.escapeIdentifier(name)} WITH (FORCE)`),
-    );
   });
 
   return {

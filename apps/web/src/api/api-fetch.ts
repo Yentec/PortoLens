@@ -86,7 +86,7 @@ async function send(
 ): Promise<{ response: Response; body: unknown }> {
   try {
     const response = await fetch(path, init);
-    return { response, body: parseJson(await response.text()) };
+    return { response, body: parseBody(await response.text()) };
   } catch (error) {
     if (init.signal?.aborted) {
       throw error;
@@ -95,12 +95,17 @@ async function send(
   }
 }
 
-/** `undefined`, which no contract accepts, when the text is not JSON. */
-function parseJson(text: string): unknown {
+/** Accepted by no contract, unlike `undefined`, which `emptyResponseSchema` expects. */
+const NOT_JSON = Symbol('not JSON');
+
+function parseBody(text: string): unknown {
+  if (text === '') {
+    return undefined;
+  }
   try {
     return JSON.parse(text);
   } catch {
     // The error quotes the text.
-    return undefined;
+    return NOT_JSON;
   }
 }

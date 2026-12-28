@@ -4,7 +4,11 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 import { ERROR_CODES, type ErrorCode, type ProblemDetails } from '@portolens/contracts';
 import { DomainError } from '@portolens/primitives';
 
+import { ConflictError } from '../application/conflict.error.js';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
+import { NotFoundError } from '../application/not-found.error.js';
+import { UnauthenticatedError } from '../application/unauthenticated.error.js';
+import { OriginNotAllowedError } from './check-origin.js';
 import { IdempotencyKeyError, type IdempotencyKeyErrorCode } from './idempotency-key.js';
 import { ValidationFailedError } from './validation-failed.error.js';
 
@@ -49,13 +53,28 @@ export function toProblem(exception: unknown): Problem {
       // The web app could not translate it: fail here rather than show an unknown code.
       return internalError(`DomainError code ${exception.code} is missing from ERROR_CODES`);
     }
-    return { body: problemDetails(HttpStatus.UNPROCESSABLE_ENTITY, code, exception.params) };
+    const status =
+      exception instanceof ConflictError ? HttpStatus.CONFLICT : HttpStatus.UNPROCESSABLE_ENTITY;
+    return { body: problemDetails(status, code, exception.params) };
   }
 
   // The request is at fault: the client learns where and what, never the value received.
   if (exception instanceof ValidationFailedError) {
     const body = problemDetails(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED');
     return { body: { ...body, errors: [...exception.errors] } };
+  }
+
+  if (exception instanceof UnauthenticatedError) {
+    return { body: problemDetails(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED') };
+  }
+
+  if (exception instanceof OriginNotAllowedError) {
+    return { body: problemDetails(HttpStatus.FORBIDDEN, 'ORIGIN_NOT_ALLOWED') };
+  }
+
+  // The same answer as an unknown route: the client learns nothing about what exists.
+  if (exception instanceof NotFoundError) {
+    return { body: problemDetails(HttpStatus.NOT_FOUND, 'NOT_FOUND') };
   }
 
   if (exception instanceof IdempotencyKeyError) {

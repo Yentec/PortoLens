@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fromWebApp } from './support/from-web-app.js';
 import { startTestApp } from './support/test-app.js';
 
 describe('Security headers (ADR 0025)', () => {
@@ -31,10 +32,7 @@ describe('Security headers (ADR 0025)', () => {
       'an unreadable body',
       400,
       async () =>
-        request(app.getHttpServer())
-          .post('/api/probe/body')
-          .set('Content-Type', 'application/json')
-          .send('{'),
+        fromWebApp(app).post('/api/probe/body').set('Content-Type', 'application/json').send('{'),
     ],
     ['a bug', 500, async () => get('/api/probe/unexpected-error')],
   ];

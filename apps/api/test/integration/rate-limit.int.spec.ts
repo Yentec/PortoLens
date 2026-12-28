@@ -1,9 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
 import { v4 as uuidv4, v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from '../support/expect-problem.js';
+import { fromWebApp } from '../support/from-web-app.js';
 import { PROBE_TENANT_HEADER, probeTenantHeader } from '../support/tenant-probe.controller.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
@@ -36,7 +36,7 @@ describe('Rate limit and idempotency keys (ADR 0026, ADR 0023)', () => {
       ]),
     );
     const rename = (name: string, key: string) =>
-      request(app.getHttpServer())
+      fromWebApp(app)
         .post('/api/probe/tenant/audited-rename')
         .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant))
         .set('Idempotency-Key', `"${key}"`)

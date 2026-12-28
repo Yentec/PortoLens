@@ -36,13 +36,67 @@ const rejections: readonly RejectionCase[] = [
   },
   // ─── user ───
   {
-    rule: 'an e-mail already used, whatever its case',
-    constraint: 'user_email_lower_key',
+    rule: 'an email already used',
+    constraint: 'user_email_key',
+    change: (client, { email }) =>
+      client.query(`INSERT INTO "user" (id, email, updated_at) VALUES ($1, $2, now())`, [
+        uuidv7(),
+        email,
+      ]),
+  },
+  {
+    rule: 'an email with upper case, which could hide a duplicate',
+    constraint: 'user_email_lowercase_check',
     change: (client, { email }) =>
       client.query(`INSERT INTO "user" (id, email, updated_at) VALUES ($1, $2, now())`, [
         uuidv7(),
         email.toUpperCase(),
       ]),
+  },
+  // ─── authentication (ADR 0030) ───
+  {
+    rule: 'a session token in clear',
+    constraint: 'session_token_hashed_check',
+    change: (client, { userId }) =>
+      client.query(
+        `INSERT INTO session (id, token, user_id, expires_at, updated_at)
+         VALUES ($1, $2, $3, now(), now())`,
+        // 32 letters and digits, like the tokens of Better Auth.
+        [uuidv7(), 'a1B2'.repeat(8), userId],
+      ),
+  },
+  {
+    rule: 'a password reset token in clear',
+    constraint: 'verification_identifier_hashed_check',
+    change: (client, { userId }) =>
+      client.query(
+        `INSERT INTO verification (id, identifier, value, expires_at, updated_at)
+         VALUES ($1, $2, $3, now(), now())`,
+        // 15 + 28 = 43 characters, the length of a hash: only the colon gives it away.
+        [uuidv7(), `reset-password:${'a1B2'.repeat(7)}`, userId],
+      ),
+  },
+  {
+    rule: 'a password hashed by the default scrypt of Better Auth',
+    constraint: 'auth_account_password_argon2id_check',
+    change: (client, { userId }) =>
+      client.query(
+        `INSERT INTO auth_account (id, account_id, provider_id, user_id, password, updated_at)
+         VALUES ($1, $2::uuid::text, 'credential', $2::uuid, $3, now())`,
+        // <salt>:<key>, in hexadecimal.
+        [uuidv7(), userId, `${'0a'.repeat(16)}:${'0b'.repeat(64)}`],
+      ),
+  },
+  {
+    rule: 'a second password for the same user',
+    constraint: 'auth_account_provider_id_account_id_key',
+    change: (client, { userId }) =>
+      client.query(
+        `INSERT INTO auth_account (id, account_id, provider_id, user_id, updated_at)
+         VALUES ($1, $3::uuid::text, 'credential', $3::uuid, now()),
+                ($2, $3::uuid::text, 'credential', $3::uuid, now())`,
+        [uuidv7(), uuidv7(), userId],
+      ),
   },
   // ─── account ───
   {
@@ -201,6 +255,23 @@ const rejections: readonly RejectionCase[] = [
         transfer.creditEntryId,
         accounts.checking,
       ]),
+  },
+  {
+    rule: 'a second workspace with the same owner (ADR 0035)',
+    constraint: 'membership_one_workspace_per_owner_key',
+    change: async (client, { userId }) => {
+      const otherId = uuidv7();
+      // Row-Level Security comes first: the request acts in the workspace that it creates.
+      await client.query(`SELECT set_config('app.workspace_id', $1, true)`, [otherId]);
+      await client.query(
+        `INSERT INTO workspace (id, name, updated_at) VALUES ($1, 'Second', now())`,
+        [otherId],
+      );
+      return client.query(
+        `INSERT INTO membership (workspace_id, user_id, role) VALUES ($1, $2, 'OWNER')`,
+        [otherId, userId],
+      );
+    },
   },
   {
     rule: 'O4: a second opening on the same account',

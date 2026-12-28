@@ -10,15 +10,20 @@ import { ThrottlerException } from '@nestjs/throttler';
 import { problemDetailsSchema } from '@portolens/contracts';
 import { DomainError, PrimitiveError } from '@portolens/primitives';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 
+import { ConflictError } from '../application/conflict.error.js';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
+import { NotFoundError } from '../application/not-found.error.js';
+import { UnauthenticatedError } from '../application/unauthenticated.error.js';
+import { OriginNotAllowedError } from './check-origin.js';
 import { IdempotencyKeyError } from './idempotency-key.js';
 import { toProblem } from './problem.js';
 import { ValidationFailedError } from './validation-failed.error.js';
 import { UnvalidatedInputError } from './zod-validation.pipe.js';
 
 class UnlistedRuleError extends DomainError {}
+
+class ExampleConflictError extends ConflictError {}
 
 const INTERNAL_ERROR = {
   type: 'about:blank',
@@ -56,6 +61,10 @@ describe('toProblem', () => {
     [new PayloadTooLargeException(), 413, 'PAYLOAD_TOO_LARGE'],
     [new UnsupportedMediaTypeException(), 415, 'UNSUPPORTED_MEDIA_TYPE'],
     [new ThrottlerException(), 429, 'RATE_LIMITED'],
+    [new ExampleConflictError('WORKSPACE_ALREADY_EXISTS', ''), 409, 'WORKSPACE_ALREADY_EXISTS'],
+    [new UnauthenticatedError(), 401, 'UNAUTHENTICATED'],
+    [new OriginNotAllowedError(), 403, 'ORIGIN_NOT_ALLOWED'],
+    [new NotFoundError(), 404, 'NOT_FOUND'],
     [new DatabaseUnavailableError(), 503, 'SERVICE_UNAVAILABLE'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_INVALID'), 400, 'IDEMPOTENCY_KEY_INVALID'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_IN_USE'), 409, 'IDEMPOTENCY_KEY_IN_USE'],
@@ -68,8 +77,9 @@ describe('toProblem', () => {
   });
 
   it('maps a request that failed validation to 400 with its errors, without logging it', () => {
-    const { error } = z.strictObject({ label: z.string() }).safeParse({ label: 1 });
-    const problem = toProblem(new ValidationFailedError(error?.issues ?? []));
+    const problem = toProblem(
+      new ValidationFailedError([{ path: ['label'], code: 'invalid_type' }]),
+    );
 
     expect(problem).toEqual({
       body: {

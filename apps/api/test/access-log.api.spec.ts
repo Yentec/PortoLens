@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { RequestContext } from '../src/modules/platform/application/request-context.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { startTestApp, TEST_LOG_LEVELS } from './support/test-app.js';
 
 describe('Access log (ADR 0020)', () => {
@@ -60,7 +61,7 @@ describe('Access log (ADR 0020)', () => {
   });
 
   it('writes a request rejected before routing', async () => {
-    await request(app.getHttpServer())
+    await fromWebApp(app)
       .post('/api/probe/body')
       .set('Content-Type', 'application/json')
       .send('{"label": SENTINEL');
@@ -75,12 +76,15 @@ describe('Access log (ADR 0020)', () => {
   });
 
   it('writes nothing for the health probes, called every few seconds', async () => {
+    const warnings = vi.spyOn(Logger.prototype, 'warn').mockReturnValue(undefined);
     await request(app.getHttpServer()).get('/api/health');
     await request(app.getHttpServer()).get('/api/health/ready');
     await request(app.getHttpServer()).get('/api/probe/items/1');
 
     // The probe line is the only one: the two health requests came first.
     expect(await nextAccessLine()).toMatch(/^GET \/api\/probe\/items\/:id 200/);
+    // A probe that fails is not silent for all that: this API has no database.
+    expect(warnings).toHaveBeenCalledOnce();
   });
 
   it('writes "aborted" when the client leaves, still within its request', async () => {

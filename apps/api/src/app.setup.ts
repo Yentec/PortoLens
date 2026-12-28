@@ -1,19 +1,23 @@
 import type { NestApplicationOptions } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ThrottlerGuard } from '@nestjs/throttler';
 
+import { AppConfig } from './config/app-config.js';
+import { AuthGuard } from './modules/identity/http/auth.guard.js';
 import { IdGenerator } from './modules/platform/application/id-generator.js';
 import { RequestContext } from './modules/platform/application/request-context.js';
 import { UnitOfWork } from './modules/platform/application/unit-of-work.js';
+import { checkOrigin } from './modules/platform/http/check-origin.js';
 import { IdempotencyInterceptor } from './modules/platform/http/idempotency.interceptor.js';
 import { identifyRequests } from './modules/platform/http/identify-requests.js';
 import { logRequests } from './modules/platform/http/log-requests.js';
 import { ProblemDetailsFilter } from './modules/platform/http/problem-details.filter.js';
+import { RateLimitGuard } from './modules/platform/http/rate-limit.guard.js';
 import { setSecurityHeaders } from './modules/platform/http/set-security-headers.js';
 import { UnitOfWorkInterceptor } from './modules/platform/http/unit-of-work.interceptor.js';
 import { ZodValidationPipe } from './modules/platform/http/zod-validation.pipe.js';
 import { IdempotencyStore } from './modules/platform/infrastructure/idempotency-store.js';
 import { RequestLogger } from './modules/platform/infrastructure/request-logger.js';
+import { WorkspaceMemberGuard } from './modules/workspace/http/workspace-member.guard.js';
 
 /** Largest JSON body accepted by the API; a bigger one answers 413. */
 const JSON_BODY_LIMIT = '100kb';
@@ -51,10 +55,15 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   // must only see the version of an entity.
   app.disable('etag');
 
+  // Before the body parser as well: the body of another site is not worth reading (ADR 0034).
+  app.use(checkOrigin(app.get(AppConfig).appOrigin));
+
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
 
-  // Before authentication and transactions: refusing a request must cost nothing (ADR 0026).
-  app.useGlobalGuards(app.get(ThrottlerGuard));
+  // In this order: refusing a request that comes too often must cost nothing, not even a session
+  // lookup (ADR 0026). Then every route needs a session, unless it is @Public(), and those of a
+  // workspace need a member of it (ADR 0034).
+  app.useGlobalGuards(app.get(RateLimitGuard), app.get(AuthGuard), app.get(WorkspaceMemberGuard));
 
   // A request that acts for a tenant is one transaction, committed before its response (ADR 0021).
   // Inside it, a POST runs once per idempotency key: the key is committed with the writes (ADR 0023).

@@ -1,6 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { CalendarDate, Money } from '@portolens/primitives';
-import request from 'supertest';
 import { v4 as uuidv4, v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -12,6 +11,7 @@ import {
 } from '../../src/modules/platform/application/request-context.js';
 import { UnitOfWork } from '../../src/modules/platform/application/unit-of-work.js';
 import { expectProblem } from '../support/expect-problem.js';
+import { fromWebApp } from '../support/from-web-app.js';
 import { PROBE_TENANT_HEADER, probeTenantHeader } from '../support/tenant-probe.controller.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
@@ -59,7 +59,7 @@ describe('AuditLog (ADR 0024)', () => {
   }
 
   const rename = (tenant: Tenant, name: string, key = uuidv4()) =>
-    request(app.getHttpServer())
+    fromWebApp(app)
       .post('/api/probe/tenant/audited-rename')
       .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant))
       .set('Idempotency-Key', `"${key}"`)

@@ -268,6 +268,50 @@ describe('unit of work', () => {
     expect(await workspaceName(tenant)).toBe('Household');
   });
 
+  it('acts for the user alone, who sees their memberships and nothing of any workspace', async () => {
+    const mine = await createWorkspace();
+    const other = await createWorkspace();
+    for (const tenant of [mine, other]) {
+      await database.asRuntime(tenant, async (client) => {
+        await client.query(`INSERT INTO "user" (id, email, updated_at) VALUES ($1, $2, now())`, [
+          tenant.userId,
+          `${tenant.userId}@example.test`,
+        ]);
+        await client.query(
+          `INSERT INTO membership (workspace_id, user_id, role) VALUES ($1, $2, 'OWNER')`,
+          [tenant.workspaceId, tenant.userId],
+        );
+      });
+    }
+
+    // Even in a request that already has a workspace.
+    const seen = await requestContext.run(
+      { requestId: uuidv7(), userId: mine.userId, tenant: other },
+      () =>
+        unitOfWork.readAsUser(async () => ({
+          session: await sessionOf(transaction.client),
+          memberships: await transaction.client.membership.findMany(),
+          workspaces: await transaction.client.workspace.findMany(),
+        })),
+    );
+
+    expect(seen.session).toMatchObject({ workspace_id: null, user_id: mine.userId });
+    expect(seen.memberships).toMatchObject([{ workspaceId: mine.workspaceId }]);
+    expect(seen.workspaces).toEqual([]);
+  });
+
+  it('refuses every write when it acts for the user alone', async () => {
+    const { userId } = await createWorkspace();
+
+    const error: unknown = await requestContext
+      .run({ requestId: uuidv7(), userId }, () =>
+        unitOfWork.readAsUser(() => transaction.client.$executeRaw`DELETE FROM session`),
+      )
+      .catch((reason: unknown) => reason);
+
+    expect(sqlStateOf(error)).toBe('25006');
+  });
+
   it('answers that the database is unavailable during an outage, then recovers', async () => {
     const tenant = await createWorkspace();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);

@@ -14,8 +14,8 @@ const READ_METHODS: ReadonlySet<string | undefined> = new Set(['GET', 'HEAD']);
  * and response mapping. Registered globally by `configureApp`.
  *
  * The response is sent once the transaction is committed, so a failed COMMIT is an error, never
- * a success that was not saved. A request without a tenant (health probes) opens no transaction:
- * a repository would then throw NoUnitOfWorkError.
+ * a success that was not saved. A request without a tenant (health probes, `GET /api/v1/me`) gets no
+ * transaction from here: a repository would then throw NoUnitOfWorkError.
  */
 export class UnitOfWorkInterceptor implements NestInterceptor {
   constructor(

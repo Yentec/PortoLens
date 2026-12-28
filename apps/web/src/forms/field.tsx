@@ -1,0 +1,49 @@
+import { type ReactNode, useId } from 'react';
+
+import { useIsInvalid } from './invalid-fields';
+
+export interface FieldProps {
+  /** Property of the request that this field fills. */
+  readonly name: string;
+  readonly label: string;
+  /** What is expected, shown when the value is refused. */
+  readonly expected: string;
+  /** To show it from the start: a rule that nobody can guess. */
+  readonly isRule?: boolean;
+}
+
+/** What ties an `input` or a `select` to its label and to what is expected. */
+interface ControlProps {
+  readonly id: string;
+  readonly name: string;
+  readonly 'aria-invalid': boolean;
+  readonly 'aria-describedby': string | undefined;
+}
+
+interface FieldLayoutProps extends FieldProps {
+  readonly children: (control: ControlProps) => ReactNode;
+}
+
+/** What every field of a form has around it. */
+export function Field({ name, label, expected, isRule = false, children }: FieldLayoutProps) {
+  const id = useId();
+  const isInvalid = useIsInvalid(name);
+  const isExplained = isInvalid || isRule;
+
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children({
+        id,
+        name,
+        'aria-invalid': isInvalid,
+        'aria-describedby': isExplained ? `${id}-expected` : undefined,
+      })}
+      {isExplained && (
+        <p id={`${id}-expected`} className={isInvalid ? 'field-error' : undefined}>
+          {expected}
+        </p>
+      )}
+    </div>
+  );
+}

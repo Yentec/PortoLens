@@ -45,7 +45,7 @@ receive code. These rules apply to every task.
 | `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                                                                  |
 | `npm run format`                                         | Prettier (never format by hand)                                                                    |
 | `npm run dev:api` / `npm run dev:web`                    | API on :3000 (loads the root `.env`), web on :5173 (Vite proxies `/api`)                           |
-| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)                                                 |
+| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 and Mailpit, http://localhost:8025 (docker compose, reads `.env`)              |
 | `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)                                         |
 | `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)                                       |
 | `npm run db:shadow`                                      | Create the shadow database of `migrate dev` and `db:drift` (after `db:roles`)                      |
@@ -57,12 +57,12 @@ receive code. These rules apply to every task.
 
 ```
 apps/api            @portolens/api — NestJS 12 (ESM), Vitest + supertest
-apps/web            @portolens/web — React 19 + Vite 8, i18next, TanStack Query, Vitest + jsdom
+apps/web            @portolens/web — React 19 + Vite 8, i18next, TanStack Query and Router, Vitest + jsdom
 packages/primitives @portolens/primitives — Money, Currency, CalendarDate, time zones (decimal.js)
 packages/contracts  @portolens/contracts — Zod HTTP schemas and error codes shared by api and web
 docs/adr            architecture decision records
 .github/workflows   CI (single job mirroring `npm run verify`)
-compose.yaml        local PostgreSQL 18.7
+compose.yaml        local PostgreSQL 18.7 and Mailpit (emails)
 ```
 
 Toolchain: Node 26 (`.nvmrc`), npm 11 workspaces, TypeScript 6.0 (not 7: typescript-eslint
@@ -85,6 +85,7 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   only, never from the request (ADR 0009).
 - **Tests**: Vitest with explicit imports. Name tests after the invariant or edge case they cover
   (`O2`, `R4`, `C14`… from ADRs 0004–0010). No logging with `console` (use the NestJS `Logger`).
+  Valid tests print nothing: a test that causes a warning spies on it and checks it.
 - **Security**: no secrets in the repository (`.env` is ignored; document variables in
   `.env.example`). **Personal financial data (the Excel workbook, bank exports) never enters the
   repository**; only anonymised fixtures under a `fixtures/` folder.
@@ -116,9 +117,10 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - Databases named `<database>_test_*` belong to the integration tests, which drop them on every run.
 - PostgreSQL answers `ROLLBACK` to a `COMMIT` sent after a failed statement, without any error:
   never swallow an SQL error inside a transaction.
-- The npm `latest` tag of `prisma` points to an 8.0 release candidate: always install an explicit
-  stable version (`prisma@7.x.y`), and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg`
-  on the same version.
+- Prisma stays on version 7: Better Auth 1.7 accepts Prisma 5 to 7, while the npm `latest` tag of
+  `prisma` points to 8 (ADR 0029). Always install an explicit version (`prisma@7.x.y`), refuse a
+  Dependabot update to 8, and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg` on the
+  same version.
 - The Prisma client is generated into `apps/api/src/generated/prisma` (inside `rootDir`, so
   `nest build` emits it). Its files are `@ts-nocheck`: type-checking never sees an error there,
   which is why the API `postbuild` imports the built client with Node.js.
@@ -131,13 +133,18 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - The `main` ruleset requires the CI job by its name: renaming the job in `ci.yml` leaves the
   pull request waiting for the old name until the ruleset is updated on GitHub.
 - Dependabot updates neither `compose.yaml` nor the service image of `ci.yml`: bump the
-  `postgres` image by hand, in both files at once.
+  `postgres` image by hand, in both files at once, and the `mailpit` one in `compose.yaml`.
 - A counter-test must fail on the assertion that guards the rule. A failure to compile or to start
   proves nothing: rewrite the break until the expected test fails for the expected reason.
 - Several test runs in parallel slow the machine enough to exceed the 15 s timeout of the API tests
   (Nest module compilation): run at most the three groups of `verify` (checks, unit tests,
   database) at once.
-- API and web pitfalls of lot 3 live at the end of `.claude/rules/api.md` and
+- Vitest hides what passing tests print when an agent runs it: add `--reporter=default` to see the
+  warnings that the developer sees.
+- The databases of the integration tests are all created before the first test and dropped after the last
+  one (`global-setup.ts`): doing it in between made tests of other files fail at random.
+- `http proxy error … ECONNREFUSED` in Vite means that the API is not listening yet: it is compiling.
+- API and web pitfalls live at the end of `.claude/rules/api.md` and
   `.claude/rules/web.md`.
 - SQL rules found while writing the migrations and the integration tests (RLS, privileges,
   `public."line"`) live in `.claude/rules/database.md`.

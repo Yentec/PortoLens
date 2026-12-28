@@ -9,7 +9,7 @@ that works, is tested and passes CI. Sizes are relative (S < M < L).
 | 1   | `packages/primitives` (`Money`, `Currency`, `CalendarDate`, time zones), API `IdGenerator` (UUIDv7), `contracts` skeleton; unit and property tests | S    | Done (packages 0.3.0) |
 | 2   | Data foundation: Prisma schema and migrations (from the draft), RLS, roles script, test databases per file, schema lint tests                      | M    | Done (packages 0.4.0) |
 | 3   | Platform: request context, unit of work, Problem Details, `ZodValidationPipe`, idempotency, audit, helmet, throttler, database readiness check     | M    | Done (packages 0.5.0) |
-| 4   | Identity and workspace: Better Auth, sessions, guards, workspace creation with default categories                                                  | L    | To do                 |
+| 4   | Identity and workspace: Better Auth, sessions, guards, workspace creation with default categories                                                  | L    | Done (packages 0.6.0) |
 | 5   | Accounts and categories                                                                                                                            | M    | To do                 |
 | 6   | Transactions: splits, fixed charges, voiding, operation list                                                                                       | L    | To do                 |
 | 7   | Transfers                                                                                                                                          | S    | To do                 |
@@ -149,4 +149,43 @@ bank statements), M3 after lot 12 (ready for first users).
     (lot 12).
   - API tests that compile a Nest module exceeded their 15 s timeout once, with five test runs in
     parallel on the machine; not reproduced alone.
+  - Invariant identifiers (`O2`, `R1`, `K1`…) are still to be defined before lot 5.
+
+## Lot 4 outcome
+
+- Versions: root and every workspace at 0.6.0.
+- Dependencies: `better-auth` 1.7.32, `nodemailer` 11.4.1, `@tanstack/react-router` 1.171.0, and Mailpit
+  1.35.1 in `compose.yaml`.
+- API, one ADR per decision (0028–0035):
+  - text that PostgreSQL cannot store answers 400, a malformed identifier in a path 404;
+  - Better Auth behind our own routes: argon2id, session tokens stored hashed, `__Host-` cookie, breached
+    passwords refused, the same answers whether an address has an account or not;
+  - emails in English and French, sent through SMTP, read in Mailpit on a development machine;
+  - global guards: every route needs a session unless it is `@Public()`, every write comes from the web
+    application, and the workspace in the path must be one of the user;
+  - `POST /api/v1/workspaces`: one workspace per owner, with two default categories, in one transaction.
+- Web (0036): TanStack Router, forms checked by the contracts, and the whole way from the sign-up to
+  the workspace. A 401, from any call, empties the cache and opens the sign-in page.
+- Departures from the plan:
+  - Confirming an address requires the password too: the link alone would confirm an account that
+    someone else created with this address (0033).
+  - No form action of React 19: it empties the fields after a refusal (0036).
+  - `ledger` creates the default categories, and `workspace` only decides when (0035).
+  - The web step took five commits instead of four.
+- Deferred:
+  - Lot 5: a design system, in its own ADR, before the first screens of the ledger; opening the page
+    that the user had asked for once they have signed in, with paths of the application only.
+  - Lot 11: purge of the accounts never confirmed and of expired sessions, `security_event`, protection
+    of one account against many addresses.
+  - Lot 12: email provider with SPF and DKIM, watching the emails that fail, `APP_ORIGIN`, measure of
+    the 300 ms minimum on the server, `index.html` for every path that is not a file nor `/api`.
+- To watch:
+  - Integration tests failed at random during the lot. The cause was not their number, but
+    `CREATE DATABASE` and `DROP DATABASE` running beside other tests: they hold a lock, or force a
+    checkpoint, that delays every new connection when the disk stalls. Both now run outside of the tests.
+  - npm audit: 4 high and 2 low findings. `mysql2` is new, installed by Prisma and Better Auth, while we
+    only connect to PostgreSQL; `effect` and `minimatch` remain. The only fix offered is Prisma 8,
+    which Better Auth 1.7 does not accept.
+  - An upgrade of Better Auth, Prisma or `pg` goes alone in its commit: hashed tokens, outages and
+    messages of the logs are recognised by details that only the integration tests check.
   - Invariant identifiers (`O2`, `R1`, `K1`…) are still to be defined before lot 5.

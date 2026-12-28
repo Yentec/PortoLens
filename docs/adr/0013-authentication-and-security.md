@@ -1,6 +1,6 @@
 # 0013. Authentication and security
 
-- Status: Accepted
+- Status: Accepted, integration amended by [0029](0029-better-auth-integration.md)
 - Date: 2026-11-07
 
 ## Decision

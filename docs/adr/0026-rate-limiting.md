@@ -1,6 +1,6 @@
 # 0026. Rate limiting
 
-- Status: Accepted
+- Status: Accepted, limit of authentication added by [0033](0033-authentication-routes.md)
 - Date: 2026-12-19
 
 ## Context

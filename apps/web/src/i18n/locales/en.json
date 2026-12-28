@@ -2,9 +2,82 @@
   "app": {
     "title": "Portolens"
   },
-  "health": {
-    "checking": "Checking the API…",
-    "ok": "The API is up and running."
+  "page": {
+    "failed": "This page could not be displayed",
+    "retry": "Try again",
+    "notFound": "Page not found",
+    "home": "Back to the home page",
+    "loading": "Loading…"
+  },
+  "session": {
+    "label": "Session",
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "forgotPassword": "Forgot your password?",
+    "signUp": "No account yet? Create one"
+  },
+  "signUp": {
+    "title": "Create an account",
+    "submit": "Create my account",
+    "signIn": "Already have an account? Sign in",
+    "sent": "We have sent an email to {{email}}.",
+    "next": "Open the link that it contains to finish creating your account. It works for one hour."
+  },
+  "checkInbox": {
+    "title": "Check your inbox",
+    "nothing": "Nothing received? Check the address and your spam folder, then start again in a few minutes."
+  },
+  "verifyEmail": {
+    "title": "Confirm your address",
+    "explanation": "Enter the password that you chose when you created your account.",
+    "submit": "Confirm my address",
+    "noToken": "This link is incomplete. Open the one of the email again, or sign in to receive a new one.",
+    "signIn": "Sign in"
+  },
+  "forgotPassword": {
+    "title": "Forgotten password",
+    "explanation": "Enter the address of your account to receive a link to choose a new password.",
+    "submit": "Send me a link",
+    "signIn": "Back to the sign-in page",
+    "sent": "If {{email}} has an account, we have sent an email to this address.",
+    "next": "Open the link that it contains to choose a new password. It works for one hour."
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "password": "New password",
+    "submit": "Change my password",
+    "noToken": "This link is incomplete. Open the one of the email again, or ask for a new one.",
+    "askAgain": "Ask for a new link"
+  },
+  "passwordChanged": {
+    "title": "Your password has been changed",
+    "explanation": "Every device has been signed out of your account. Sign in with your new password.",
+    "signIn": "Sign in"
+  },
+  "email": {
+    "label": "Email address",
+    "expected": "Enter a complete address, such as name@example.com."
+  },
+  "password": {
+    "label": "Password",
+    "missing": "Enter your password.",
+    "show": "Show the password",
+    "rule": "Choose a password of {{min}} to {{max}} characters."
+  },
+  "newWorkspace": {
+    "title": "Create your workspace",
+    "explanation": "It will hold your accounts and your transactions.",
+    "name": "Name",
+    "nameExpected": "Enter a name of {{min}} to {{max}} characters.",
+    "timezoneExpected": "Choose the one of the place where you live: it tells when your days start and end.",
+    "submit": "Create my workspace"
+  },
+  "workspace": {
+    "timezone": "Time zone"
   },
   "connection": {
     "unreachable": "The service cannot be reached. Check your connection, then try again.",
@@ -18,19 +91,27 @@
   "errors": {
     "CALENDAR_DATE_INVALID": "The date is not valid.",
     "CURRENCY_UNSUPPORTED": "This currency is not supported.",
+    "EMAIL_NOT_VERIFIED": "This email address is not confirmed yet. We have just sent you a new link.",
     "IDEMPOTENCY_KEY_IN_USE": "This request is already being processed. Please wait a moment.",
     "IDEMPOTENCY_KEY_INVALID": "The request could not be identified. Please reload the page and try again.",
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different information. Please reload the page and try again.",
     "INTERNAL_ERROR": "An unexpected error occurred. Please try again later.",
+    "INVALID_CREDENTIALS": "The email address or the password is incorrect.",
     "MALFORMED_REQUEST": "The request could not be read.",
     "MONEY_INVALID_AMOUNT": "The amount is not valid.",
     "MONEY_SCALE_EXCEEDED": "The amount can have at most {{scale}} decimal places.",
     "NOT_FOUND": "This item does not exist or is not available to you.",
+    "ORIGIN_NOT_ALLOWED": "This request does not come from the application. Please open the application again and retry.",
+    "PASSWORD_BREACHED": "This password appears in a known data breach. Please choose another one.",
     "PAYLOAD_TOO_LARGE": "The data sent is too large.",
     "RATE_LIMITED": "Too many requests. Wait a minute, then try again.",
+    "RESET_TOKEN_INVALID": "This link is not valid or has expired. Ask for a new one.",
     "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again in a moment.",
     "TIME_ZONE_INVALID": "This time zone is not supported.",
+    "UNAUTHENTICATED": "Please sign in to continue.",
     "UNSUPPORTED_MEDIA_TYPE": "The format of the data sent is not supported.",
-    "VALIDATION_FAILED": "Some of the information entered is not valid."
+    "VALIDATION_FAILED": "Some of the information entered is not valid.",
+    "VERIFICATION_TOKEN_INVALID": "This link is not valid or has expired. Sign in to receive a new one.",
+    "WORKSPACE_ALREADY_EXISTS": "You already have a workspace."
   }
 }

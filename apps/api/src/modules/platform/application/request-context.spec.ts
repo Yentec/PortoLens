@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { NoRequestContextError, NoTenantError, RequestContext } from './request-context.js';
+import {
+  AlreadyAuthenticatedError,
+  AlreadyInWorkspaceError,
+  NoRequestContextError,
+  NoTenantError,
+  NoUserError,
+  RequestContext,
+} from './request-context.js';
 
 describe('RequestContext', () => {
   const context = new RequestContext();
@@ -39,6 +46,45 @@ describe('RequestContext', () => {
     expect(() => context.requestId).toThrow(NoRequestContextError);
   });
 
+  it('gives the user to what follows, once a guard knows it', async () => {
+    const seen = await context.run({ requestId: 'request-a' }, async () => {
+      // As NestJS does: the guard has returned when the controller runs.
+      await (async () => {
+        await Promise.resolve();
+        context.authenticatedAs('user-a');
+      })();
+      return context.userId;
+    });
+
+    expect(seen).toBe('user-a');
+  });
+
+  it('never gives the user of a request to another one, even from the same scope', () => {
+    const scope = { requestId: 'request-a' };
+    context.run(scope, () => {
+      context.authenticatedAs('user-a');
+    });
+
+    expect(() => context.run(scope, () => context.userId)).toThrow(NoUserError);
+  });
+
+  it('refuses to change the user of a request', () => {
+    const changing = () =>
+      context.run({ requestId: 'request-a' }, () => {
+        context.authenticatedAs('user-a');
+        context.authenticatedAs('user-b');
+      });
+
+    expect(changing).toThrow(AlreadyAuthenticatedError);
+  });
+
+  it('neither reads nor records a user outside of a request', () => {
+    expect(() => context.userId).toThrow(NoRequestContextError);
+    expect(() => {
+      context.authenticatedAs('user-a');
+    }).toThrow(NoRequestContextError);
+  });
+
   it('gives the tenant of the request to everything the request starts', async () => {
     const tenant = { workspaceId: 'workspace-a', userId: 'user-a' };
 
@@ -48,6 +94,38 @@ describe('RequestContext', () => {
     });
 
     expect(seen).toBe(tenant);
+  });
+
+  it('acts in the workspace that a guard checked, always for the user of the session', () => {
+    const tenant = context.run({ requestId: 'request-a' }, () => {
+      context.authenticatedAs('user-a');
+      context.actsIn('workspace-a');
+      return context.tenant;
+    });
+
+    expect(tenant).toEqual({ workspaceId: 'workspace-a', userId: 'user-a' });
+  });
+
+  it('refuses to change the workspace of a request', () => {
+    const changing = () =>
+      context.run({ requestId: 'request-a' }, () => {
+        context.authenticatedAs('user-a');
+        context.actsIn('workspace-a');
+        context.actsIn('workspace-b');
+      });
+
+    expect(changing).toThrow(AlreadyInWorkspaceError);
+  });
+
+  it('refuses a workspace without a user, or outside of a request', () => {
+    const acting = () => {
+      context.actsIn('workspace-a');
+    };
+
+    expect(() => {
+      context.run({ requestId: 'request-a' }, acting);
+    }).toThrow(NoUserError);
+    expect(acting).toThrow(NoRequestContextError);
   });
 
   it('fails in a request that acts in no workspace instead of answering with none', () => {

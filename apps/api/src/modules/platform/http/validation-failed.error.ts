@@ -16,13 +16,14 @@ export class ValidationFailedError extends Error {
 
   readonly errors: readonly ValidationError[];
 
-  constructor(issues: readonly z.core.$ZodIssue[]) {
+  constructor(errors: readonly ValidationError[]) {
     super('The request does not match its schema.');
-    this.errors = toValidationErrors(issues).slice(0, MAX_VALIDATION_ERRORS);
+    this.errors = errors.slice(0, MAX_VALIDATION_ERRORS);
   }
 }
 
-function toValidationErrors(issues: readonly z.core.$ZodIssue[]): ValidationError[] {
+/** The issues of Zod, without their messages: where and what only. */
+export function toValidationErrors(issues: readonly z.core.$ZodIssue[]): ValidationError[] {
   return issues.flatMap((issue): ValidationError[] => {
     const path = issue.path.map(toPathSegment);
     if (issue.code === 'unrecognized_keys') {

@@ -7,6 +7,7 @@ import { v4 as uuidv4, v7 as uuidv7 } from 'uuid';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { PROBE_TENANT_HEADER, probeTenantHeader } from './support/tenant-probe.controller.js';
 import { startTestApp } from './support/test-app.js';
 import { testConfig } from './support/test-config.js';
@@ -15,8 +16,16 @@ describe('Rate limit (ADR 0026)', () => {
   let app: NestExpressApplication;
 
   /** An application of its own for each test: the counters live in its memory. */
-  async function startLimitedApp(requestsPerMinute: number): Promise<void> {
-    app = await startTestApp(testConfig({ RATE_LIMIT_PER_MINUTE: String(requestsPerMinute) }));
+  async function startLimitedApp(
+    requestsPerMinute: number,
+    authenticationsPerMinute = 10_000,
+  ): Promise<void> {
+    app = await startTestApp(
+      testConfig({
+        RATE_LIMIT_PER_MINUTE: String(requestsPerMinute),
+        AUTH_RATE_LIMIT_PER_MINUTE: String(authenticationsPerMinute),
+      }),
+    );
   }
 
   beforeEach(() => {
@@ -98,10 +107,77 @@ describe('Rate limit (ADR 0026)', () => {
     expect((await get('/api/probe/items/1')).status).toBe(200);
   });
 
+  describe('of authentication (ADR 0033)', () => {
+    /** Refused by its schema (400), after the rate limit: these tests need no account. */
+    const signIn = () => fromWebApp(app).post('/api/v1/auth/sign-in').send({});
+
+    it('refuses the attempts over its own limit, and says when to try again', async () => {
+      await startLimitedApp(100, 2);
+
+      expect((await signIn()).status).toBe(400);
+      expect((await signIn()).status).toBe(400);
+      const refused = await signIn();
+
+      expectProblem(refused, 429, 'RATE_LIMITED');
+      expect(refused.headers['retry-after']).toBe('60');
+      expect(Object.keys(refused.headers).filter((name) => /-auth/i.test(name))).toEqual([]);
+    });
+
+    it('counts every route that tries a password or an emailed link together', async () => {
+      const paths = ['sign-up', 'verify-email', 'forgot-password', 'reset-password', 'sign-in'];
+      await startLimitedApp(100, paths.length);
+      const post = (path: string) => fromWebApp(app).post(`/api/v1/auth/${path}`).send({});
+
+      for (const path of paths) {
+        expect((await post(path)).status).toBe(400);
+      }
+      for (const path of paths) {
+        expectProblem(await post(path), 429, 'RATE_LIMITED');
+      }
+    });
+
+    it('leaves the other routes to the address, sign-out included', async () => {
+      await startLimitedApp(100, 1);
+      await signIn();
+      expectProblem(await signIn(), 429, 'RATE_LIMITED');
+
+      expect((await get('/api/probe/items/1')).status).toBe(200);
+      const signOut = await fromWebApp(app).post('/api/v1/auth/sign-out');
+      expect(signOut.status).toBe(204);
+    });
+
+    it('does not count the requests of the other routes', async () => {
+      await startLimitedApp(100, 1);
+      await get('/api/probe/items/1');
+      await get('/api/probe/items/1');
+
+      expect((await signIn()).status).toBe(400);
+    });
+
+    it('counts the attempts in the limit of every route too', async () => {
+      await startLimitedApp(2, 100);
+      await signIn();
+      await signIn();
+
+      expectProblem(await signIn(), 429, 'RATE_LIMITED');
+      expectProblem(await get('/api/probe/items/1'), 429, 'RATE_LIMITED');
+    });
+
+    it('accepts the address again after a minute', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      await startLimitedApp(100, 1);
+      await signIn();
+      expect((await signIn()).status).toBe(429);
+
+      vi.setSystemTime(Date.now() + 61_000);
+      expect((await signIn()).status).toBe(400);
+    });
+  });
+
   it('refuses a request before opening its transaction', async () => {
     await startLimitedApp(1);
     const write = () =>
-      request(app.getHttpServer())
+      fromWebApp(app)
         .post('/api/probe/tenant/audited-rename')
         .set(PROBE_TENANT_HEADER, probeTenantHeader({ workspaceId: uuidv7(), userId: uuidv7() }))
         .set('Idempotency-Key', `"${uuidv4()}"`)
