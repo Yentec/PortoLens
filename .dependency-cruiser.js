@@ -124,6 +124,15 @@ export default {
       to: { path: `${API_MODULES}/platform/application/auth-database[.]ts$` },
     },
     {
+      name: 'ledger-not-to-workspace',
+      comment:
+        'The creation of a workspace calls the ledger, never the other way round: the ledger knows ' +
+        'its workspace from the request context, and reads its settings in the database (ADR 0035).',
+      severity: 'error',
+      from: { path: `${API_MODULES}/ledger/` },
+      to: { path: `${API_MODULES}/workspace/` },
+    },
+    {
       name: 'ledger-and-reporting-independent',
       comment: 'Reporting reads ledger tables in SQL; neither module imports the other (ADR 0011).',
       severity: 'error',

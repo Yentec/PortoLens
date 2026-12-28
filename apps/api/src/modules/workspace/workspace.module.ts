@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { IdentityModule } from '../identity/identity.module.js';
+import { LedgerModule } from '../ledger/ledger.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
 import { CreateWorkspace } from './application/create-workspace.js';
 import { GetMe } from './application/get-me.js';
@@ -15,7 +16,7 @@ import { PrismaWorkspaceRepository } from './infrastructure/prisma-workspace.rep
 
 /** The tenant and its members (ADR 0009, ADR 0011, ADR 0034, ADR 0035). */
 @Module({
-  imports: [PlatformModule, IdentityModule],
+  imports: [PlatformModule, IdentityModule, LedgerModule],
   controllers: [MeController, WorkspacesController],
   providers: [
     CreateWorkspace,

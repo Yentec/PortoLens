@@ -1,6 +1,6 @@
 # 0011. Backend architecture
 
-- Status: Accepted
+- Status: Accepted, writer of the default categories amended by [0035](0035-workspace-creation.md)
 - Date: 2026-11-07
 
 ## Decision

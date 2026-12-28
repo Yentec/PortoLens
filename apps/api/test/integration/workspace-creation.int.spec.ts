@@ -1,8 +1,10 @@
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { meResponseSchema, workspaceResponseSchema } from '@portolens/contracts';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { DefaultCategories } from '../../src/modules/ledger/application/default-categories.js';
 import { IdGenerator } from '../../src/modules/platform/application/id-generator.js';
 import { expectProblem } from '../support/expect-problem.js';
 import { fromWebApp } from '../support/from-web-app.js';
@@ -11,7 +13,7 @@ import { testConfig } from '../support/test-config.js';
 import { type SignedInUser, signInNewUser } from './support/signed-in-user.js';
 import { useTestDatabase } from './support/test-database.js';
 
-const NEW_WORKSPACE = { name: 'Household', timezone: 'America/New_York' };
+const NEW_WORKSPACE = { name: 'Household', timezone: 'America/New_York', language: 'en' };
 
 describe('workspace creation (ADR 0035)', () => {
   const database = useTestDatabase();
@@ -37,6 +39,15 @@ describe('workspace creation (ADR 0035)', () => {
 
   const idOf = (response: { body: unknown }) => (response.body as { id: string }).id;
 
+  const categoriesOf = async (workspaceId: string) => {
+    const { rows } = await database.asRuntime({ workspaceId }, (client) =>
+      client.query<{ id: string; name: string; kind: string }>(
+        'SELECT id, name, kind FROM category ORDER BY id',
+      ),
+    );
+    return rows;
+  };
+
   it('creates a workspace that its user owns and can open', async () => {
     const user = await signInNewUser(app, database);
 
@@ -44,7 +55,8 @@ describe('workspace creation (ADR 0035)', () => {
 
     expect(created.status).toBe(201);
     const id = idOf(created);
-    expect(created.body).toEqual({ ...NEW_WORKSPACE, id, baseCurrency: 'EUR' });
+    const { name, timezone } = NEW_WORKSPACE;
+    expect(created.body).toEqual({ id, name, baseCurrency: 'EUR', timezone });
     expect(workspaceResponseSchema.parse(created.body)).toEqual(created.body);
     const opened = await get(`/api/v1/workspaces/${id}`, user);
     expect(opened.status).toBe(200);
@@ -54,7 +66,22 @@ describe('workspace creation (ADR 0035)', () => {
     });
   });
 
-  it('leaves an audit event, which carries the identifier of the request', async () => {
+  it.each([
+    ['en', 'Income', 'Expenses'],
+    ['fr', 'Revenus', 'Dépenses'],
+  ])('starts with one category per kind, named in "%s"', async (language, income, expenses) => {
+    const user = await signInNewUser(app, database);
+
+    const created = await create(user, { ...NEW_WORKSPACE, language });
+
+    expect(created.status).toBe(201);
+    expect(await categoriesOf(idOf(created))).toMatchObject([
+      { name: income, kind: 'INCOME' },
+      { name: expenses, kind: 'EXPENSE' },
+    ]);
+  });
+
+  it('leaves an audit event for each creation, with the identifier of the request', async () => {
     const user = await signInNewUser(app, database);
 
     const created = await create(user);
@@ -62,19 +89,40 @@ describe('workspace creation (ADR 0035)', () => {
     const workspaceId = idOf(created);
     const { rows } = await database.asRuntime({ workspaceId, userId: user.id }, (client) =>
       client.query(
-        'SELECT actor_user_id, action, entity_id, before, after, request_id FROM audit_event',
+        `SELECT actor_user_id, action, entity_id, before, after, request_id
+           FROM audit_event ORDER BY id`,
       ),
     );
+    const [income, expenses] = await categoriesOf(workspaceId);
+    const event = {
+      actor_user_id: user.id,
+      before: null,
+      request_id: created.headers['x-request-id'],
+    };
     expect(rows).toEqual([
       {
-        actor_user_id: user.id,
+        ...event,
         action: 'workspace.created',
         entity_id: workspaceId,
-        before: null,
         after: created.body as unknown,
-        request_id: created.headers['x-request-id'],
       },
+      { ...event, action: 'category.created', entity_id: income?.id, after: income },
+      { ...event, action: 'category.created', entity_id: expenses?.id, after: expenses },
     ]);
+  });
+
+  it('saves no workspace without its categories', async () => {
+    const user = await signInNewUser(app, database);
+    const failure = vi.spyOn(app.get(DefaultCategories), 'create');
+    failure.mockRejectedValueOnce(new Error('No category today.'));
+    const errors = vi.spyOn(Logger.prototype, 'error').mockReturnValue(undefined);
+
+    expectProblem(await create(user), 500, 'INTERNAL_ERROR');
+
+    expect((await get('/api/v1/me', user)).body).toMatchObject({ workspaces: [] });
+    expect((await create(user)).status).toBe(201);
+    // The failure above, and nothing else.
+    expect(errors).toHaveBeenCalledOnce();
   });
 
   it('answers 409 to a second creation, and saves nothing of it', async () => {
@@ -121,6 +169,7 @@ describe('workspace creation (ADR 0035)', () => {
   it.each([
     ['a name made of spaces', { name: '  ' }, { path: ['name'], code: 'too_small' }],
     ['an unknown time zone', { timezone: 'Etc/Unknown' }, { path: ['timezone'], code: 'custom' }],
+    ['an unknown language', { language: 'de' }, { path: ['language'], code: 'invalid_value' }],
     [
       'an identifier chosen by the client',
       { id: '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10' },

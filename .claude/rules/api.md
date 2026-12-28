@@ -85,6 +85,9 @@ paths:
   A use case that acts in no workspace reads through `UnitOfWork.readAsUser`, never `run`: only
   `CreateWorkspace` sets its own workspace and calls `run` (ADR 0035). Integration
   tests get a real user with `signInNewUser(app, database)`.
+- `ledger` never imports `workspace` (dependency-cruiser): it reads the settings of its workspace, such
+  as the time zone, in the database. `workspace` calls `ledger` to create the default categories, in
+  the same unit of work (ADR 0035).
 - Origin (ADR 0034): `checkOrigin` answers 403 `ORIGIN_NOT_ALLOWED` to every write whose `Origin` is
   not `APP_ORIGIN`, before the body is read. Tests send their writes with `fromWebApp(app)`
   (`test/support`), called for each request. Never enable CORS.

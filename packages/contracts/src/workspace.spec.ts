@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createWorkspaceRequestSchema, workspaceResponseSchema } from './workspace.js';
 
-const REQUEST = { name: 'Household', timezone: 'Europe/Paris' };
+const REQUEST = { name: 'Household', timezone: 'Europe/Paris', language: 'fr' };
 
 describe('createWorkspaceRequestSchema (ADR 0035)', () => {
   it.each([1, 100])('accepts a name of %i characters', (length) => {
@@ -27,6 +27,8 @@ describe('createWorkspaceRequestSchema (ADR 0035)', () => {
       'custom',
     ],
     ['an offset instead of a time zone', { timezone: '+01:00' }, ['timezone'], 'custom'],
+    ['a language that is not translated', { language: 'de' }, ['language'], 'invalid_value'],
+    ['no language', { language: undefined }, ['language'], 'invalid_value'],
     ['a currency, which nobody chooses yet', { baseCurrency: 'USD' }, [], 'unrecognized_keys'],
   ])('refuses %s', (_label, change, path, code) => {
     const { error } = createWorkspaceRequestSchema.safeParse({ ...REQUEST, ...change });
@@ -36,7 +38,12 @@ describe('createWorkspaceRequestSchema (ADR 0035)', () => {
 });
 
 describe('workspaceResponseSchema (ADR 0035)', () => {
-  const WORKSPACE = { ...REQUEST, id: '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10', baseCurrency: 'EUR' };
+  const WORKSPACE = {
+    id: '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10',
+    name: 'Household',
+    baseCurrency: 'EUR',
+    timezone: 'Europe/Paris',
+  };
 
   it('accepts a workspace', () => {
     expect(workspaceResponseSchema.parse(WORKSPACE)).toEqual(WORKSPACE);

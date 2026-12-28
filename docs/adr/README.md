@@ -16,7 +16,7 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0008](0008-dashboard-metrics.md)                      | Dashboard metrics                          | Accepted                                               |
 | [0009](0009-tenancy-and-data-isolation.md)             | Tenancy and data isolation                 | Accepted, tenant of a creation amended by 0035         |
 | [0010](0010-database-integrity-and-migrations.md)      | Database integrity and migrations          | Accepted                                               |
-| [0011](0011-backend-architecture.md)                   | Backend architecture                       | Accepted                                               |
+| [0011](0011-backend-architecture.md)                   | Backend architecture                       | Accepted, default categories amended by 0035           |
 | [0012](0012-http-api-contracts.md)                     | HTTP API contracts                         | Accepted                                               |
 | [0013](0013-authentication-and-security.md)            | Authentication and security                | Accepted, integration amended by 0029                  |
 | [0014](0014-internationalisation.md)                   | Internationalisation                       | Accepted, email text amended by 0031                   |
