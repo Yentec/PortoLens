@@ -2,9 +2,19 @@
   "app": {
     "title": "Portolens"
   },
-  "health": {
-    "checking": "Vérification de l’API…",
-    "ok": "L’API est opérationnelle."
+  "page": {
+    "failed": "Cette page n’a pas pu être affichée",
+    "retry": "Réessayer",
+    "notFound": "Page introuvable",
+    "home": "Retour à l’accueil",
+    "loading": "Chargement…"
+  },
+  "signIn": {
+    "title": "Connexion"
+  },
+  "home": {
+    "title": "Accueil",
+    "signedInAs": "Connecté en tant que {{email}}"
   },
   "connection": {
     "unreachable": "Le service est injoignable. Vérifiez votre connexion, puis réessayez.",

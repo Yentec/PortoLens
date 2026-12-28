@@ -1,8 +1,10 @@
+import './styles.css';
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './app';
-import { AppProviders } from './app-providers';
+import { createApp } from './create-app';
 import { initI18n } from './i18n/init-i18n';
 
 const rootElement = document.getElementById('root');
@@ -14,8 +16,6 @@ await initI18n();
 
 createRoot(rootElement).render(
   <StrictMode>
-    <AppProviders>
-      <App />
-    </AppProviders>
+    <App {...createApp()} />
   </StrictMode>,
 );

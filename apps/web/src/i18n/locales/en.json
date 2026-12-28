@@ -2,9 +2,19 @@
   "app": {
     "title": "Portolens"
   },
-  "health": {
-    "checking": "Checking the API…",
-    "ok": "The API is up and running."
+  "page": {
+    "failed": "This page could not be displayed",
+    "retry": "Try again",
+    "notFound": "Page not found",
+    "home": "Back to the home page",
+    "loading": "Loading…"
+  },
+  "signIn": {
+    "title": "Sign in"
+  },
+  "home": {
+    "title": "Home",
+    "signedInAs": "Signed in as {{email}}"
   },
   "connection": {
     "unreachable": "The service cannot be reached. Check your connection, then try again.",

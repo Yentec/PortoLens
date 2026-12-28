@@ -1,4 +1,4 @@
-import { healthResponseSchema } from '@portolens/contracts';
+import { emptyResponseSchema, healthResponseSchema } from '@portolens/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import { problemResponse } from '../test/problem-response';
@@ -65,6 +65,21 @@ describe('apiFetch (ADR 0027)', () => {
 
     expect(error).toBeInstanceOf(UnexpectedResponseError);
     expect(error).toHaveProperty('status', answer.status);
+  });
+
+  it.each([202, 204])('accepts a %i without a body when its contract has none', async (status) => {
+    answerWith(new Response(null, { status }));
+
+    await expect(apiFetch(emptyResponseSchema, '/api/health')).resolves.toBeUndefined();
+  });
+
+  it('does not take a page for an answer without a body', async () => {
+    // What a server set up wrongly returns for any path: nothing was done.
+    answerWith(new Response('<!doctype html>'));
+
+    expect(await failureOf(apiFetch(emptyResponseSchema, '/api/health'))).toBeInstanceOf(
+      UnexpectedResponseError,
+    );
   });
 
   it('tells a proxy that cannot reach the API from the API itself', async () => {

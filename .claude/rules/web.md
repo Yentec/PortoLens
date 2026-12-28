@@ -3,7 +3,7 @@ paths:
   - 'apps/web/**'
 ---
 
-# Web app rules (ADR 0012, 0014)
+# Web app rules (ADR 0012, 0014, 0027, 0036)
 
 - Server state goes through TanStack Query; API calls use relative URLs (`/api/…`), never an
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
@@ -11,12 +11,17 @@ paths:
   to read and the hook `useApiPost(schema, path)` to `POST` (`src/api`), with a schema of
   `@portolens/contracts`. The hook owns the idempotency key: never create one elsewhere. Show a
   failure with `errorMessage(error, t)`, never with `error.message`; in tests, `problemResponse`
-  builds an error of the API.
+  builds an error of the API. An answer without a body (202, 204) has `emptyResponseSchema`.
+- Pages (ADR 0036): one route each in `src/router.tsx`, under `signedInRoute` when the page needs a
+  session (it then reads `me` with `getRouteApi('/signed-in').useRouteContext()`). A page renders
+  `<Page title={…}>` and never imports the router (circular import): it uses `Link` and `getRouteApi`.
+- Session (ADR 0036): never handle a 401 in a component. `createApp` empties the cache and opens
+  `/sign-in` for every call.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
 - Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
   are formatted with `Intl`.
-- Tests: Testing Library queries by role and accessible name; `renderWithProviders` for components
-  using queries; mock `fetch` per test with `vi.spyOn`.
+- Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
+  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls (`src/test`).
 - Organise code by feature under `src/features/<feature>/`.
 
 ## Pitfalls met in lot 3

@@ -17,6 +17,7 @@ export type {
   VerifyEmailRequest,
 } from './auth.js';
 export { EMAIL_LINK_PATHS } from './email-links.js';
+export { emptyResponseSchema } from './empty-response.js';
 export { ERROR_CODES } from './error-codes.js';
 export type { ErrorCode } from './error-codes.js';
 export { healthResponseSchema, readinessResponseSchema } from './health.js';
