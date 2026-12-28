@@ -1,10 +1,12 @@
 import type { NestApplicationOptions } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
+import { AppConfig } from './config/app-config.js';
 import { AuthGuard } from './modules/identity/http/auth.guard.js';
 import { IdGenerator } from './modules/platform/application/id-generator.js';
 import { RequestContext } from './modules/platform/application/request-context.js';
 import { UnitOfWork } from './modules/platform/application/unit-of-work.js';
+import { checkOrigin } from './modules/platform/http/check-origin.js';
 import { IdempotencyInterceptor } from './modules/platform/http/idempotency.interceptor.js';
 import { identifyRequests } from './modules/platform/http/identify-requests.js';
 import { logRequests } from './modules/platform/http/log-requests.js';
@@ -51,6 +53,9 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   // Express would send a hash of each body as its ETag: useless without a cache, and If-Match
   // must only see the version of an entity.
   app.disable('etag');
+
+  // Before the body parser as well: the body of another site is not worth reading (ADR 0034).
+  app.use(checkOrigin(app.get(AppConfig).appOrigin));
 
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
 

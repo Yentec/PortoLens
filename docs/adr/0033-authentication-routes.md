@@ -168,4 +168,3 @@ answer, which errors they return, nor how they are limited. Checked with Better 
   With several processes, or after a restart, more emails can go out.
 - An account that is never confirmed stays in the database: purge with lot 11.
 - The stored address of an IPv6 client is its /64 network, as Better Auth writes it.
-- Until the `Origin` check of this lot, another site can make a browser sign out.

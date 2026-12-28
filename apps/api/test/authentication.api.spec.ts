@@ -1,9 +1,9 @@
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { sessionCookie } from './support/session-cookie.js';
 import { type SilentPostgres, startSilentPostgres } from './support/silent-postgres.js';
 import { BREACHED_PASSWORD, startTestApp } from './support/test-app.js';
@@ -33,7 +33,7 @@ describe('authentication routes without a working database (ADR 0033)', () => {
     await app.close();
   });
 
-  const post = (path: string) => request(app.getHttpServer()).post(`/api/v1/auth/${path}`);
+  const post = (path: string) => fromWebApp(app).post(`/api/v1/auth/${path}`);
 
   it('refuses a breached password before looking for the account', async () => {
     app = await startTestApp();

@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { NotFoundError } from '../application/not-found.error.js';
 import { UnauthenticatedError } from '../application/unauthenticated.error.js';
+import { OriginNotAllowedError } from './check-origin.js';
 import { IdempotencyKeyError } from './idempotency-key.js';
 import { toProblem } from './problem.js';
 import { ValidationFailedError } from './validation-failed.error.js';
@@ -58,6 +59,7 @@ describe('toProblem', () => {
     [new UnsupportedMediaTypeException(), 415, 'UNSUPPORTED_MEDIA_TYPE'],
     [new ThrottlerException(), 429, 'RATE_LIMITED'],
     [new UnauthenticatedError(), 401, 'UNAUTHENTICATED'],
+    [new OriginNotAllowedError(), 403, 'ORIGIN_NOT_ALLOWED'],
     [new NotFoundError(), 404, 'NOT_FOUND'],
     [new DatabaseUnavailableError(), 503, 'SERVICE_UNAVAILABLE'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_INVALID'), 400, 'IDEMPOTENCY_KEY_INVALID'],

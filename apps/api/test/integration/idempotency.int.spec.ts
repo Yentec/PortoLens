@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import type { Tenant } from '../../src/modules/platform/application/request-context.js';
 import { expectProblem } from '../support/expect-problem.js';
+import { fromWebApp } from '../support/from-web-app.js';
 import { PROBE_TENANT_HEADER, probeTenantHeader } from '../support/tenant-probe.controller.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
@@ -69,7 +70,7 @@ describe('idempotency keys (ADR 0023)', () => {
 
   /** POST to a tenant probe. `key` is sent between quotes. */
   const post = (path: string, tenant: Tenant, key: string, body: object | string = BODY) =>
-    request(app.getHttpServer())
+    fromWebApp(app)
       .post(`/api/probe/tenant/${path}`)
       .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant))
       .set('Idempotency-Key', `"${key}"`)
@@ -118,7 +119,7 @@ describe('idempotency keys (ADR 0023)', () => {
     ['a key that is not a UUID', '"payment-1"'],
   ])('refuses a POST with %s, before it runs', async (_label, header) => {
     const tenant = await createWorkspace();
-    const sent = request(app.getHttpServer())
+    const sent = fromWebApp(app)
       .post('/api/probe/tenant/append/+')
       .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant));
 
@@ -238,7 +239,7 @@ describe('idempotency keys (ADR 0023)', () => {
     const read = await request(app.getHttpServer())
       .get('/api/probe/tenant/workspaces')
       .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant));
-    const withoutTenant = await request(app.getHttpServer()).post('/api/probe/body').send({});
+    const withoutTenant = await fromWebApp(app).post('/api/probe/body').send({});
 
     expect(read.status).toBe(200);
     expect(withoutTenant.status).toBe(201);

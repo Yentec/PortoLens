@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, v
 
 import type { Tenant } from '../../src/modules/platform/application/request-context.js';
 import { expectProblem } from '../support/expect-problem.js';
+import { fromWebApp } from '../support/from-web-app.js';
 import { PROBE_TENANT_HEADER, probeTenantHeader } from '../support/tenant-probe.controller.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
@@ -52,7 +53,7 @@ describe('one transaction per request (ADR 0021)', () => {
       .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant));
 
   const post = (path: string, tenant: Tenant, body: object = {}) =>
-    request(app.getHttpServer())
+    fromWebApp(app)
       .post(`/api/probe/tenant/${path}`)
       .set(PROBE_TENANT_HEADER, probeTenantHeader(tenant))
       .set('Idempotency-Key', `"${uuidv7()}"`)

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import request, { type Response } from 'supertest';
+import type { Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -11,6 +11,7 @@ import {
 } from '../../src/modules/identity/infrastructure/better-auth.js';
 import { Mailer } from '../../src/modules/platform/application/mailer.js';
 import { expectProblem } from '../support/expect-problem.js';
+import { fromWebApp } from '../support/from-web-app.js';
 import type { RecordingMailer } from '../support/recording-mailer.js';
 import { SESSION_COOKIE, sessionCookie } from '../support/session-cookie.js';
 import { BREACHED_PASSWORD, startTestApp } from '../support/test-app.js';
@@ -63,7 +64,7 @@ describe('authentication routes (ADR 0033)', () => {
     return email;
   }
 
-  const post = (path: string) => request(app.getHttpServer()).post(`/api/v1/auth/${path}`);
+  const post = (path: string) => fromWebApp(app).post(`/api/v1/auth/${path}`);
 
   const signIn = (email: string, { password = PASSWORD, language = 'en' } = {}) =>
     post('sign-in').send({ email, password, language });

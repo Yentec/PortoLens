@@ -28,6 +28,7 @@
     "MONEY_INVALID_AMOUNT": "The amount is not valid.",
     "MONEY_SCALE_EXCEEDED": "The amount can have at most {{scale}} decimal places.",
     "NOT_FOUND": "This item does not exist or is not available to you.",
+    "ORIGIN_NOT_ALLOWED": "This request does not come from the application. Please open the application again and retry.",
     "PASSWORD_BREACHED": "This password appears in a known data breach. Please choose another one.",
     "PAYLOAD_TOO_LARGE": "The data sent is too large.",
     "RATE_LIMITED": "Too many requests. Wait a minute, then try again.",

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { startTestApp } from './support/test-app.js';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -62,7 +63,7 @@ describe('Request identifier (ADR 0020)', () => {
     [
       'an unreadable body',
       () =>
-        request(app.getHttpServer())
+        fromWebApp(app)
           .post('/api/probe/body')
           .set('Content-Type', 'application/json')
           .send('{"a":'),
@@ -72,7 +73,7 @@ describe('Request identifier (ADR 0020)', () => {
     [
       'a body over the limit',
       () =>
-        request(app.getHttpServer())
+        fromWebApp(app)
           .post('/api/probe/body')
           .send({ text: 'x'.repeat(200 * 1024) }),
       413,

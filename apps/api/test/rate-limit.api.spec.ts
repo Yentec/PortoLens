@@ -7,6 +7,7 @@ import { v4 as uuidv4, v7 as uuidv7 } from 'uuid';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { PROBE_TENANT_HEADER, probeTenantHeader } from './support/tenant-probe.controller.js';
 import { startTestApp } from './support/test-app.js';
 import { testConfig } from './support/test-config.js';
@@ -108,7 +109,7 @@ describe('Rate limit (ADR 0026)', () => {
 
   describe('of authentication (ADR 0033)', () => {
     /** Refused by its schema (400), after the rate limit: these tests need no account. */
-    const signIn = () => request(app.getHttpServer()).post('/api/v1/auth/sign-in').send({});
+    const signIn = () => fromWebApp(app).post('/api/v1/auth/sign-in').send({});
 
     it('refuses the attempts over its own limit, and says when to try again', async () => {
       await startLimitedApp(100, 2);
@@ -125,8 +126,7 @@ describe('Rate limit (ADR 0026)', () => {
     it('counts every route that tries a password or an emailed link together', async () => {
       const paths = ['sign-up', 'verify-email', 'forgot-password', 'reset-password', 'sign-in'];
       await startLimitedApp(100, paths.length);
-      const post = (path: string) =>
-        request(app.getHttpServer()).post(`/api/v1/auth/${path}`).send({});
+      const post = (path: string) => fromWebApp(app).post(`/api/v1/auth/${path}`).send({});
 
       for (const path of paths) {
         expect((await post(path)).status).toBe(400);
@@ -142,7 +142,7 @@ describe('Rate limit (ADR 0026)', () => {
       expectProblem(await signIn(), 429, 'RATE_LIMITED');
 
       expect((await get('/api/probe/items/1')).status).toBe(200);
-      const signOut = await request(app.getHttpServer()).post('/api/v1/auth/sign-out');
+      const signOut = await fromWebApp(app).post('/api/v1/auth/sign-out');
       expect(signOut.status).toBe(204);
     });
 
@@ -177,7 +177,7 @@ describe('Rate limit (ADR 0026)', () => {
   it('refuses a request before opening its transaction', async () => {
     await startLimitedApp(1);
     const write = () =>
-      request(app.getHttpServer())
+      fromWebApp(app)
         .post('/api/probe/tenant/audited-rename')
         .set(PROBE_TENANT_HEADER, probeTenantHeader({ workspaceId: uuidv7(), userId: uuidv7() }))
         .set('Idempotency-Key', `"${uuidv4()}"`)

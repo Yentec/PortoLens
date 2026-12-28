@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { RequestContext } from '../src/modules/platform/application/request-context.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { startTestApp, TEST_LOG_LEVELS } from './support/test-app.js';
 
 describe('Access log (ADR 0020)', () => {
@@ -60,7 +61,7 @@ describe('Access log (ADR 0020)', () => {
   });
 
   it('writes a request rejected before routing', async () => {
-    await request(app.getHttpServer())
+    await fromWebApp(app)
       .post('/api/probe/body')
       .set('Content-Type', 'application/json')
       .send('{"label": SENTINEL');

@@ -78,6 +78,9 @@ paths:
 - Guards (ADR 0034): every route requires a session (`AuthGuard`, 401 `UNAUTHENTICATED`) unless it is
   `@Public()` (`platform/http/public.ts`), which `test/guards.api.spec.ts` lists. The user is
   `RequestContext.userId`, never taken from the request.
+- Origin (ADR 0034): `checkOrigin` answers 403 `ORIGIN_NOT_ALLOWED` to every write whose `Origin` is
+  not `APP_ORIGIN`, before the body is read. Tests send their writes with `fromWebApp(app)`
+  (`test/support`), called for each request. Never enable CORS.
 - Authentication routes (ADR 0033): controllers call the port `Authentication`; only
   `BetterAuthAuthentication` calls Better Auth, translates its errors, and turns an outage
   (`AuthDatabase.isOutage`) into `DatabaseUnavailableError`. A refused password or link answers 422:

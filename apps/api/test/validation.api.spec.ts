@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { RECEIVED_INPUTS } from './support/probe.module.js';
 import { startTestApp } from './support/test-app.js';
 
@@ -31,7 +32,7 @@ describe('request validation (ADR 0022)', () => {
 
   /** The validation probe: path `itemId` (UUID), query `limit` (1 to 100), body as VALID_BODY. */
   const validate = (body: object = VALID_BODY, query = 'limit=10', itemId = ITEM_ID) =>
-    request(app.getHttpServer()).post(`/api/probe/validation/${itemId}?${query}`).send(body);
+    fromWebApp(app).post(`/api/probe/validation/${itemId}?${query}`).send(body);
 
   it('hands the controller its inputs once parsed: path, query and body, converted', async () => {
     const response = await validate();
@@ -89,10 +90,7 @@ describe('request validation (ADR 0022)', () => {
   });
 
   it.each([
-    [
-      'a missing body',
-      () => request(app.getHttpServer()).post(`/api/probe/validation/${ITEM_ID}?limit=10`),
-    ],
+    ['a missing body', () => fromWebApp(app).post(`/api/probe/validation/${ITEM_ID}?limit=10`)],
     ['an array instead of an object', () => validate([VALID_BODY])],
   ])('reports %s at the root of the body', async (_label, send) => {
     const response = await send();
@@ -154,7 +152,7 @@ describe('request validation (ADR 0022)', () => {
     });
 
     it('refuses a key of a loose object, which its schema lets through', async () => {
-      const response = await request(app.getHttpServer())
+      const response = await fromWebApp(app)
         .post('/api/probe/body')
         .send({ ['note\u0000']: 1 });
 
@@ -196,7 +194,7 @@ describe('request validation (ADR 0022)', () => {
     // About 98 kB, under the 100 kB limit: deeper than a recursive walk could go.
     const DEPTH = 49_000;
     const deepBody = (leaf: string) =>
-      request(app.getHttpServer())
+      fromWebApp(app)
         .post('/api/probe/body')
         .set('Content-Type', 'application/json')
         .send(`{"a":${'['.repeat(DEPTH)}"${leaf}"${']'.repeat(DEPTH)}}`);
@@ -218,10 +216,7 @@ describe('request validation (ADR 0022)', () => {
   });
 
   it.each([
-    [
-      'a body',
-      () => request(app.getHttpServer()).post('/api/probe/unvalidated/body').send({ a: 1 }),
-    ],
+    ['a body', () => fromWebApp(app).post('/api/probe/unvalidated/body').send({ a: 1 })],
     ['a query', () => request(app.getHttpServer()).get('/api/probe/unvalidated/query?a=1')],
     ['a path parameter', () => request(app.getHttpServer()).get('/api/probe/unvalidated/param/1')],
   ])('treats %s read without a Zod DTO as a bug, whatever the request', async (_label, send) => {

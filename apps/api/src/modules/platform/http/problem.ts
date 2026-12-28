@@ -7,6 +7,7 @@ import { DomainError } from '@portolens/primitives';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { NotFoundError } from '../application/not-found.error.js';
 import { UnauthenticatedError } from '../application/unauthenticated.error.js';
+import { OriginNotAllowedError } from './check-origin.js';
 import { IdempotencyKeyError, type IdempotencyKeyErrorCode } from './idempotency-key.js';
 import { ValidationFailedError } from './validation-failed.error.js';
 
@@ -62,6 +63,10 @@ export function toProblem(exception: unknown): Problem {
 
   if (exception instanceof UnauthenticatedError) {
     return { body: problemDetails(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED') };
+  }
+
+  if (exception instanceof OriginNotAllowedError) {
+    return { body: problemDetails(HttpStatus.FORBIDDEN, 'ORIGIN_NOT_ALLOWED') };
   }
 
   // The same answer as an unknown route: the client learns nothing about what exists.

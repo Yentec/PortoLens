@@ -54,7 +54,7 @@ export function logRequests(): Middleware {
 function routeOf(request: RoutedRequest): string {
   const path = request.route?.path;
   if (typeof path !== 'string') {
-    // Rejected before routing: unreadable or oversized body.
+    // Rejected before routing: origin not allowed, unreadable or oversized body.
     return '(not routed)';
   }
   return path === NOT_FOUND_ROUTE ? '(unknown route)' : path;

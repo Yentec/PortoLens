@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { BetterAuth } from '../../src/modules/identity/infrastructure/better-auth.js';
 import { expectProblem } from '../support/expect-problem.js';
+import { fromWebApp } from '../support/from-web-app.js';
 import { SESSION_COOKIE } from '../support/session-cookie.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
@@ -50,7 +51,7 @@ describe('AuthGuard with real sessions (ADR 0034)', () => {
       );
       return rows[0]?.id ?? '';
     });
-    const response = await request(app.getHttpServer())
+    const response = await fromWebApp(app)
       .post('/api/v1/auth/sign-in')
       .send({ email, password: PASSWORD, language: 'en' });
     return { id, cookie: sessionSetCookie(response)?.split(';')[0] ?? '' };
@@ -144,7 +145,7 @@ describe('AuthGuard with real sessions (ADR 0034)', () => {
 
   it('refuses the cookie of a session that was closed', async () => {
     const { cookie } = await signedInUser();
-    await request(app.getHttpServer()).post('/api/v1/auth/sign-out').set('Cookie', cookie);
+    await fromWebApp(app).post('/api/v1/auth/sign-out').set('Cookie', cookie);
 
     expectProblem(await getSession(cookie), 401, 'UNAUTHENTICATED');
   });

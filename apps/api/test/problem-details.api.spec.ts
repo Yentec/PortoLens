@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { startTestApp } from './support/test-app.js';
 
 const BODY_LIMIT_IN_BYTES = 100 * 1024;
@@ -84,10 +85,7 @@ describe('Problem Details (ADR 0019)', () => {
 
   describe('request body', () => {
     const postBody = (contentType: string, body: string) =>
-      request(app.getHttpServer())
-        .post('/api/probe/body')
-        .set('Content-Type', contentType)
-        .send(body);
+      fromWebApp(app).post('/api/probe/body').set('Content-Type', contentType).send(body);
 
     it('answers 400 MALFORMED_REQUEST to invalid JSON, without echoing it', async () => {
       const response = await postBody('application/json', '{"label": SENTINEL');

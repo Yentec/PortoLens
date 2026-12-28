@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { expectProblem } from './support/expect-problem.js';
+import { fromWebApp } from './support/from-web-app.js';
 import { sessionCookie } from './support/session-cookie.js';
 import { startTestApp } from './support/test-app.js';
 import { testConfig } from './support/test-config.js';
@@ -64,7 +65,7 @@ describe('guards of the API (ADR 0034)', () => {
     const open: string[] = [];
     for (const { method, path } of routes()) {
       const url = path.replace(/:\w+/g, 'any');
-      const response = await request(app.getHttpServer())[method as 'get'](url);
+      const response = await fromWebApp(app)[method as 'get'](url);
       if (response.status !== 401) {
         open.push(`${method.toUpperCase()} ${path}`);
       }
