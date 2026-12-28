@@ -58,11 +58,11 @@ export function useTestDatabase(): TestDatabase {
     );
   });
 
+  // The database stays until global-setup.ts drops them all, once every test is done. DROP DATABASE
+  // makes PostgreSQL write everything to disk: on a busy disk, the whole server stops answering for
+  // seconds, and the tests of the other files fail on connections that take more than 2 s.
   afterAll(async () => {
     await Promise.all([owner.end(), runtime.end()]);
-    await runAsAdmin(settings.adminUrl, (admin) =>
-      admin.query(`DROP DATABASE IF EXISTS ${admin.escapeIdentifier(name)} WITH (FORCE)`),
-    );
   });
 
   return {
