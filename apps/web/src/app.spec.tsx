@@ -5,10 +5,8 @@ import { apiFetch } from './api/api-fetch';
 import { mockApi } from './test/mock-api';
 import { problemResponse } from './test/problem-response';
 import { renderApp } from './test/render-app';
+import { heading } from './test/screen';
 import { noSession, signedIn } from './test/session';
-
-const heading = (name: string, options?: { timeout: number }) =>
-  screen.findByRole('heading', { level: 1, name }, options);
 
 describe('application (ADR 0036)', () => {
   it('sends someone without a session to the sign-in page', async () => {

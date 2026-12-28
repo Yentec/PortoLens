@@ -16,7 +16,7 @@ interface ApiFormProps<Body extends object, Answer> {
   /** Properties of the request that are not typed in a field. */
   readonly added?: object;
   readonly submitLabel: string;
-  readonly onSuccess: (answer: Answer) => void;
+  readonly onSuccess: (answer: Answer, sent: Body) => void;
   /** Fields named after the properties of the request. */
   readonly children: ReactNode;
 }

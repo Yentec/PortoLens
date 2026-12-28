@@ -58,6 +58,17 @@ for a few hours (GHSA-g7cv-rxg3-hmpx).
 - **What was typed stays after a refusal.** Nothing of it is kept once the page is left.
 - A password is typed once, and shown on demand.
 
+### Links of the emails
+
+- The page opened by a link reads its token, then **removes it from the address at once**, replacing the
+  entry of the tab (`useEmailedToken`): it is not on the screen, nor behind the "back" button. It stays in
+  the memory of the page only, so the link must be opened again after a reload. The history of the browser
+  may still list the link that was opened: this is why links are short-lived, and why the one of a sign-up
+  does nothing without the password (0033).
+- These pages work with or without a session: the link may be opened where someone else is signed in,
+  whose data is then forgotten.
+- After a sign-up, the page says that an email was sent, whether the address has an account or not (0033).
+
 ### Pages
 
 - Each page is wrapped in `Page`: it sets the title of the tab and moves the focus to the heading, since
@@ -76,6 +87,8 @@ for a few hours (GHSA-g7cv-rxg3-hmpx).
 - **Routes generated from files**: one more build step and a generated file, for about ten pages.
 - **`react-hook-form`**: a dependency for forms of one to three fields, already checked by our contracts.
 - **One text per kind of mistake**: more to translate, to say the same thing as what is expected.
+- **Keeping the token in the state of the history entry**: it would survive a reload, but also be written
+  to the disk with the tabs to restore.
 - **Handling the 401 in each page**: one omission is enough to leave data on the screen.
 - **Signing the user out after any failure of `/me`**: an outage would send everyone to the sign-in page,
   which does not work either.

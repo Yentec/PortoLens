@@ -16,7 +16,26 @@
   },
   "signIn": {
     "title": "Connexion",
-    "submit": "Se connecter"
+    "submit": "Se connecter",
+    "signUp": "Pas encore de compte ? Créez-en un"
+  },
+  "signUp": {
+    "title": "Créer un compte",
+    "submit": "Créer mon compte",
+    "signIn": "Déjà un compte ? Connectez-vous",
+    "next": "Ouvrez le lien qu’il contient pour terminer la création de votre compte. Il fonctionne pendant une heure."
+  },
+  "checkInbox": {
+    "title": "Consultez votre boîte e-mail",
+    "sent": "Nous avons envoyé un e-mail à {{email}}.",
+    "nothing": "Rien reçu ? Vérifiez l’adresse et vos courriers indésirables, puis recommencez dans quelques minutes."
+  },
+  "verifyEmail": {
+    "title": "Confirmez votre adresse",
+    "explanation": "Saisissez le mot de passe que vous avez choisi en créant votre compte.",
+    "submit": "Confirmer mon adresse",
+    "noToken": "Ce lien est incomplet. Ouvrez de nouveau celui de l’e-mail, ou connectez-vous pour en recevoir un autre.",
+    "signIn": "Se connecter"
   },
   "email": {
     "label": "Adresse e-mail",
@@ -25,7 +44,8 @@
   "password": {
     "label": "Mot de passe",
     "missing": "Saisissez votre mot de passe.",
-    "show": "Afficher le mot de passe"
+    "show": "Afficher le mot de passe",
+    "rule": "Choisissez un mot de passe de {{min}} à {{max}} caractères."
   },
   "home": {
     "title": "Accueil"

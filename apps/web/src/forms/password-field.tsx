@@ -17,7 +17,12 @@ export function PasswordField(props: PasswordFieldProps) {
 
   return (
     <>
-      <TextField {...props} name="password" type={isShown ? 'text' : 'password'} />
+      <TextField
+        {...props}
+        name="password"
+        isRule={props.autoComplete === 'new-password'}
+        type={isShown ? 'text' : 'password'}
+      />
       <label>
         {/* Without a name: it is not part of the request. */}
         <input

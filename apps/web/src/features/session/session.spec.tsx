@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
+import { alertText, descriptionOf, field, heading, press, type } from '../../test/screen';
 import { done, noSession, signedIn } from '../../test/session';
 
 const ME = 'GET /api/v1/me';
@@ -13,15 +14,9 @@ const SIGN_OUT = 'POST /api/v1/auth/sign-out';
 
 const CREDENTIALS = { email: 'user@example.test', password: 'correct horse battery' };
 
-const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
-const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
-const type = (label: string, value: string) => {
-  fireEvent.change(field(label), { target: { value } });
-};
 const submit = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  press('Sign in');
 };
-const alert = async () => (await screen.findByRole('alert')).textContent;
 
 async function openSignIn({ email, password } = CREDENTIALS) {
   const app = renderApp('/sign-in');
@@ -63,7 +58,7 @@ describe('sign-in page (ADR 0036)', () => {
     await i18next.changeLanguage('fr');
     fireEvent.click(await screen.findByRole('button', { name: 'Se connecter' }));
 
-    expect(await alert()).toBe(
+    expect(await alertText()).toBe(
       'Cette adresse e-mail n’est pas encore confirmée. Nous venons de vous envoyer un nouveau lien.',
     );
     expect(sentTo(SIGN_IN)).toMatchObject([{ language: 'fr' }]);
@@ -75,7 +70,7 @@ describe('sign-in page (ADR 0036)', () => {
 
     submit();
 
-    expect(await alert()).toBe('The email address or the password is incorrect.');
+    expect(await alertText()).toBe('The email address or the password is incorrect.');
     expect(field('Email address').value).toBe(CREDENTIALS.email);
     expect(field('Password').value).toBe(CREDENTIALS.password);
     expect(currentPath()).toBe('/sign-in');
@@ -87,10 +82,10 @@ describe('sign-in page (ADR 0036)', () => {
 
     submit();
 
-    expect(await alert()).toBe('Some of the information entered is not valid.');
+    expect(await alertText()).toBe('Some of the information entered is not valid.');
     const email = field('Email address');
     expect(email.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(email.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+    expect(descriptionOf('Email address')).toBe(
       'Enter a complete address, such as name@example.com.',
     );
     expect(screen.getByText('Enter your password.')).toBeDefined();
@@ -115,7 +110,7 @@ describe('sign-in page (ADR 0036)', () => {
 
     submit();
 
-    expect(await alert()).toBe('Some of the information entered is not valid.');
+    expect(await alertText()).toBe('Some of the information entered is not valid.');
     expect(field('Email address').getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(field('Email address'));
   });
@@ -161,7 +156,7 @@ describe('sign-in page (ADR 0036)', () => {
     const { queryClient, router } = await openSignIn();
     answers[ME] = signedIn;
     submit();
-    await alert();
+    await alertText();
 
     await router.navigate({ to: '/' });
     await heading('Home');
@@ -174,7 +169,7 @@ describe('sign-in page (ADR 0036)', () => {
 
 describe('sign-out (ADR 0036)', () => {
   const signOut = () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    press('Sign out');
   };
 
   it('closes the session, and forgets everything that was loaded', async () => {
@@ -199,7 +194,7 @@ describe('sign-out (ADR 0036)', () => {
 
     signOut();
 
-    expect(await alert()).toBe(
+    expect(await alertText()).toBe(
       'The service is temporarily unavailable. Please try again in a moment.',
     );
     expect(currentPath()).toBe('/');

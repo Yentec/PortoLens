@@ -1,3 +1,4 @@
+import { EMAIL_LINK_PATHS } from '@portolens/contracts';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   createRootRouteWithContext,
@@ -7,6 +8,8 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 
+import { SignUpPage } from './features/account/sign-up-page';
+import { VerifyEmailPage } from './features/account/verify-email-page';
 import { HomePage } from './features/home/home-page';
 import { isUnauthenticated } from './features/session/is-unauthenticated';
 import { fetchMe, meQuery } from './features/session/me-query';
@@ -37,8 +40,21 @@ const signedOutRoute = createRoute({
 
 const signInRoute = createRoute({
   getParentRoute: () => signedOutRoute,
-  path: '/sign-in',
+  path: EMAIL_LINK_PATHS.signIn,
   component: SignInPage,
+});
+
+const signUpRoute = createRoute({
+  getParentRoute: () => signedOutRoute,
+  path: '/sign-up',
+  component: SignUpPage,
+});
+
+/** With or without a session: the link may be opened where someone else is signed in. */
+const verifyEmailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: EMAIL_LINK_PATHS.verifyEmail,
+  component: VerifyEmailPage,
 });
 
 /**
@@ -70,7 +86,8 @@ const homeRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  signedOutRoute.addChildren([signInRoute]),
+  signedOutRoute.addChildren([signInRoute, signUpRoute]),
+  verifyEmailRoute,
   signedInRoute.addChildren([homeRoute]),
 ]);
 

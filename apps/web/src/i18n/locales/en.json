@@ -16,7 +16,26 @@
   },
   "signIn": {
     "title": "Sign in",
-    "submit": "Sign in"
+    "submit": "Sign in",
+    "signUp": "No account yet? Create one"
+  },
+  "signUp": {
+    "title": "Create an account",
+    "submit": "Create my account",
+    "signIn": "Already have an account? Sign in",
+    "next": "Open the link that it contains to finish creating your account. It works for one hour."
+  },
+  "checkInbox": {
+    "title": "Check your inbox",
+    "sent": "We have sent an email to {{email}}.",
+    "nothing": "Nothing received? Check the address and your spam folder, then start again in a few minutes."
+  },
+  "verifyEmail": {
+    "title": "Confirm your address",
+    "explanation": "Enter the password that you chose when you created your account.",
+    "submit": "Confirm my address",
+    "noToken": "This link is incomplete. Open the one of the email again, or sign in to receive a new one.",
+    "signIn": "Sign in"
   },
   "email": {
     "label": "Email address",
@@ -25,7 +44,8 @@
   "password": {
     "label": "Password",
     "missing": "Enter your password.",
-    "show": "Show the password"
+    "show": "Show the password",
+    "rule": "Choose a password of {{min}} to {{max}} characters."
   },
   "home": {
     "title": "Home"

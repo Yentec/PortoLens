@@ -11,5 +11,6 @@ const ME: MeResponse = {
 export const signedIn = () => Response.json(ME);
 export const noSession = () => problemResponse(401, 'UNAUTHENTICATED');
 
-/** Answer of the routes that return no body. */
+/** Answers of the routes that return no body: the work is done, or an email will follow. */
 export const done = () => new Response(null, { status: 204 });
+export const accepted = () => new Response(null, { status: 202 });

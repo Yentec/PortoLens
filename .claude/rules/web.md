@@ -22,11 +22,14 @@ paths:
   `PasswordField` (`src/forms`), each named after a property of the request. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
 - After a request that opens or closes a session, call `useChangeSession`: it empties the cache.
+- A page opened by an email (`EMAIL_LINK_PATHS`) reads its token with `useEmailedToken`, never from the
+  address itself, and works with or without a session.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
 - Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
   are formatted with `Intl`.
 - Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
-  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls (`src/test`).
+  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls, `heading`,
+  `type`, `press`… (`test/screen.ts`) do what a user does.
 - Organise code by feature under `src/features/<feature>/`.
 
 ## Pitfalls met in lot 3

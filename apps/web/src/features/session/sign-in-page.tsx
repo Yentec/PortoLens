@@ -1,4 +1,5 @@
 import { emptyResponseSchema, signInRequestSchema } from '@portolens/contracts';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { ApiForm } from '../../forms/api-form';
@@ -38,6 +39,9 @@ export function SignInPage() {
           expected={t('password.missing')}
         />
       </ApiForm>
+      <p>
+        <Link to="/sign-up">{t('signIn.signUp')}</Link>
+      </p>
     </Page>
   );
 }

@@ -50,7 +50,7 @@ form {
   justify-self: stretch;
 }
 
-.field-error {
+.field p {
   margin: 0;
 }
 
@@ -66,4 +66,9 @@ form {
 .field-error {
   border-inline-start: 0.25rem solid #d32f2f;
   padding-inline-start: 0.75rem;
+}
+
+/* The button that Edge adds to password fields: `PasswordField` has its own, for every browser. */
+::-ms-reveal {
+  display: none;
 }
