@@ -1,4 +1,4 @@
-# 0036. Web application: routing and session
+# 0036. Web application: routing, session and forms
 
 - Status: Accepted
 - Date: 2026-12-28
@@ -16,6 +16,9 @@ Tried with React 19.3, Vite 8.4 and TypeScript 6.0:
 | Parameters of the URL              | typed                 | strings to check |
 | Added to the bundle, compressed    | 25 kB                 | 29 kB            |
 
+Tried as well: **a form action of React 19 empties the fields after each attempt, even a refused one**. The
+user would type their address again after each wrong password.
+
 On 2026-05-11, two versions of TanStack Router with malicious code (1.169.5 and 1.169.8) stayed on npm
 for a few hours (GHSA-g7cv-rxg3-hmpx).
 
@@ -31,12 +34,29 @@ for a few hours (GHSA-g7cv-rxg3-hmpx).
 
 - **`GET /api/v1/me` tells who is signed in** (0034): the session cookie cannot be read by scripts. The
   pages that need a session are children of one route, which waits for this answer and gives it to them.
+- The pages for visitors without a session, such as `/sign-in`, are children of another route, which sends
+  whoever has one to their home page. When the API does not answer, they open all the same.
 - **A 401 `UNAUTHENTICATED`, from any call, empties the cache and opens `/sign-in`**: the data of a user
   never stays for the next one. Components do not handle it themselves.
 - **Any other failure signs nobody out**: during an outage, the page says so and offers to try again.
 - These routes are a convenience, not a protection: only the API protects the data (0034).
 - The page that the user asked for is not opened again after they sign in. When it is, only a path of the
   application may be accepted: otherwise a link could send the user to another site.
+
+- After a sign-in or a sign-out, the cache is emptied too (`useChangeSession`). A sign-out that the API
+  could not do is shown as such: the user must not leave the computer believing it is done.
+
+### Forms
+
+- **`ApiForm`** (`src/forms`) sends its fields to the API with `useApiPost`, whether the request acts in a
+  workspace or not: outside of one, the API ignores the idempotency key (0023).
+- **The contract of the request checks the fields first.** What it refuses is not sent, and is shown in the
+  same way as what the API refuses (`VALIDATION_FAILED`): one text per field, which says what is
+  expected, and the focus on the first field to correct. The browser does not check anything itself: it
+  would answer in its own language.
+- A field has the name of the property that it fills.
+- **What was typed stays after a refusal.** Nothing of it is kept once the page is left.
+- A password is typed once, and shown on demand.
 
 ### Pages
 
@@ -54,6 +74,8 @@ for a few hours (GHSA-g7cv-rxg3-hmpx).
 - **React Router**: more widely used, and the advisories read on version 8 concern server features
   only. A broken link would be found by the user, not by the compiler.
 - **Routes generated from files**: one more build step and a generated file, for about ten pages.
+- **`react-hook-form`**: a dependency for forms of one to three fields, already checked by our contracts.
+- **One text per kind of mistake**: more to translate, to say the same thing as what is expected.
 - **Handling the 401 in each page**: one omission is enough to leave data on the screen.
 - **Signing the user out after any failure of `/me`**: an outage would send everyone to the sign-in page,
   which does not work either.
@@ -63,4 +85,5 @@ for a few hours (GHSA-g7cv-rxg3-hmpx).
 - The server that hosts the web application answers `index.html` to every path that is not a file,
   except `/api` (lot 12).
 - A session that ends is noticed at the next call to the API, not before.
-- A new page is a route in `router.tsx`: under `signedInRoute` when it needs a session.
+- A new page is a route in `router.tsx`: under `signedInRoute` when it needs a session, under
+  `signedOutRoute` when it makes no sense with one.

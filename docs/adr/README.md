@@ -41,6 +41,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0033](0033-authentication-routes.md)                  | Authentication routes                      | Accepted                                               |
 | [0034](0034-request-guards.md)                         | Request guards                             | Accepted                                               |
 | [0035](0035-workspace-creation.md)                     | Workspace creation                         | Accepted                                               |
-| [0036](0036-web-routing-and-session.md)                | Web application: routing and session       | Accepted                                               |
+| [0036](0036-web-routing-and-session.md)                | Web application: routing, session, forms   | Accepted                                               |
 
 New ADRs start from [template.md](template.md).

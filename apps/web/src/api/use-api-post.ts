@@ -46,6 +46,8 @@ export function useApiPost<T, Body extends object>(schema: ResponseSchema<T>, pa
       }
       return answer;
     },
+    // What was sent, a password sometimes, is forgotten with the component.
+    gcTime: 0,
     // Whether the API received the request is unknown, and the key makes it safe to send again.
     retry: (failureCount, error) => failureCount === 0 && error instanceof ApiUnreachableError,
   });

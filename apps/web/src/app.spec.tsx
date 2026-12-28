@@ -1,4 +1,3 @@
-import type { MeResponse } from '@portolens/contracts';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -6,13 +5,7 @@ import { apiFetch } from './api/api-fetch';
 import { mockApi } from './test/mock-api';
 import { problemResponse } from './test/problem-response';
 import { renderApp } from './test/render-app';
-
-const ME: MeResponse = {
-  user: { id: '01a28e7a-fabf-772f-92bb-ad9e432302b9', email: 'user@example.test' },
-  workspaces: [],
-};
-const signedIn = () => Response.json(ME);
-const noSession = () => problemResponse(401, 'UNAUTHENTICATED');
+import { noSession, signedIn } from './test/session';
 
 const heading = (name: string, options?: { timeout: number }) =>
   screen.findByRole('heading', { level: 1, name }, options);
@@ -29,13 +22,27 @@ describe('application (ADR 0036)', () => {
     expect(router.history.length).toBe(1);
   });
 
-  it('opens the sign-in page without asking the API who is there', async () => {
-    const { fetchMock } = mockApi({});
+  it('sends someone who has a session from the sign-in page to their home page', async () => {
+    mockApi({ 'GET /api/v1/me': signedIn });
 
-    renderApp('/sign-in');
+    const { currentPath, router } = renderApp('/sign-in');
+
+    expect(await heading('Home')).toBeDefined();
+    expect(currentPath()).toBe('/');
+    expect(router.history.length).toBe(1);
+  });
+
+  it.each([
+    ['nobody is signed in', noSession],
+    ['the API is down', () => problemResponse(503, 'SERVICE_UNAVAILABLE')],
+  ])('opens the sign-in page at once when %s', async (_label, answer) => {
+    const { sentTo } = mockApi({ 'GET /api/v1/me': answer });
+
+    const { currentPath } = renderApp('/sign-in');
 
     expect(await heading('Sign in')).toBeDefined();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(currentPath()).toBe('/sign-in');
+    expect(sentTo('GET /api/v1/me')).toHaveLength(1);
   });
 
   it('shows a private page once the API has said who is signed in', async () => {

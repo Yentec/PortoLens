@@ -9,12 +9,26 @@
     "home": "Back to the home page",
     "loading": "Loading…"
   },
+  "session": {
+    "label": "Session",
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out"
+  },
   "signIn": {
-    "title": "Sign in"
+    "title": "Sign in",
+    "submit": "Sign in"
+  },
+  "email": {
+    "label": "Email address",
+    "expected": "Enter a complete address, such as name@example.com."
+  },
+  "password": {
+    "label": "Password",
+    "missing": "Enter your password.",
+    "show": "Show the password"
   },
   "home": {
-    "title": "Home",
-    "signedInAs": "Signed in as {{email}}"
+    "title": "Home"
   },
   "connection": {
     "unreachable": "The service cannot be reached. Check your connection, then try again.",

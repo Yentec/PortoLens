@@ -9,8 +9,9 @@ import {
 
 import { HomePage } from './features/home/home-page';
 import { isUnauthenticated } from './features/session/is-unauthenticated';
-import { meQuery } from './features/session/me-query';
+import { fetchMe, meQuery } from './features/session/me-query';
 import { SignInPage } from './features/session/sign-in-page';
+import { SignedInLayout } from './features/session/signed-in-layout';
 import { ErrorPage, NotFoundPage, PendingPage } from './layout/fallback-pages';
 import { RootLayout } from './layout/root-layout';
 
@@ -20,8 +21,22 @@ interface RouterContext {
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({ component: RootLayout });
 
-const signInRoute = createRoute({
+/** Parent of the pages that are only for visitors without a session: the others go to their home page. */
+const signedOutRoute = createRoute({
   getParentRoute: () => rootRoute,
+  id: 'signed-out',
+  beforeLoad: async ({ abortController }) => {
+    // Not through the cache: its 401 would open the sign-in page, which would ask again, endlessly.
+    // After any failure the page opens, and says what is wrong once the user sends the form.
+    const me = await fetchMe(abortController.signal).catch(() => undefined);
+    if (me !== undefined) {
+      redirect({ to: '/', replace: true, throw: true });
+    }
+  },
+});
+
+const signInRoute = createRoute({
+  getParentRoute: () => signedOutRoute,
   path: '/sign-in',
   component: SignInPage,
 });
@@ -33,6 +48,7 @@ const signInRoute = createRoute({
 const signedInRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'signed-in',
+  component: SignedInLayout,
   beforeLoad: async ({ context }) => {
     try {
       // An answer in the cache is used at once, and read again behind the page when it is old.
@@ -53,7 +69,10 @@ const homeRoute = createRoute({
   component: HomePage,
 });
 
-const routeTree = rootRoute.addChildren([signInRoute, signedInRoute.addChildren([homeRoute])]);
+const routeTree = rootRoute.addChildren([
+  signedOutRoute.addChildren([signInRoute]),
+  signedInRoute.addChildren([homeRoute]),
+]);
 
 /** The pages of the application (ADR 0036). A link to a page that is not here does not compile. */
 export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {

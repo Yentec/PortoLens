@@ -13,10 +13,15 @@ paths:
   failure with `errorMessage(error, t)`, never with `error.message`; in tests, `problemResponse`
   builds an error of the API. An answer without a body (202, 204) has `emptyResponseSchema`.
 - Pages (ADR 0036): one route each in `src/router.tsx`, under `signedInRoute` when the page needs a
-  session (it then reads `me` with `getRouteApi('/signed-in').useRouteContext()`). A page renders
+  session (it then reads `me` with `getRouteApi('/signed-in').useRouteContext()`), under
+  `signedOutRoute` when it makes no sense with one. A page renders
   `<Page title={…}>` and never imports the router (circular import): it uses `Link` and `getRouteApi`.
 - Session (ADR 0036): never handle a 401 in a component. `createApp` empties the cache and opens
   `/sign-in` for every call.
+- Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField` and
+  `PasswordField` (`src/forms`), each named after a property of the request. Never a form `action`:
+  React empties the fields after it, even when the API has refused them.
+- After a request that opens or closes a session, call `useChangeSession`: it empties the cache.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
 - Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
   are formatted with `Intl`.
