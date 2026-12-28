@@ -102,6 +102,26 @@ describe('guards of the API (ADR 0034)', () => {
     expect(response.headers).not.toHaveProperty('set-cookie');
   });
 
+  it.each(['0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10', 'not-a-uuid'])(
+    'the session comes before the workspace: %s answers 401 without one',
+    async (workspaceId) => {
+      const response = await request(app.getHttpServer()).get(
+        `/api/probe/workspaces/${workspaceId}`,
+      );
+
+      expectProblem(response, 401, 'UNAUTHENTICATED');
+    },
+  );
+
+  it('a public route of a workspace is a bug: it answers 500, never data', async () => {
+    const response = await request(app.getHttpServer()).get(
+      '/api/probe/workspaces/0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10/public',
+    );
+
+    expectProblem(response, 500, 'INTERNAL_ERROR');
+    expect(logged[0]).toContain('NoUserError');
+  });
+
   it('a route that does not exist answers 404 rather than 401', async () => {
     const response = await request(app.getHttpServer()).get('/api/v1/nothing');
 

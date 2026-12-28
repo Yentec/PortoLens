@@ -16,8 +16,8 @@ import { createZodDto } from '../../src/modules/platform/http/zod-dto.js';
 
 /**
  * Header that gives the tenant of a request to the tenant probes: `<workspaceId>/<userId>`.
- * Test code only: the API itself never takes its tenant from the client. In lot 4, the membership
- * guard sets it. These routes are therefore public.
+ * Test code only: in the API, the membership guard sets it (ADR 0034). These routes are therefore
+ * public: their tests are about what comes after the guards.
  */
 export const PROBE_TENANT_HEADER = 'X-Probe-Tenant';
 

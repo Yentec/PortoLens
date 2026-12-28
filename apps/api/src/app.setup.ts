@@ -17,6 +17,7 @@ import { UnitOfWorkInterceptor } from './modules/platform/http/unit-of-work.inte
 import { ZodValidationPipe } from './modules/platform/http/zod-validation.pipe.js';
 import { IdempotencyStore } from './modules/platform/infrastructure/idempotency-store.js';
 import { RequestLogger } from './modules/platform/infrastructure/request-logger.js';
+import { WorkspaceMemberGuard } from './modules/workspace/http/workspace-member.guard.js';
 
 /** Largest JSON body accepted by the API; a bigger one answers 413. */
 const JSON_BODY_LIMIT = '100kb';
@@ -60,8 +61,9 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
 
   // In this order: refusing a request that comes too often must cost nothing, not even a session
-  // lookup (ADR 0026). Then every route needs a session, unless it is @Public() (ADR 0034).
-  app.useGlobalGuards(app.get(RateLimitGuard), app.get(AuthGuard));
+  // lookup (ADR 0026). Then every route needs a session, unless it is @Public(), and those of a
+  // workspace need a member of it (ADR 0034).
+  app.useGlobalGuards(app.get(RateLimitGuard), app.get(AuthGuard), app.get(WorkspaceMemberGuard));
 
   // A request that acts for a tenant is one transaction, committed before its response (ADR 0021).
   // Inside it, a POST runs once per idempotency key: the key is committed with the writes (ADR 0023).

@@ -17,7 +17,11 @@ import { idSchema } from '@portolens/contracts';
 import { DomainError, Money } from '@portolens/primitives';
 import { z } from 'zod';
 
-import { RequestContext } from '../../src/modules/platform/application/request-context.js';
+import { CurrentTransaction } from '../../src/modules/platform/application/current-transaction.js';
+import {
+  RequestContext,
+  type Tenant,
+} from '../../src/modules/platform/application/request-context.js';
 import { Public } from '../../src/modules/platform/http/public.js';
 import { createZodDto } from '../../src/modules/platform/http/zod-dto.js';
 import { PlatformModule } from '../../src/modules/platform/platform.module.js';
@@ -151,14 +155,50 @@ class SessionProbeController {
   }
 }
 
+/** What the request sees: every workspace that Row-Level Security lets through. */
+export interface SeenWorkspace {
+  tenant: Tenant;
+  workspaces: { id: string; name: string }[];
+}
+
+/** Declares nothing about its workspace but its path, as the routes of a business module do. */
+@Controller('probe/workspaces/:workspaceId')
+class WorkspaceProbeController {
+  constructor(
+    private readonly requestContext: RequestContext,
+    private readonly transaction: CurrentTransaction,
+  ) {}
+
+  @Get()
+  async read(): Promise<SeenWorkspace> {
+    const { tenant } = this.requestContext;
+    const workspaces = await this.transaction.client.workspace.findMany({
+      select: { id: true, name: true },
+    });
+    return { tenant, workspaces };
+  }
+
+  /** Public by mistake: nobody is signed in, so nobody can be a member. */
+  @Public()
+  @Get('public')
+  readWithoutSession(): Promise<SeenWorkspace> {
+    return this.read();
+  }
+}
+
 @Module({
   imports: [PlatformModule],
-  controllers: [ProbeController, SessionProbeController, TenantProbeController],
+  controllers: [
+    ProbeController,
+    SessionProbeController,
+    TenantProbeController,
+    WorkspaceProbeController,
+  ],
 })
 export class ProbeModule implements NestModule {
   constructor(private readonly requestContext: RequestContext) {}
 
-  /** Gives their tenant to the tenant probes, as the membership guard will in lot 4. */
+  /** Gives their tenant to the tenant probes, instead of the membership guard. */
   configure(consumer: MiddlewareConsumer): void {
     consumer
       .apply((request: IncomingMessage, _response: ServerResponse, next: () => void) => {

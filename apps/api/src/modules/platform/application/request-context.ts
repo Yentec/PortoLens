@@ -15,8 +15,8 @@ export interface RequestScope {
   /** Set by `authenticatedAs`. Undefined before, and on the routes that need no session. */
   readonly userId?: string;
   /**
-   * Set once the membership guard has checked the user and the workspace (lot 4), never taken
-   * from the request body. Undefined before, and for requests that need no workspace.
+   * Set by `actsIn`, once the membership guard has checked the user and the workspace. Undefined
+   * before, and for requests that need no workspace.
    */
   readonly tenant?: Tenant;
 }
@@ -45,6 +45,15 @@ export class AlreadyAuthenticatedError extends Error {
 
   constructor() {
     super('The user of this request is already known.');
+  }
+}
+
+/** A second guard tried to change the workspace of a request: a bug, for the same reason. */
+export class AlreadyInWorkspaceError extends Error {
+  override readonly name = 'AlreadyInWorkspaceError';
+
+  constructor() {
+    super('The workspace of this request is already known.');
   }
 }
 
@@ -81,14 +90,26 @@ export class RequestContext {
    * @throws AlreadyAuthenticatedError when called twice.
    */
   authenticatedAs(userId: string): void {
-    const scope = this.storage.getStore();
-    if (scope === undefined) {
-      throw new NoRequestContextError();
-    }
+    const { scope } = this;
     if (scope.userId !== undefined) {
       throw new AlreadyAuthenticatedError();
     }
     scope.userId = userId;
+  }
+
+  /**
+   * Records the workspace in which the user of the request acts, for the rest of it. Only the
+   * membership guard calls it, once it has checked that the user is a member (ADR 0034).
+   *
+   * @throws NoUserError before `authenticatedAs`.
+   * @throws AlreadyInWorkspaceError when called twice.
+   */
+  actsIn(workspaceId: string): void {
+    const { scope, userId } = this;
+    if (scope.tenant !== undefined) {
+      throw new AlreadyInWorkspaceError();
+    }
+    scope.tenant = { workspaceId, userId };
   }
 
   /** The request being handled, or undefined outside of one (startup, timers, pool events). */
@@ -104,21 +125,22 @@ export class RequestContext {
     return this.storage.exit(work);
   }
 
-  /** @throws NoRequestContextError outside of a request. */
-  get requestId(): string {
+  private get scope() {
     const scope = this.storage.getStore();
     if (scope === undefined) {
       throw new NoRequestContextError();
     }
-    return scope.requestId;
+    return scope;
+  }
+
+  /** @throws NoRequestContextError outside of a request. */
+  get requestId(): string {
+    return this.scope.requestId;
   }
 
   /** @throws NoRequestContextError outside of a request, NoUserError without a session. */
   get userId(): string {
-    const scope = this.storage.getStore();
-    if (scope === undefined) {
-      throw new NoRequestContextError();
-    }
+    const { scope } = this;
     if (scope.userId === undefined) {
       throw new NoUserError();
     }
@@ -127,10 +149,7 @@ export class RequestContext {
 
   /** @throws NoRequestContextError outside of a request, NoTenantError when it has no tenant. */
   get tenant(): Tenant {
-    const scope = this.storage.getStore();
-    if (scope === undefined) {
-      throw new NoRequestContextError();
-    }
+    const { scope } = this;
     if (scope.tenant === undefined) {
       throw new NoTenantError();
     }

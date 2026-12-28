@@ -1,22 +1,19 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import request, { type Response } from 'supertest';
+import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { BetterAuth } from '../../src/modules/identity/infrastructure/better-auth.js';
 import { expectProblem } from '../support/expect-problem.js';
 import { fromWebApp } from '../support/from-web-app.js';
-import { SESSION_COOKIE } from '../support/session-cookie.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
+import { sessionSetCookie, signInNewUser } from './support/signed-in-user.js';
 import { useTestDatabase } from './support/test-database.js';
 
-const PASSWORD = 'correct horse battery';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 describe('AuthGuard with real sessions (ADR 0034)', () => {
   const database = useTestDatabase();
   let app: NestExpressApplication;
-  let users = 0;
 
   beforeAll(async () => {
     app = await startTestApp(testConfig({ DATABASE_URL: database.runtimeUrl }));
@@ -30,32 +27,7 @@ describe('AuthGuard with real sessions (ADR 0034)', () => {
     await app.close();
   });
 
-  /** The `Set-Cookie` header of the session: supertest types them all as one string. */
-  function sessionSetCookie(response: Response): string | undefined {
-    const cookies = response.headers['set-cookie'] as unknown as string[] | undefined;
-    return cookies?.find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`));
-  }
-
-  /** Someone who has just signed in. */
-  async function signedInUser(): Promise<{ id: string; cookie: string }> {
-    users += 1;
-    const email = `user-${users}@example.test`;
-    const auth = app.get(BetterAuth, { strict: false });
-    await auth.inLanguage('en', () =>
-      auth.api.signUpEmail({ body: { email, password: PASSWORD, name: '' } }),
-    );
-    const id = await database.asRuntime({}, async (client) => {
-      const { rows } = await client.query<{ id: string }>(
-        'UPDATE "user" SET email_verified = true WHERE email = $1 RETURNING id',
-        [email],
-      );
-      return rows[0]?.id ?? '';
-    });
-    const response = await fromWebApp(app)
-      .post('/api/v1/auth/sign-in')
-      .send({ email, password: PASSWORD, language: 'en' });
-    return { id, cookie: sessionSetCookie(response)?.split(';')[0] ?? '' };
-  }
+  const signedInUser = () => signInNewUser(app, database);
 
   const getSession = (cookie: string) =>
     request(app.getHttpServer()).get('/api/probe/session').set('Cookie', cookie);

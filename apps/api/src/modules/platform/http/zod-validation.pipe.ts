@@ -31,7 +31,7 @@ export class UnvalidatedInputError extends Error {
 export class ZodValidationPipe implements PipeTransform {
   transform(value: unknown, { type, metatype }: ArgumentMetadata): unknown {
     if (!REQUEST_INPUTS.has(type)) {
-      // Custom decorators (the tenant of the request, lot 4) give values of the server.
+      // Custom decorators (the tenant of the request) give values of the server.
       return value;
     }
     if (!isZodDto(metatype)) {

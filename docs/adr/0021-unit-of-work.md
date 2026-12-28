@@ -1,6 +1,7 @@
 # 0021. Unit of work
 
-- Status: Accepted, authentication tables amended by [0032](0032-authentication-module.md)
+- Status: Accepted, authentication tables amended by [0032](0032-authentication-module.md), requests
+  without a workspace by [0034](0034-request-guards.md)
 - Date: 2026-12-16
 
 ## Context

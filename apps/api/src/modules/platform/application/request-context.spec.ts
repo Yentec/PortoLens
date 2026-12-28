@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AlreadyAuthenticatedError,
+  AlreadyInWorkspaceError,
   NoRequestContextError,
   NoTenantError,
   NoUserError,
@@ -93,6 +94,38 @@ describe('RequestContext', () => {
     });
 
     expect(seen).toBe(tenant);
+  });
+
+  it('acts in the workspace that a guard checked, always for the user of the session', () => {
+    const tenant = context.run({ requestId: 'request-a' }, () => {
+      context.authenticatedAs('user-a');
+      context.actsIn('workspace-a');
+      return context.tenant;
+    });
+
+    expect(tenant).toEqual({ workspaceId: 'workspace-a', userId: 'user-a' });
+  });
+
+  it('refuses to change the workspace of a request', () => {
+    const changing = () =>
+      context.run({ requestId: 'request-a' }, () => {
+        context.authenticatedAs('user-a');
+        context.actsIn('workspace-a');
+        context.actsIn('workspace-b');
+      });
+
+    expect(changing).toThrow(AlreadyInWorkspaceError);
+  });
+
+  it('refuses a workspace without a user, or outside of a request', () => {
+    const acting = () => {
+      context.actsIn('workspace-a');
+    };
+
+    expect(() => {
+      context.run({ requestId: 'request-a' }, acting);
+    }).toThrow(NoUserError);
+    expect(acting).toThrow(NoRequestContextError);
   });
 
   it('fails in a request that acts in no workspace instead of answering with none', () => {

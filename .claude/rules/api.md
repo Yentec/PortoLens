@@ -78,6 +78,11 @@ paths:
 - Guards (ADR 0034): every route requires a session (`AuthGuard`, 401 `UNAUTHENTICATED`) unless it is
   `@Public()` (`platform/http/public.ts`), which `test/guards.api.spec.ts` lists. The user is
   `RequestContext.userId`, never taken from the request.
+- Workspace of a request (ADR 0034): the path of its routes is `v1/workspaces/:workspaceId/…`, with that
+  exact parameter name: `WorkspaceMemberGuard` then checks the membership (404 `NOT_FOUND`) and sets
+  the tenant. Their path DTO declares `workspaceId: idSchema` too (it is strict), but nothing reads it.
+  A use case that acts in no workspace reads through `UnitOfWork.readAsUser`, never `run`. Integration
+  tests get a real user with `signInNewUser(app, database)`.
 - Origin (ADR 0034): `checkOrigin` answers 403 `ORIGIN_NOT_ALLOWED` to every write whose `Origin` is
   not `APP_ORIGIN`, before the body is read. Tests send their writes with `fromWebApp(app)`
   (`test/support`), called for each request. Never enable CORS.

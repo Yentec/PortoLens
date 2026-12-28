@@ -10,7 +10,8 @@ export interface UnitOfWorkOptions {
  * Runs work in one SQL transaction that acts for the tenant of the request (ADR 0009, ADR 0021).
  * Repositories reach that transaction through `CurrentTransaction`.
  *
- * `UnitOfWorkInterceptor` opens one around every request that has a tenant: use cases never do.
+ * `UnitOfWorkInterceptor` opens one around every request that has a tenant: use cases never call
+ * `run`.
  *
  * Commits when `work` resolves; rolls back and rethrows the very same error when it rejects.
  * An abstract class rather than an interface: it doubles as the NestJS injection token.
@@ -24,6 +25,15 @@ export abstract class UnitOfWork {
    * @throws TransactionAbortedError when `work` caught the error of a failed statement.
    */
   abstract run<T>(work: () => Promise<T>, options?: UnitOfWorkOptions): Promise<T>;
+
+  /**
+   * The same, read-only, for a request whose user acts in no workspace (ADR 0034): Row-Level Security
+   * shows the memberships of the user, and nothing of any workspace. For the membership guard, and
+   * the rare use cases without a workspace: `UnitOfWorkInterceptor` opens nothing for them.
+   *
+   * @throws NoUserError when the request has no signed-in user. The other errors are those of `run`.
+   */
+  abstract readAsUser<T>(work: () => Promise<T>): Promise<T>;
 }
 
 /**

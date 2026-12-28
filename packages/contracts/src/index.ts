@@ -25,6 +25,8 @@ export { idSchema } from './id.js';
 export type { Id } from './id.js';
 export { LANGUAGES, languageSchema } from './language.js';
 export type { Language } from './language.js';
+export { MEMBER_ROLES, meResponseSchema } from './me.js';
+export type { MemberRole, MeResponse } from './me.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
 export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';
