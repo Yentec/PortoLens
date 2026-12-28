@@ -34,8 +34,8 @@ describe('sign-in page (ADR 0036)', () => {
 
     submit();
 
-    expect(await heading('Home')).toBeDefined();
-    expect(currentPath()).toBe('/');
+    expect(await heading('Create your workspace')).toBeDefined();
+    expect(currentPath()).toBe('/workspaces/new');
     expect(sentTo(SIGN_IN)).toEqual([{ ...CREDENTIALS, language: 'en' }]);
   });
 
@@ -47,7 +47,7 @@ describe('sign-in page (ADR 0036)', () => {
 
     submit();
 
-    await heading('Home');
+    await heading('Create your workspace');
     expect(queryClient.getQueryData(['amounts'])).toBeUndefined();
   });
 
@@ -133,7 +133,7 @@ describe('sign-in page (ADR 0036)', () => {
     submit();
     answer(done());
 
-    await heading('Home');
+    await heading('Create your workspace');
     expect(sentTo(SIGN_IN)).toHaveLength(1);
   });
 
@@ -159,7 +159,7 @@ describe('sign-in page (ADR 0036)', () => {
     await alertText();
 
     await router.navigate({ to: '/' });
-    await heading('Home');
+    await heading('Create your workspace');
 
     await waitFor(() => {
       expect(queryClient.getMutationCache().getAll()).toEqual([]);
@@ -175,7 +175,7 @@ describe('sign-out (ADR 0036)', () => {
   it('closes the session, and forgets everything that was loaded', async () => {
     const { answers, sentTo } = mockApi({ [ME]: signedIn, [SIGN_OUT]: done });
     const { currentPath, queryClient } = renderApp('/');
-    await heading('Home');
+    await heading('Create your workspace');
     queryClient.setQueryData(['amounts'], 'SENTINEL');
     answers[ME] = noSession;
 
@@ -190,13 +190,13 @@ describe('sign-out (ADR 0036)', () => {
   it('does not pretend to be signed out when the API could not do it', async () => {
     mockApi({ [ME]: signedIn, [SIGN_OUT]: () => problemResponse(503, 'SERVICE_UNAVAILABLE') });
     const { currentPath } = renderApp('/');
-    await heading('Home');
+    await heading('Create your workspace');
 
     signOut();
 
     expect(await alertText()).toBe(
       'The service is temporarily unavailable. Please try again in a moment.',
     );
-    expect(currentPath()).toBe('/');
+    expect(currentPath()).toBe('/workspaces/new');
   });
 });

@@ -27,7 +27,7 @@ describe('address confirmation page (ADR 0036)', () => {
 
     press('Confirm my address');
 
-    expect(await heading('Home')).toBeDefined();
+    expect(await heading('Create your workspace')).toBeDefined();
     expect(sentTo(VERIFY)).toEqual([{ token: TOKEN, password: PASSWORD }]);
   });
 
@@ -68,7 +68,7 @@ describe('address confirmation page (ADR 0036)', () => {
 
     press('Confirm my address');
 
-    await heading('Home');
+    await heading('Create your workspace');
     expect(queryClient.getQueryData(['amounts'])).toBeUndefined();
   });
 

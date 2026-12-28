@@ -91,6 +91,6 @@ describe('sign-up page (ADR 0036)', () => {
 
     renderApp('/sign-up');
 
-    expect(await heading('Home')).toBeDefined();
+    expect(await heading('Create your workspace')).toBeDefined();
   });
 });

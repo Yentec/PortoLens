@@ -12,11 +12,13 @@ import { ForgotPasswordPage } from './features/account/forgot-password-page';
 import { ResetPasswordPage } from './features/account/reset-password-page';
 import { SignUpPage } from './features/account/sign-up-page';
 import { VerifyEmailPage } from './features/account/verify-email-page';
-import { HomePage } from './features/home/home-page';
 import { isUnauthenticated } from './features/session/is-unauthenticated';
 import { fetchMe, meQuery } from './features/session/me-query';
 import { SignInPage } from './features/session/sign-in-page';
 import { SignedInLayout } from './features/session/signed-in-layout';
+import { loadWorkspace } from './features/workspace/load-workspace';
+import { NewWorkspacePage } from './features/workspace/new-workspace-page';
+import { WorkspacePage } from './features/workspace/workspace-page';
 import { ErrorPage, NotFoundPage, PendingPage } from './layout/fallback-pages';
 import { RootLayout } from './layout/root-layout';
 
@@ -94,10 +96,41 @@ const signedInRoute = createRoute({
   },
 });
 
+/** Leads to the workspace of the user, or to its creation: there is one at most (ADR 0035). */
 const homeRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/',
-  component: HomePage,
+  beforeLoad: ({ context }) => {
+    const workspace = context.me.workspaces[0];
+    if (workspace === undefined) {
+      redirect({ to: '/workspaces/new', replace: true, throw: true });
+    } else {
+      redirect({
+        to: '/workspaces/$workspaceId',
+        params: { workspaceId: workspace.id },
+        replace: true,
+        throw: true,
+      });
+    }
+  },
+});
+
+const newWorkspaceRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/workspaces/new',
+  beforeLoad: ({ context }) => {
+    if (context.me.workspaces.length > 0) {
+      redirect({ to: '/', replace: true, throw: true });
+    }
+  },
+  component: NewWorkspacePage,
+});
+
+const workspaceRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/workspaces/$workspaceId',
+  loader: ({ context, params }) => loadWorkspace(context.queryClient, params.workspaceId),
+  component: WorkspacePage,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -105,7 +138,7 @@ const routeTree = rootRoute.addChildren([
   verifyEmailRoute,
   resetPasswordRoute,
   forgotPasswordRoute,
-  signedInRoute.addChildren([homeRoute]),
+  signedInRoute.addChildren([homeRoute, newWorkspaceRoute, workspaceRoute]),
 ]);
 
 /** The pages of the application (ADR 0036). A link to a page that is not here does not compile. */

@@ -68,8 +68,16 @@
     "show": "Show the password",
     "rule": "Choose a password of {{min}} to {{max}} characters."
   },
-  "home": {
-    "title": "Home"
+  "newWorkspace": {
+    "title": "Create your workspace",
+    "explanation": "It will hold your accounts and your transactions.",
+    "name": "Name",
+    "nameExpected": "Enter a name of {{min}} to {{max}} characters.",
+    "timezoneExpected": "Choose the one of the place where you live: it tells when your days start and end.",
+    "submit": "Create my workspace"
+  },
+  "workspace": {
+    "timezone": "Time zone"
   },
   "connection": {
     "unreachable": "The service cannot be reached. Check your connection, then try again.",

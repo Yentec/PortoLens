@@ -75,6 +75,17 @@ for a few hours (GHSA-g7cv-rxg3-hmpx).
 - **After a new password, the page says so and leads to the sign-in page**, instead of opening it at once: where
   someone else is signed in, that page would open their home page, without a word about the password.
 
+### Workspace
+
+- **`/` shows nothing itself**: it leads to the workspace of the user, or to `/workspaces/new` when they have
+  none (0035). The identifier of the workspace is in the address of its pages, as in the API.
+- After a creation, `/me` is read again and `/` chooses the page. **A 409 `WORKSPACE_ALREADY_EXISTS` does the
+  same**: the workspace was created in another tab, or by a first attempt whose answer was lost.
+- The time zone of the browser is chosen from the start, in a list where it can be changed;
+  `Europe/Paris` when the browser does not know it (0005).
+- What the address holds is checked before it becomes a part of the path of a call: `../me` would call
+  another route. A workspace that does not exist and one of someone else are both "page not found".
+
 ### Pages
 
 - Each page is wrapped in `Page`: it sets the title of the tab and moves the focus to the heading, since

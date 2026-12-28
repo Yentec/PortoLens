@@ -8,6 +8,9 @@ import { renderApp } from './test/render-app';
 import { heading } from './test/screen';
 import { noSession, signedIn } from './test/session';
 
+/** What the router writes, in development only, when a page cannot be loaded. */
+const ROUTE_WARNING = 'Warning: Error in route match: /signed-in/';
+
 describe('application (ADR 0036)', () => {
   it('sends someone without a session to the sign-in page', async () => {
     mockApi({ 'GET /api/v1/me': noSession });
@@ -25,8 +28,8 @@ describe('application (ADR 0036)', () => {
 
     const { currentPath, router } = renderApp('/sign-in');
 
-    expect(await heading('Home')).toBeDefined();
-    expect(currentPath()).toBe('/');
+    expect(await heading('Create your workspace')).toBeDefined();
+    expect(currentPath()).toBe('/workspaces/new');
     expect(router.history.length).toBe(1);
   });
 
@@ -48,9 +51,9 @@ describe('application (ADR 0036)', () => {
 
     const { currentPath } = renderApp('/');
 
-    expect(await heading('Home')).toBeDefined();
+    expect(await heading('Create your workspace')).toBeDefined();
     expect(screen.getByText('Signed in as user@example.test')).toBeDefined();
-    expect(currentPath()).toBe('/');
+    expect(currentPath()).toBe('/workspaces/new');
   });
 
   it('tells which page is open to the browser tab and to screen readers', async () => {
@@ -58,16 +61,19 @@ describe('application (ADR 0036)', () => {
 
     renderApp('/');
 
-    const title = await heading('Home');
+    const title = await heading('Create your workspace');
     expect(document.activeElement).toBe(title);
-    expect(document.title).toBe('Home – Portolens');
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'fr' } });
-    expect(await heading('Accueil')).toBeDefined();
-    expect(document.title).toBe('Accueil – Portolens');
+    expect(document.title).toBe('Create your workspace – Portolens');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), {
+      target: { value: 'fr' },
+    });
+    expect(await heading('Créez votre espace de travail')).toBeDefined();
+    expect(document.title).toBe('Créez votre espace de travail – Portolens');
   });
 
   it('shows an outage without signing the user out, and tries again on demand', async () => {
     vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
     const { answers } = mockApi({
       'GET /api/v1/me': () => problemResponse(503, 'SERVICE_UNAVAILABLE'),
     });
@@ -80,14 +86,16 @@ describe('application (ADR 0036)', () => {
       'The service is temporarily unavailable. Please try again in a moment.',
     );
     expect(currentPath()).toBe('/');
+    expect(warn.mock.calls).toEqual([[ROUTE_WARNING]]);
 
     answers['GET /api/v1/me'] = signedIn;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await heading('Home')).toBeDefined();
+    expect(await heading('Create your workspace')).toBeDefined();
   });
 
   it('reads again only when it may help (ADR 0027)', async () => {
     vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
     const { fetchMock } = mockApi({ 'GET /api/v1/me': () => Response.json({ user: null }) });
 
     renderApp('/');
@@ -95,6 +103,7 @@ describe('application (ADR 0036)', () => {
     // Shown at once: a second attempt would only start one second later.
     expect(await heading('This page could not be displayed')).toBeDefined();
     expect(fetchMock).toHaveBeenCalledOnce();
+    expect(warn.mock.calls).toEqual([[ROUTE_WARNING]]);
   });
 
   it('says that a page does not exist', async () => {
@@ -104,7 +113,7 @@ describe('application (ADR 0036)', () => {
 
     expect(await heading('Page not found')).toBeDefined();
     fireEvent.click(screen.getByRole('link', { name: 'Back to the home page' }));
-    expect(await heading('Home')).toBeDefined();
+    expect(await heading('Create your workspace')).toBeDefined();
   });
 
   describe('when a call fails while a page is open', () => {
@@ -115,7 +124,7 @@ describe('application (ADR 0036)', () => {
     async function openHome(probe: () => Response) {
       const { answers } = mockApi({ 'GET /api/v1/me': signedIn, [PROBE]: probe });
       const app = renderApp('/');
-      await heading('Home');
+      await heading('Create your workspace');
       app.queryClient.setQueryData(['amounts'], 'SENTINEL');
       answers['GET /api/v1/me'] = noSession;
       return app;
@@ -146,7 +155,7 @@ describe('application (ADR 0036)', () => {
 
       await act(() => queryClient.prefetchQuery({ queryKey: ['probe'], queryFn: read }));
 
-      expect(currentPath()).toBe('/');
+      expect(currentPath()).toBe('/workspaces/new');
       expect(queryClient.getQueryData(['amounts'])).toBe('SENTINEL');
     });
 

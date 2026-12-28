@@ -68,8 +68,16 @@
     "show": "Afficher le mot de passe",
     "rule": "Choisissez un mot de passe de {{min}} à {{max}} caractères."
   },
-  "home": {
-    "title": "Accueil"
+  "newWorkspace": {
+    "title": "Créez votre espace de travail",
+    "explanation": "Il contiendra vos comptes et vos opérations.",
+    "name": "Nom",
+    "nameExpected": "Saisissez un nom de {{min}} à {{max}} caractères.",
+    "timezoneExpected": "Choisissez celui de l’endroit où vous vivez : il indique quand vos journées commencent et se terminent.",
+    "submit": "Créer mon espace de travail"
+  },
+  "workspace": {
+    "timezone": "Fuseau horaire"
   },
   "connection": {
     "unreachable": "Le service est injoignable. Vérifiez votre connexion, puis réessayez.",

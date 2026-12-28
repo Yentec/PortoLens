@@ -17,6 +17,8 @@ interface ApiFormProps<Body extends object, Answer> {
   readonly added?: object;
   readonly submitLabel: string;
   readonly onSuccess: (answer: Answer, sent: Body) => void;
+  /** When the API says no, after the reason is shown: the page may have something better to do. */
+  readonly onRefused?: (error: ApiError) => void;
   /** Fields named after the properties of the request. */
   readonly children: ReactNode;
 }
@@ -34,6 +36,7 @@ export function ApiForm<Body extends object, Answer>({
   added,
   submitLabel,
   onSuccess,
+  onRefused,
   children,
 }: ApiFormProps<Body, Answer>) {
   const { t } = useTranslation();
@@ -70,6 +73,7 @@ export function ApiForm<Body extends object, Answer>({
       onError: (error) => {
         if (error instanceof ApiError) {
           setInvalidFields(fieldsOf(error.errors));
+          onRefused?.(error);
         }
       },
     });
