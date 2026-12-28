@@ -68,6 +68,7 @@ describe('API database connection', () => {
   });
 
   it('becomes ready again after an outage, without a restart', async () => {
+    const warnings = vi.spyOn(Logger.prototype, 'warn').mockReturnValue(undefined);
     expect((await getReady()).status).toBe(200);
 
     await database.interrupt();
@@ -75,6 +76,13 @@ describe('API database connection', () => {
 
     await database.restore();
     expect((await getReady()).status).toBe(200);
+
+    const lines = warnings.mock.calls.map(([line]) => String(line));
+    expect(lines).toContainEqual(expect.stringMatching(/^The database is not ready: /));
+    // The connection of the pool may be found dead before the probe, or by it.
+    for (const line of lines) {
+      expect(line).toMatch(/^(The database is not ready|Idle database connection lost): /);
+    }
   });
 
   it('logs a lost idle connection out of the request that opened it (ADR 0020)', async () => {

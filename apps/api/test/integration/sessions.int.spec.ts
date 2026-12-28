@@ -200,10 +200,12 @@ describe('sessions of Better Auth', () => {
     expect(await sessionsOf(email)).toEqual([]);
     expect(await auth.api.getSession({ headers: requestHeaders })).toBeNull();
     expect(await auth.api.getSession({ headers: other.requestHeaders })).not.toBeNull();
+    const warnings = vi.spyOn(Logger.prototype, 'warn').mockReturnValue(undefined);
     await expect(signIn(email)).rejects.toMatchObject({
       body: { code: 'INVALID_EMAIL_OR_PASSWORD' },
     });
     expect((await signIn(email, newPassword)).token).toHaveLength(32);
+    expect(warnings.mock.calls.map(([line]) => line as unknown)).toEqual(['Invalid password']);
   });
 
   it('the links of the emails work for one hour, as the emails say', async () => {
