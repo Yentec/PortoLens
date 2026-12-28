@@ -37,17 +37,86 @@ datasource db {
 
 // ─── Identity & tenancy ────────────────────────────────────────────────────────
 
-/// Minimal on purpose: lot 4 adds the columns and tables of Better Auth (ADR 0013).
+/// Who signs in. The authentication tables follow the model of Better Auth, whose adapter refuses to
+/// start when one of its columns is missing (ADR 0029, 0030). They are not workspace data: no
+/// Row-Level Security (ADR 0009). CHECK constraints: migration `auth_tables`.
 model User {
+  id            String   @id @db.Uuid
+  /// Always in lower case (CHECK), so that this index also refuses another case.
+  email         String   @unique
+  /// Required by Better Auth, never asked for: empty until households need it.
+  name          String   @default("")
+  emailVerified Boolean  @default(false) @map("email_verified")
+  /// Required by Better Auth, never written.
+  image         String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships  Membership[]
+  sessions     Session[]
+  authAccounts AuthAccount[]
+
+  @@map("user")
+}
+
+model Session {
   id        String   @id @db.Uuid
-  email     String
+  /// SHA-256 of the token held by the cookie, never the token itself (CHECK).
+  token     String   @unique
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  /// Never changes: the absolute lifetime of the session counts from it.
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships Membership[]
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  // Case-insensitive uniqueness: unique index on lower(email) (custom SQL).
-  @@map("user")
+  @@index([userId])
+  @@map("session")
+}
+
+/// A way to sign in, here an email and a password: `Account` is a bank account.
+model AuthAccount {
+  id                    String    @id @db.Uuid
+  /// Identifier of the user at the provider; the user id for a password.
+  accountId             String    @map("account_id")
+  /// `credential` for a password.
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id") @db.Uuid
+  /// argon2id hash, as a PHC string (CHECK).
+  password              String?
+  // Required by Better Auth for sign-in through a provider, never written.
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("auth_account")
+}
+
+/// A pending proof, here a password reset.
+model Verification {
+  id         String   @id @db.Uuid
+  /// SHA-256 of the purpose and the token sent by email, never the token itself (CHECK).
+  identifier String
+  /// What the proof is about: the user id for a password reset.
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verification")
 }
 
 enum MemberRole {

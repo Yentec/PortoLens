@@ -1,6 +1,6 @@
 # 0029. Better Auth integration
 
-- Status: Accepted
+- Status: Accepted, email index amended by [0030](0030-authentication-tables.md)
 - Date: 2026-12-26
 
 ## Context
