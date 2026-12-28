@@ -29,4 +29,15 @@ export class PrismaMembershipRepository implements MembershipRepository {
     });
     return membership ?? undefined;
   }
+
+  async addMeAsOwner(): Promise<boolean> {
+    const { workspaceId, userId } = this.requestContext.tenant;
+    // Not an INSERT that fails: its error would have to be told from those of the other constraints.
+    // Waits for a simultaneous creation to end, then adds nothing if it succeeded.
+    const added = await this.transaction.client.$executeRaw`
+      INSERT INTO membership (workspace_id, user_id, role)
+      VALUES (${workspaceId}::uuid, ${userId}::uuid, 'OWNER')
+      ON CONFLICT (user_id) WHERE role = 'OWNER' DO NOTHING`;
+    return added === 1;
+  }
 }

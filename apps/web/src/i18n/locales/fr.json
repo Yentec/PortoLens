@@ -38,6 +38,7 @@
     "UNAUTHENTICATED": "Veuillez vous connecter pour continuer.",
     "UNSUPPORTED_MEDIA_TYPE": "Le format des données envoyées n’est pas pris en charge.",
     "VALIDATION_FAILED": "Certaines informations saisies ne sont pas valides.",
-    "VERIFICATION_TOKEN_INVALID": "Ce lien n’est pas valide ou a expiré. Connectez-vous pour en recevoir un nouveau."
+    "VERIFICATION_TOKEN_INVALID": "Ce lien n’est pas valide ou a expiré. Connectez-vous pour en recevoir un nouveau.",
+    "WORKSPACE_ALREADY_EXISTS": "Vous avez déjà un espace de travail."
   }
 }

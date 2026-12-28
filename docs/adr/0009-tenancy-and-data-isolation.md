@@ -1,6 +1,6 @@
 # 0009. Tenancy and data isolation
 
-- Status: Accepted
+- Status: Accepted, tenant of a workspace being created amended by [0035](0035-workspace-creation.md)
 - Date: 2026-11-07
 
 ## Decision

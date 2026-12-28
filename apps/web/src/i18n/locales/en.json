@@ -38,6 +38,7 @@
     "UNAUTHENTICATED": "Please sign in to continue.",
     "UNSUPPORTED_MEDIA_TYPE": "The format of the data sent is not supported.",
     "VALIDATION_FAILED": "Some of the information entered is not valid.",
-    "VERIFICATION_TOKEN_INVALID": "This link is not valid or has expired. Sign in to receive a new one."
+    "VERIFICATION_TOKEN_INVALID": "This link is not valid or has expired. Sign in to receive a new one.",
+    "WORKSPACE_ALREADY_EXISTS": "You already have a workspace."
   }
 }

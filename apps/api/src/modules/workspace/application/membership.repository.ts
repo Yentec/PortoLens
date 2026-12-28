@@ -15,4 +15,10 @@ export abstract class MembershipRepository {
 
   /** Undefined when the workspace does not exist, or when the user is not a member of it. */
   abstract findMineIn(workspaceId: string): Promise<Membership | undefined>;
+
+  /**
+   * Makes the user the owner of the workspace of the request. False, without any change, when they
+   * already own one, even if another request is creating it at the same time.
+   */
+  abstract addMeAsOwner(): Promise<boolean>;
 }

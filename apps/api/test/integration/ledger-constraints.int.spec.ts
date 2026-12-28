@@ -257,6 +257,23 @@ const rejections: readonly RejectionCase[] = [
       ]),
   },
   {
+    rule: 'a second workspace with the same owner (ADR 0035)',
+    constraint: 'membership_one_workspace_per_owner_key',
+    change: async (client, { userId }) => {
+      const otherId = uuidv7();
+      // Row-Level Security comes first: the request acts in the workspace that it creates.
+      await client.query(`SELECT set_config('app.workspace_id', $1, true)`, [otherId]);
+      await client.query(
+        `INSERT INTO workspace (id, name, updated_at) VALUES ($1, 'Second', now())`,
+        [otherId],
+      );
+      return client.query(
+        `INSERT INTO membership (workspace_id, user_id, role) VALUES ($1, $2, 'OWNER')`,
+        [otherId, userId],
+      );
+    },
+  },
+  {
     rule: 'O4: a second opening on the same account',
     constraint: 'entry_one_opening_per_account_key',
     change: async (client, ledger) => {

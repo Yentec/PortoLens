@@ -15,8 +15,8 @@ export interface RequestScope {
   /** Set by `authenticatedAs`. Undefined before, and on the routes that need no session. */
   readonly userId?: string;
   /**
-   * Set by `actsIn`, once the membership guard has checked the user and the workspace. Undefined
-   * before, and for requests that need no workspace.
+   * Set by `actsIn`: the workspace is one that the user belongs to, or is creating. Undefined before,
+   * and for requests that need no workspace.
    */
   readonly tenant?: Tenant;
 }
@@ -98,8 +98,9 @@ export class RequestContext {
   }
 
   /**
-   * Records the workspace in which the user of the request acts, for the rest of it. Only the
-   * membership guard calls it, once it has checked that the user is a member (ADR 0034).
+   * Records the workspace in which the user of the request acts, for the rest of it. Only two callers:
+   * the membership guard, once it has checked that the user is a member (ADR 0034), and the creation
+   * of a workspace, with the identifier that it has just generated (ADR 0035).
    *
    * @throws NoUserError before `authenticatedAs`.
    * @throws AlreadyInWorkspaceError when called twice.

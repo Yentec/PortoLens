@@ -33,12 +33,9 @@ describe('user deletion', () => {
 
   // "user" has no RLS and cascades bypass it: one DELETE would remove the memberships of the user
   // in every workspace, whatever the workspace of the request.
-  it('is refused to the application, which keeps the memberships in every workspace', async () => {
+  it('is refused to the application, which keeps the memberships of the user', async () => {
     const userId = await createUser();
-    const workspaceIds = [
-      await createWorkspaceOwnedBy(userId),
-      await createWorkspaceOwnedBy(userId),
-    ];
+    const workspaceId = await createWorkspaceOwnedBy(userId);
 
     const attempt = database.asRuntime({ workspaceId: uuidv7(), userId: uuidv7() }, (client) =>
       client.query('DELETE FROM "user" WHERE id = $1', [userId]),
@@ -46,8 +43,8 @@ describe('user deletion', () => {
 
     await expect(attempt).rejects.toThrow('permission denied for table user');
     const { rows } = await database.asRuntime({ userId }, (client) =>
-      client.query('SELECT workspace_id FROM membership ORDER BY workspace_id'),
+      client.query('SELECT workspace_id FROM membership'),
     );
-    expect(rows).toEqual(workspaceIds.map((id) => ({ workspace_id: id })));
+    expect(rows).toEqual([{ workspace_id: workspaceId }]);
   });
 });

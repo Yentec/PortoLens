@@ -19,6 +19,10 @@ describe('workspaces of the user (ADR 0034)', () => {
 
   beforeAll(async () => {
     app = await startTestApp(testConfig({ DATABASE_URL: database.runtimeUrl }));
+    // Nobody belongs to several workspaces yet (ADR 0035), but access must already work for them.
+    await database.asOwner({}, (client) =>
+      client.query('DROP INDEX membership_one_workspace_per_owner_key'),
+    );
   });
 
   afterAll(async () => {

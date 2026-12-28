@@ -31,3 +31,9 @@ export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-deta
 export type { ProblemDetails } from './problem-details.js';
 export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';
 export type { ValidationError, ValidationIssueCode } from './validation-error.js';
+export {
+  createWorkspaceRequestSchema,
+  WORKSPACE_NAME_LENGTH,
+  workspaceResponseSchema,
+} from './workspace.js';
+export type { CreateWorkspaceRequest, WorkspaceResponse } from './workspace.js';

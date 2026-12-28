@@ -11,7 +11,7 @@ export interface UnitOfWorkOptions {
  * Repositories reach that transaction through `CurrentTransaction`.
  *
  * `UnitOfWorkInterceptor` opens one around every request that has a tenant: use cases never call
- * `run`.
+ * `run`, except the creation of a workspace (ADR 0035).
  *
  * Commits when `work` resolves; rolls back and rethrows the very same error when it rejects.
  * An abstract class rather than an interface: it doubles as the NestJS injection token.

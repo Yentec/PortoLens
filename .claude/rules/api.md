@@ -44,7 +44,8 @@ paths:
   (`@portolens/contracts`), and a guard that reads one before the pipe checks it with it. An
   unknown resource, or one of another workspace, throws `NotFoundError` (`platform/application`).
   The HTTP layer of a module may import `platform/http` only.
-- Errors (ADR 0019): business rules throw a `DomainError` subclass (422); anything the filter does
+- Errors (ADR 0019): business rules throw a `DomainError` subclass (422), or a `ConflictError` one
+  (409, ADR 0035) for a unique constraint that users can run into; anything the filter does
   not recognise, bare `HttpException`s included, is a bug (500, logged). A new code joins
   `ERROR_CODES`, with its en + fr translations, in the same commit as the code that raises it; a
   library that throws an `HttpException` gets its entry in `platform/http/problem.ts`. Never log an
@@ -81,7 +82,8 @@ paths:
 - Workspace of a request (ADR 0034): the path of its routes is `v1/workspaces/:workspaceId/…`, with that
   exact parameter name: `WorkspaceMemberGuard` then checks the membership (404 `NOT_FOUND`) and sets
   the tenant. Their path DTO declares `workspaceId: idSchema` too (it is strict), but nothing reads it.
-  A use case that acts in no workspace reads through `UnitOfWork.readAsUser`, never `run`. Integration
+  A use case that acts in no workspace reads through `UnitOfWork.readAsUser`, never `run`: only
+  `CreateWorkspace` sets its own workspace and calls `run` (ADR 0035). Integration
   tests get a real user with `signInNewUser(app, database)`.
 - Origin (ADR 0034): `checkOrigin` answers 403 `ORIGIN_NOT_ALLOWED` to every write whose `Origin` is
   not `APP_ORIGIN`, before the body is read. Tests send their writes with `fromWebApp(app)`
