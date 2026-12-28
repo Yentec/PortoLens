@@ -1,6 +1,6 @@
 # 0019. Problem Details format
 
-- Status: Accepted
+- Status: Accepted, conflicts (409) added by [0035](0035-workspace-creation.md)
 - Date: 2026-12-13
 
 ## Context

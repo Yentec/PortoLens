@@ -105,7 +105,7 @@ password)` only: a link alone would confirm the account of someone else. Never a
   `AppModule.register(config)`; providers inject `AppConfig`, tests use `testConfig()`.
   Errors name the variables, never their values (a URL holds a password).
 
-## Pitfalls met in lot 3
+## Pitfalls
 
 - An interceptor that opens an `AsyncLocalStorage` context calls `next.handle()` inside it: NestJS
   runs the controller in the context where `next.handle()` was called (`UnitOfWorkInterceptor`).

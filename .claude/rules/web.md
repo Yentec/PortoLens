@@ -34,7 +34,7 @@ paths:
   `type`, `press`… (`test/screen.ts`) do what a user does.
 - Organise code by feature under `src/features/<feature>/`.
 
-## Pitfalls met in lot 3
+## Pitfalls
 
 - `tsconfig.base.json` sets `erasableSyntaxOnly`: no parameter properties, enums or namespaces in
   the web app and the packages (only the API turns it off, for NestJS injection).

@@ -85,6 +85,7 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
   only, never from the request (ADR 0009).
 - **Tests**: Vitest with explicit imports. Name tests after the invariant or edge case they cover
   (`O2`, `R4`, `C14`… from ADRs 0004–0010). No logging with `console` (use the NestJS `Logger`).
+  Valid tests print nothing: a test that causes a warning spies on it and checks it.
 - **Security**: no secrets in the repository (`.env` is ignored; document variables in
   `.env.example`). **Personal financial data (the Excel workbook, bank exports) never enters the
   repository**; only anonymised fixtures under a `fixtures/` folder.
@@ -138,7 +139,12 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - Several test runs in parallel slow the machine enough to exceed the 15 s timeout of the API tests
   (Nest module compilation): run at most the three groups of `verify` (checks, unit tests,
   database) at once.
-- API and web pitfalls of lot 3 live at the end of `.claude/rules/api.md` and
+- Vitest hides what passing tests print when an agent runs it: add `--reporter=default` to see the
+  warnings that the developer sees.
+- The databases of the integration tests are all created before the first test and dropped after the last
+  one (`global-setup.ts`): doing it in between made tests of other files fail at random.
+- `http proxy error … ECONNREFUSED` in Vite means that the API is not listening yet: it is compiling.
+- API and web pitfalls live at the end of `.claude/rules/api.md` and
   `.claude/rules/web.md`.
 - SQL rules found while writing the migrations and the integration tests (RLS, privileges,
   `public."line"`) live in `.claude/rules/database.md`.
