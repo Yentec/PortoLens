@@ -68,6 +68,9 @@ paths:
   subject nor link. `startTestApp` records the emails: `app.get(Mailer)` is a `RecordingMailer`.
   Texts live in the module that sends them (`identity/application/account-emails.ts`), with an entry
   per `Language` (`@portolens/contracts`), and never hold data typed by a user.
+- Passwords (ADR 0029, 0032): `hashPassword` / `verifyPassword` (`identity/infrastructure`) normalise
+  the password themselves. A route that sets a password asks `BreachedPasswords` first, outside any
+  transaction. Tests use `FakeBreachedPasswords` (`test/support`): never call the real service.
 - Configuration comes from environment variables validated at startup; document each new variable
   in `.env.example`. Only `src/main.ts` reads `process.env` (ESLint): it calls `loadConfig`
   (`src/config/app-config.ts`) before NestJS starts and passes the result to
