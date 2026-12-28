@@ -4,6 +4,13 @@ import { InvalidConfigError, loadConfig } from './app-config.js';
 
 const DATABASE_URL = 'postgresql://app_runtime:runtime-password@127.0.0.1:5432/portolens';
 
+/** The variables without a default. */
+const REQUIRED = {
+  DATABASE_URL,
+  SMTP_URL: 'smtp://localhost:1025',
+  MAIL_FROM: 'no-reply@portolens.test',
+};
+
 /** The error that loadConfig throws for this environment. */
 function configErrorFor(environment: Record<string, string | undefined>): InvalidConfigError {
   try {
@@ -25,7 +32,7 @@ describe('loadConfig', () => {
   it('maps the environment to the typed configuration', () => {
     const config = loadConfig({
       PORT: '4000',
-      DATABASE_URL,
+      ...REQUIRED,
       DATABASE_POOL_SIZE: '20',
       RATE_LIMIT_PER_MINUTE: '50',
     });
@@ -34,56 +41,62 @@ describe('loadConfig', () => {
       port: 4000,
       database: { url: DATABASE_URL, poolSize: 20 },
       rateLimit: { requestsPerMinute: 50 },
+      mail: {
+        smtp: { host: 'localhost', port: 1025, encryption: 'none', credentials: undefined },
+        from: 'no-reply@portolens.test',
+      },
     });
   });
 
   it('listens on port 3000 when PORT is absent', () => {
-    expect(loadConfig({ DATABASE_URL }).port).toBe(3000);
+    expect(loadConfig(REQUIRED).port).toBe(3000);
   });
 
   it('opens at most 10 connections when DATABASE_POOL_SIZE is absent', () => {
-    expect(loadConfig({ DATABASE_URL }).database.poolSize).toBe(10);
+    expect(loadConfig(REQUIRED).database.poolSize).toBe(10);
   });
 
   it.each(['', '0', '101', '-1', '5.5', 'ten'])(
     'rejects DATABASE_POOL_SIZE=%j (1 to 100)',
     (value) => {
-      expect(invalidVariables({ DATABASE_POOL_SIZE: value, DATABASE_URL })).toEqual([
+      expect(invalidVariables({ DATABASE_POOL_SIZE: value, ...REQUIRED })).toEqual([
         'DATABASE_POOL_SIZE',
       ]);
     },
   );
 
   it('accepts 300 requests per minute when RATE_LIMIT_PER_MINUTE is absent', () => {
-    expect(loadConfig({ DATABASE_URL }).rateLimit.requestsPerMinute).toBe(300);
+    expect(loadConfig(REQUIRED).rateLimit.requestsPerMinute).toBe(300);
   });
 
   // 0 would refuse every request.
   it.each(['', '0', '10001', '-1', '5.5', 'none'])(
     'rejects RATE_LIMIT_PER_MINUTE=%j (1 to 10000)',
     (value) => {
-      expect(invalidVariables({ RATE_LIMIT_PER_MINUTE: value, DATABASE_URL })).toEqual([
+      expect(invalidVariables({ RATE_LIMIT_PER_MINUTE: value, ...REQUIRED })).toEqual([
         'RATE_LIMIT_PER_MINUTE',
       ]);
     },
   );
 
   it('ignores the variables it does not know', () => {
-    const config = loadConfig({ DATABASE_URL, NODE_ENV: 'production', HOME: '/home/someone' });
+    const config = loadConfig({ ...REQUIRED, NODE_ENV: 'production', HOME: '/home/someone' });
 
-    expect(Object.keys(config)).toEqual(['port', 'database', 'rateLimit']);
+    expect(Object.keys(config)).toEqual(['port', 'database', 'rateLimit', 'mail']);
   });
 
   it('returns a frozen configuration, nested groups included', () => {
-    const config = loadConfig({ DATABASE_URL });
+    const config = loadConfig(REQUIRED);
 
     expect(Object.isFrozen(config)).toBe(true);
     expect(Object.isFrozen(config.database)).toBe(true);
     expect(Object.isFrozen(config.rateLimit)).toBe(true);
+    expect(Object.isFrozen(config.mail)).toBe(true);
+    expect(Object.isFrozen(config.mail.smtp)).toBe(true);
   });
 
-  it('rejects a missing DATABASE_URL', () => {
-    expect(invalidVariables({})).toEqual(['DATABASE_URL']);
+  it('has no default for the database nor for the emails', () => {
+    expect(invalidVariables({})).toEqual(['DATABASE_URL', 'SMTP_URL', 'MAIL_FROM']);
   });
 
   it.each([
@@ -92,23 +105,30 @@ describe('loadConfig', () => {
     ['something that is not a URL', 'portolens'],
     ['an empty value', ''],
   ])('rejects a DATABASE_URL with %s', (_case, value) => {
-    expect(invalidVariables({ DATABASE_URL: value })).toEqual(['DATABASE_URL']);
+    expect(invalidVariables({ ...REQUIRED, DATABASE_URL: value })).toEqual(['DATABASE_URL']);
   });
+
+  it.each(['', 'Portolens <no-reply@portolens.test>', 'no-reply'])(
+    'rejects MAIL_FROM=%j (an address alone)',
+    (value) => {
+      expect(invalidVariables({ ...REQUIRED, MAIL_FROM: value })).toEqual(['MAIL_FROM']);
+    },
+  );
 
   it.each(['abc', '', ' 3000', '0x10', '3000.5', '-1', '0', '65536'])(
     'rejects PORT=%j (digits only, 1 to 65535)',
     (value) => {
-      expect(invalidVariables({ PORT: value, DATABASE_URL })).toEqual(['PORT']);
+      expect(invalidVariables({ PORT: value, ...REQUIRED })).toEqual(['PORT']);
     },
   );
 
   it('accepts the bounds of the port range', () => {
-    expect(loadConfig({ PORT: '1', DATABASE_URL }).port).toBe(1);
-    expect(loadConfig({ PORT: '65535', DATABASE_URL }).port).toBe(65_535);
+    expect(loadConfig({ PORT: '1', ...REQUIRED }).port).toBe(1);
+    expect(loadConfig({ PORT: '65535', ...REQUIRED }).port).toBe(65_535);
   });
 
   it('lists every invalid variable, not only the first one', () => {
-    const error = configErrorFor({ PORT: 'abc' });
+    const error = configErrorFor({ ...REQUIRED, PORT: 'abc', DATABASE_URL: undefined });
 
     expect(error.issues.map((issue) => issue.variable)).toEqual(['PORT', 'DATABASE_URL']);
     expect(error.message).toContain('- PORT: ');
@@ -119,9 +139,11 @@ describe('loadConfig', () => {
     const error = configErrorFor({
       PORT: 'port-SENTINEL',
       DATABASE_URL: 'mysql://app_runtime:password-SENTINEL@127.0.0.1:3306/portolens',
+      SMTP_URL: 'smtp://user:password-SENTINEL@host/path',
+      MAIL_FROM: 'SENTINEL',
     });
 
-    expect(error.issues).toHaveLength(2);
+    expect(error.issues).toHaveLength(4);
     expect(error.message).not.toContain('SENTINEL');
     expect(JSON.stringify(error.issues)).not.toContain('SENTINEL');
   });

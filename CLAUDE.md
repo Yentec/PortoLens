@@ -45,7 +45,7 @@ receive code. These rules apply to every task.
 | `npm run typecheck`, `npm run lint`, `npm run lint:deps` | Individual checks                                                                                  |
 | `npm run format`                                         | Prettier (never format by hand)                                                                    |
 | `npm run dev:api` / `npm run dev:web`                    | API on :3000 (loads the root `.env`), web on :5173 (Vite proxies `/api`)                           |
-| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 (docker compose, reads `.env`)                                                 |
+| `npm run db:up` / `db:down` / `db:psql` / `db:logs`      | Local PostgreSQL 18 and Mailpit, http://localhost:8025 (docker compose, reads `.env`)              |
 | `npm run db:generate`                                    | Prisma client (also on install and first step of `verify`)                                         |
 | `npm run db:roles`                                       | Create or update the PostgreSQL roles (idempotent, ADR 0009)                                       |
 | `npm run db:shadow`                                      | Create the shadow database of `migrate dev` and `db:drift` (after `db:roles`)                      |
@@ -62,7 +62,7 @@ packages/primitives @portolens/primitives — Money, Currency, CalendarDate, tim
 packages/contracts  @portolens/contracts — Zod HTTP schemas and error codes shared by api and web
 docs/adr            architecture decision records
 .github/workflows   CI (single job mirroring `npm run verify`)
-compose.yaml        local PostgreSQL 18.7
+compose.yaml        local PostgreSQL 18.7 and Mailpit (emails)
 ```
 
 Toolchain: Node 26 (`.nvmrc`), npm 11 workspaces, TypeScript 6.0 (not 7: typescript-eslint
@@ -132,7 +132,7 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - The `main` ruleset requires the CI job by its name: renaming the job in `ci.yml` leaves the
   pull request waiting for the old name until the ruleset is updated on GitHub.
 - Dependabot updates neither `compose.yaml` nor the service image of `ci.yml`: bump the
-  `postgres` image by hand, in both files at once.
+  `postgres` image by hand, in both files at once, and the `mailpit` one in `compose.yaml`.
 - A counter-test must fail on the assertion that guards the rule. A failure to compile or to start
   proves nothing: rewrite the break until the expected test fails for the expected reason.
 - Several test runs in parallel slow the machine enough to exceed the 15 s timeout of the API tests

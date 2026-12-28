@@ -36,5 +36,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0028](0028-unsafe-text-and-path-parameters.md)        | Unsafe text and path parameters            | Accepted                                  |
 | [0029](0029-better-auth-integration.md)                | Better Auth integration                    | Accepted, email index amended by 0030     |
 | [0030](0030-authentication-tables.md)                  | Authentication tables                      | Accepted                                  |
+| [0031](0031-emails.md)                                 | Emails                                     | Accepted                                  |
 
 New ADRs start from [template.md](template.md).

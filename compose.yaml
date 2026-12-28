@@ -26,5 +26,17 @@ services:
       retries: 10
       start_period: 10s
 
+  mailpit:
+    # Catches every email of the API (ADR 0031): read them on http://localhost:8025. Nothing is
+    # delivered, and nothing is kept once the container stops. Its image has a health check.
+    image: axllent/mailpit:v1.35.1
+    environment:
+      # No request to GitHub to look for a newer version.
+      MP_DISABLE_VERSION_CHECK: 'true'
+    ports:
+      # Localhost only: the emails hold sign-in links.
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
 volumes:
   postgres-data:

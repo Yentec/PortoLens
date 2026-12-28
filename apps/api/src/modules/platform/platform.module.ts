@@ -6,6 +6,7 @@ import { AuditLog } from './application/audit-log.js';
 import { Clock } from './application/clock.js';
 import { CurrentTransaction } from './application/current-transaction.js';
 import { IdGenerator } from './application/id-generator.js';
+import { Mailer } from './application/mailer.js';
 import { RequestContext } from './application/request-context.js';
 import { UnitOfWork } from './application/unit-of-work.js';
 import { HealthController } from './http/health.controller.js';
@@ -15,12 +16,13 @@ import { IdempotencyStore } from './infrastructure/idempotency-store.js';
 import { PrismaService } from './infrastructure/prisma.service.js';
 import { PrismaAuditLog } from './infrastructure/prisma-audit-log.js';
 import { PrismaUnitOfWork } from './infrastructure/prisma-unit-of-work.js';
+import { SmtpMailer } from './infrastructure/smtp-mailer.js';
 import { SystemClock } from './infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
 
 /**
  * Cross-cutting building blocks (ADR 0011): database connection, unit of work, health probes,
- * request context, audit log, rate limit, clock and identifier generation. Other modules import
+ * request context, audit log, rate limit, emails, clock and identifier generation. Other modules import
  * PlatformModule to receive the exported ports. PrismaService is not exported on purpose: the
  * database is reached through the unit of work only (ADR 0021).
  */
@@ -40,7 +42,8 @@ import { UuidV7IdGenerator } from './infrastructure/uuid-v7-id-generator.js';
     { provide: AuditLog, useClass: PrismaAuditLog },
     { provide: Clock, useClass: SystemClock },
     { provide: IdGenerator, useClass: UuidV7IdGenerator },
+    { provide: Mailer, useClass: SmtpMailer },
   ],
-  exports: [AuditLog, Clock, CurrentTransaction, IdGenerator, RequestContext, UnitOfWork],
+  exports: [AuditLog, Clock, CurrentTransaction, IdGenerator, Mailer, RequestContext, UnitOfWork],
 })
 export class PlatformModule {}

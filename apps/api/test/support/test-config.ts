@@ -15,6 +15,9 @@ export function testConfig(environment: Readonly<Record<string, string>> = {}): 
   return loadConfig({
     DATABASE_URL: UNREACHABLE_DATABASE_URL,
     RATE_LIMIT_PER_MINUTE: '10000',
+    // Never used by startTestApp, which records the emails; unreachable like the database.
+    SMTP_URL: 'smtp://127.0.0.1:1',
+    MAIL_FROM: 'no-reply@portolens.test',
     ...environment,
   });
 }

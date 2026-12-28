@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { type SmtpServer, smtpUrlSchema } from './smtp-url.js';
+
 /**
  * Environment variables read by the API, validated once at startup (`.claude/rules/api.md`).
  * Each step adds the variables it consumes; document every new one in `.env.example`.
@@ -32,6 +34,10 @@ const environmentSchema = z.object({
     .transform(Number)
     .pipe(z.number().min(1).max(10_000))
     .default(300),
+  // Emails (ADR 0031). Both are required: a default would let a server start and lose them.
+  SMTP_URL: smtpUrlSchema,
+  // An address alone; the name is always Portolens.
+  MAIL_FROM: z.email(),
 });
 
 /**
@@ -52,6 +58,12 @@ export abstract class AppConfig {
   abstract readonly rateLimit: {
     /** Requests accepted from one address each minute. */
     readonly requestsPerMinute: number;
+  };
+  abstract readonly mail: {
+    /** Contains a password: never log it. */
+    readonly smtp: SmtpServer;
+    /** Address of the sender. */
+    readonly from: string;
   };
 }
 
@@ -92,10 +104,12 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     );
   }
 
-  const { PORT, DATABASE_URL, DATABASE_POOL_SIZE, RATE_LIMIT_PER_MINUTE } = result.data;
+  const { PORT, DATABASE_URL, DATABASE_POOL_SIZE, RATE_LIMIT_PER_MINUTE, SMTP_URL, MAIL_FROM } =
+    result.data;
   return Object.freeze({
     port: PORT,
     database: Object.freeze({ url: DATABASE_URL, poolSize: DATABASE_POOL_SIZE }),
     rateLimit: Object.freeze({ requestsPerMinute: RATE_LIMIT_PER_MINUTE }),
+    mail: Object.freeze({ smtp: SMTP_URL, from: MAIL_FROM }),
   });
 }
