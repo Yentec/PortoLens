@@ -6,6 +6,7 @@ import { Authentication } from './application/authentication.js';
 import { BreachedPasswords } from './application/breached-passwords.js';
 import { EmailQuota } from './application/email-quota.js';
 import { AuthController } from './http/auth.controller.js';
+import { AuthGuard } from './http/auth.guard.js';
 import { BetterAuth } from './infrastructure/better-auth.js';
 import { BetterAuthAuthentication } from './infrastructure/better-auth-authentication.js';
 import { PwnedPasswords } from './infrastructure/pwned-passwords.js';
@@ -16,6 +17,8 @@ import { PwnedPasswords } from './infrastructure/pwned-passwords.js';
   controllers: [AuthController],
   providers: [
     AccountEmails,
+    // Applied to every route by configureApp.
+    AuthGuard,
     BetterAuth,
     EmailQuota,
     { provide: Authentication, useClass: BetterAuthAuthentication },

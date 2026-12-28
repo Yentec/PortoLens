@@ -18,6 +18,7 @@ export const ERROR_CODES = [
   'PAYLOAD_TOO_LARGE',
   'RATE_LIMITED',
   'SERVICE_UNAVAILABLE',
+  'UNAUTHENTICATED',
   'UNSUPPORTED_MEDIA_TYPE',
   'VALIDATION_FAILED',
   // Business rules: one list per package or module.

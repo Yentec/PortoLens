@@ -40,6 +40,14 @@ export interface NewPassword {
 /** Values of the `Set-Cookie` headers to return to the client: they open or close its session. */
 export type SessionCookies = readonly string[];
 
+/** Who sends a request, as far as its cookie tells. */
+export interface Identity {
+  /** Undefined without a valid session. */
+  readonly userId: string | undefined;
+  /** To return in any case: the session was extended, or its cookie is of no use any more. */
+  readonly cookies: SessionCookies;
+}
+
 /**
  * Signs people up, in and out (ADR 0033). The HTTP layer only knows this port and the errors below; what
  * the authentication library answers never goes further than its implementation (ADR 0029).
@@ -101,6 +109,14 @@ export abstract class Authentication {
    * @throws DatabaseUnavailableError
    */
   abstract signIn(credentials: Credentials, client: AuthenticationClient): Promise<SessionCookies>;
+
+  /**
+   * Finds the session of the cookie, and extends it once a day. A session older than 30 days is closed,
+   * however recently it was used (ADR 0013).
+   *
+   * @throws DatabaseUnavailableError
+   */
+  abstract identify(client: AuthenticationClient): Promise<Identity>;
 
   /**
    * Closes the session of the cookie, if there is one.

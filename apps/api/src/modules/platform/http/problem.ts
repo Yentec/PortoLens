@@ -6,6 +6,7 @@ import { DomainError } from '@portolens/primitives';
 
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { NotFoundError } from '../application/not-found.error.js';
+import { UnauthenticatedError } from '../application/unauthenticated.error.js';
 import { IdempotencyKeyError, type IdempotencyKeyErrorCode } from './idempotency-key.js';
 import { ValidationFailedError } from './validation-failed.error.js';
 
@@ -57,6 +58,10 @@ export function toProblem(exception: unknown): Problem {
   if (exception instanceof ValidationFailedError) {
     const body = problemDetails(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED');
     return { body: { ...body, errors: [...exception.errors] } };
+  }
+
+  if (exception instanceof UnauthenticatedError) {
+    return { body: problemDetails(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED') };
   }
 
   // The same answer as an unknown route: the client learns nothing about what exists.

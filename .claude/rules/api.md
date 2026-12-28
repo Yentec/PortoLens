@@ -75,6 +75,9 @@ paths:
   the call sends an email. Never mount its handler, nor return its answers or errors as they are.
   `AuthDatabase` (authentication tables, outside of the unit of work) is for `identity` only.
   Upgrade `better-auth` alone, in its own commit, and run the integration tests.
+- Guards (ADR 0034): every route requires a session (`AuthGuard`, 401 `UNAUTHENTICATED`) unless it is
+  `@Public()` (`platform/http/public.ts`), which `test/guards.api.spec.ts` lists. The user is
+  `RequestContext.userId`, never taken from the request.
 - Authentication routes (ADR 0033): controllers call the port `Authentication`; only
   `BetterAuthAuthentication` calls Better Auth, translates its errors, and turns an outage
   (`AuthDatabase.isOutage`) into `DatabaseUnavailableError`. A refused password or link answers 422:

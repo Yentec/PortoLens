@@ -34,6 +34,7 @@
     "RESET_TOKEN_INVALID": "Ce lien n’est pas valide ou a expiré. Demandez-en un nouveau.",
     "SERVICE_UNAVAILABLE": "Le service est momentanément indisponible. Veuillez réessayer dans un instant.",
     "TIME_ZONE_INVALID": "Ce fuseau horaire n’est pas pris en charge.",
+    "UNAUTHENTICATED": "Veuillez vous connecter pour continuer.",
     "UNSUPPORTED_MEDIA_TYPE": "Le format des données envoyées n’est pas pris en charge.",
     "VALIDATION_FAILED": "Certaines informations saisies ne sont pas valides.",
     "VERIFICATION_TOKEN_INVALID": "Ce lien n’est pas valide ou a expiré. Connectez-vous pour en recevoir un nouveau."

@@ -9,13 +9,11 @@ import {
   verifyEmailRequestSchema,
 } from '@portolens/contracts';
 
+import { Public } from '../../platform/http/public.js';
 import { LimitAuthentication } from '../../platform/http/rate-limit.js';
 import { createZodDto } from '../../platform/http/zod-dto.js';
-import {
-  Authentication,
-  type AuthenticationClient,
-  type SessionCookies,
-} from '../application/authentication.js';
+import { Authentication } from '../application/authentication.js';
+import { clientOf, setCookies } from './authentication-client.js';
 
 class SignUpBody extends createZodDto(signUpRequestSchema) {}
 
@@ -31,6 +29,7 @@ class SignInBody extends createZodDto(signInRequestSchema) {}
  * Accounts and sessions (ADR 0033). No `Idempotency-Key`: these routes act in no workspace, and
  * sending one of these requests again is harmless (ADR 0023).
  */
+@Public()
 @Controller('v1/auth')
 export class AuthController {
   constructor(private readonly authentication: Authentication) {}
@@ -90,17 +89,4 @@ export class AuthController {
   ): Promise<void> {
     setCookies(response, await this.authentication.signOut(clientOf(request)));
   }
-}
-
-/** `ip` is the address that the rate limit counts too: Express follows `trust proxy` (ADR 0026). */
-function clientOf(request: IncomingMessage & { ip?: string }): AuthenticationClient {
-  return {
-    address: request.ip,
-    userAgent: request.headers['user-agent'],
-    cookie: request.headers.cookie,
-  };
-}
-
-function setCookies(response: ServerResponse, cookies: SessionCookies): void {
-  response.setHeader('Set-Cookie', cookies);
 }

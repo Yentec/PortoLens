@@ -1,6 +1,7 @@
 import type { NestApplicationOptions } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
+import { AuthGuard } from './modules/identity/http/auth.guard.js';
 import { IdGenerator } from './modules/platform/application/id-generator.js';
 import { RequestContext } from './modules/platform/application/request-context.js';
 import { UnitOfWork } from './modules/platform/application/unit-of-work.js';
@@ -53,8 +54,9 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
 
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
 
-  // Before authentication and transactions: refusing a request must cost nothing (ADR 0026).
-  app.useGlobalGuards(app.get(RateLimitGuard));
+  // In this order: refusing a request that comes too often must cost nothing, not even a session
+  // lookup (ADR 0026). Then every route needs a session, unless it is @Public() (ADR 0034).
+  app.useGlobalGuards(app.get(RateLimitGuard), app.get(AuthGuard));
 
   // A request that acts for a tenant is one transaction, committed before its response (ADR 0021).
   // Inside it, a POST runs once per idempotency key: the key is committed with the writes (ADR 0023).

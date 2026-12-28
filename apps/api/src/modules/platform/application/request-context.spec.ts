@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { NoRequestContextError, NoTenantError, RequestContext } from './request-context.js';
+import {
+  AlreadyAuthenticatedError,
+  NoRequestContextError,
+  NoTenantError,
+  NoUserError,
+  RequestContext,
+} from './request-context.js';
 
 describe('RequestContext', () => {
   const context = new RequestContext();
@@ -37,6 +43,45 @@ describe('RequestContext', () => {
     context.run({ requestId: 'request-a' }, () => undefined);
 
     expect(() => context.requestId).toThrow(NoRequestContextError);
+  });
+
+  it('gives the user to what follows, once a guard knows it', async () => {
+    const seen = await context.run({ requestId: 'request-a' }, async () => {
+      // As NestJS does: the guard has returned when the controller runs.
+      await (async () => {
+        await Promise.resolve();
+        context.authenticatedAs('user-a');
+      })();
+      return context.userId;
+    });
+
+    expect(seen).toBe('user-a');
+  });
+
+  it('never gives the user of a request to another one, even from the same scope', () => {
+    const scope = { requestId: 'request-a' };
+    context.run(scope, () => {
+      context.authenticatedAs('user-a');
+    });
+
+    expect(() => context.run(scope, () => context.userId)).toThrow(NoUserError);
+  });
+
+  it('refuses to change the user of a request', () => {
+    const changing = () =>
+      context.run({ requestId: 'request-a' }, () => {
+        context.authenticatedAs('user-a');
+        context.authenticatedAs('user-b');
+      });
+
+    expect(changing).toThrow(AlreadyAuthenticatedError);
+  });
+
+  it('neither reads nor records a user outside of a request', () => {
+    expect(() => context.userId).toThrow(NoRequestContextError);
+    expect(() => {
+      context.authenticatedAs('user-a');
+    }).toThrow(NoRequestContextError);
   });
 
   it('gives the tenant of the request to everything the request starts', async () => {

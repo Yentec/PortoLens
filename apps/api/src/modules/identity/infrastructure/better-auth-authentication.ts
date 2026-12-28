@@ -5,6 +5,7 @@ import { isAPIError } from 'better-auth/api';
 import { z } from 'zod';
 
 import { AuthDatabase } from '../../platform/application/auth-database.js';
+import { Clock } from '../../platform/application/clock.js';
 import { DatabaseUnavailableError } from '../../platform/application/database-unavailable.error.js';
 import { describeError } from '../../platform/application/describe-error.js';
 import {
@@ -13,6 +14,7 @@ import {
   type Credentials,
   type EmailConfirmation,
   type ForgottenPassword,
+  type Identity,
   type NewPassword,
   type SessionCookies,
 } from '../application/authentication.js';
@@ -32,6 +34,12 @@ import { BetterAuth, CLIENT_IP_HEADER } from './better-auth.js';
  * which many requests could measure (ADR 0033).
  */
 const MINIMUM_DURATION_MS = 300;
+
+/** Better Auth only knows a sliding lifetime: a session used every week would never end (ADR 0013). */
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** With a status 401: the session was closed while Better Auth was extending it. */
+const FAILED_TO_GET_SESSION = 'FAILED_TO_GET_SESSION';
 
 /** Two sign-ups with one new address at the same time: the second one cannot create the account. */
 const FAILED_TO_CREATE_USER = 'FAILED_TO_CREATE_USER';
@@ -64,6 +72,7 @@ export class BetterAuthAuthentication extends Authentication {
     private readonly auth: BetterAuth,
     private readonly database: AuthDatabase,
     private readonly breachedPasswords: BreachedPasswords,
+    private readonly clock: Clock,
   ) {
     super();
   }
@@ -161,8 +170,34 @@ export class BetterAuthAuthentication extends Authentication {
     }
   }
 
-  async signOut({ cookie }: AuthenticationClient): Promise<SessionCookies> {
-    const headers = new Headers(cookie === undefined ? {} : { cookie });
+  async identify(client: AuthenticationClient): Promise<Identity> {
+    const { response, headers } = await this.readSession(client);
+    if (response === null) {
+      return { userId: undefined, cookies: headers.getSetCookie() };
+    }
+    if (this.clock.now().getTime() - response.session.createdAt.getTime() >= SESSION_MAX_AGE_MS) {
+      return { userId: undefined, cookies: await this.signOut(client) };
+    }
+    return { userId: response.user.id, cookies: headers.getSetCookie() };
+  }
+
+  private async readSession(client: AuthenticationClient) {
+    try {
+      return await this.auth.api.getSession({ headers: cookieHeader(client), returnHeaders: true });
+    } catch (error) {
+      if (
+        isAPIError(error) &&
+        error.statusCode === 401 &&
+        codeOf(error) === FAILED_TO_GET_SESSION
+      ) {
+        return { response: null, headers: new Headers() };
+      }
+      throw this.translate(error);
+    }
+  }
+
+  async signOut(client: AuthenticationClient): Promise<SessionCookies> {
+    const headers = cookieHeader(client);
     try {
       const signedOut = await this.auth.api.signOut({ headers, returnHeaders: true });
       // Better Auth answers the same when it could not delete the session.
@@ -194,6 +229,10 @@ export class BetterAuthAuthentication extends Authentication {
     }
     return error;
   }
+}
+
+function cookieHeader({ cookie }: AuthenticationClient): Headers {
+  return new Headers(cookie === undefined ? {} : { cookie });
 }
 
 function codeOf(error: unknown): string | undefined {

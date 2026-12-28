@@ -34,6 +34,7 @@
     "RESET_TOKEN_INVALID": "This link is not valid or has expired. Ask for a new one.",
     "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again in a moment.",
     "TIME_ZONE_INVALID": "This time zone is not supported.",
+    "UNAUTHENTICATED": "Please sign in to continue.",
     "UNSUPPORTED_MEDIA_TYPE": "The format of the data sent is not supported.",
     "VALIDATION_FAILED": "Some of the information entered is not valid.",
     "VERIFICATION_TOKEN_INVALID": "This link is not valid or has expired. Sign in to receive a new one."

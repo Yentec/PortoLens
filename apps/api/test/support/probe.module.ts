@@ -18,6 +18,7 @@ import { DomainError, Money } from '@portolens/primitives';
 import { z } from 'zod';
 
 import { RequestContext } from '../../src/modules/platform/application/request-context.js';
+import { Public } from '../../src/modules/platform/http/public.js';
 import { createZodDto } from '../../src/modules/platform/http/zod-dto.js';
 import { PlatformModule } from '../../src/modules/platform/platform.module.js';
 import { PROBE_TENANT_HEADER, TenantProbeController } from './tenant-probe.controller.js';
@@ -59,6 +60,7 @@ class ValidatedBody extends createZodDto(
 export const RECEIVED_INPUTS: unknown[] = [];
 
 /** Routes that exercise the platform from end to end. Test code only: never part of the API. */
+@Public()
 @Controller('probe')
 class ProbeController {
   constructor(private readonly requestContext: RequestContext) {}
@@ -138,7 +140,21 @@ class ProbeController {
   }
 }
 
-@Module({ imports: [PlatformModule], controllers: [ProbeController, TenantProbeController] })
+/** Declares nothing about sessions, as the routes of a business module do. */
+@Controller('probe/session')
+class SessionProbeController {
+  constructor(private readonly requestContext: RequestContext) {}
+
+  @Get()
+  read(): { userId: string } {
+    return { userId: this.requestContext.userId };
+  }
+}
+
+@Module({
+  imports: [PlatformModule],
+  controllers: [ProbeController, SessionProbeController, TenantProbeController],
+})
 export class ProbeModule implements NestModule {
   constructor(private readonly requestContext: RequestContext) {}
 
