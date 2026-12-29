@@ -5,6 +5,8 @@ import { ApiError } from '../api/api-errors';
 import type { ApiPath, ResponseSchema } from '../api/api-fetch';
 import { errorMessage } from '../api/error-message';
 import { useApiPost } from '../api/use-api-post';
+import { Alert } from '../ui/alert';
+import { Button } from '../ui/button';
 import { InvalidFields } from './invalid-fields';
 import { fieldsOf, readForm, type RequestSchema } from './read-form';
 
@@ -81,13 +83,17 @@ export function ApiForm<Body extends object, Answer>({
 
   return (
     // noValidate: the browser would answer first, in its own language.
-    <form ref={form} noValidate onSubmit={submit}>
+    <form
+      ref={form}
+      noValidate
+      onSubmit={submit}
+      className="grid max-w-md justify-items-start gap-4"
+    >
       <InvalidFields value={invalidFields}>{children}</InvalidFields>
-      {problem !== undefined && <p role="alert">{problem}</p>}
-      {/* Not `disabled`, which would lose the focus. */}
-      <button type="submit" aria-disabled={post.isPending}>
+      {problem !== undefined && <Alert>{problem}</Alert>}
+      <Button type="submit" isPending={post.isPending}>
         {submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

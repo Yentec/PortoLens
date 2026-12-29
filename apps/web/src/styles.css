@@ -13,6 +13,8 @@
   /* Separations only: too pale to be the only sign of something. */
   --color-line: light-dark(#d5d9de, #363c45);
   --color-accent: light-dark(#1f5fbf, #8ab8ff);
+  /* Text on the accent colour. */
+  --color-on-accent: light-dark(#ffffff, #10151c);
   --color-danger: light-dark(#b3261e, #ff9d94);
 
   --font-sans: system-ui, sans-serif;
@@ -31,6 +33,12 @@
     @apply text-accent underline;
   }
 
+  /* Here rather than in a component: every field looks the same, whatever its type. */
+  input:not([type='checkbox']),
+  select {
+    @apply rounded-md border border-muted bg-page px-3 py-2 aria-invalid:border-danger;
+  }
+
   /* The same for everything that the keyboard reaches. */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
@@ -39,44 +47,5 @@
   /* The button that Edge adds to password fields: `PasswordField` has its own, for every browser. */
   ::-ms-reveal {
     display: none;
-  }
-}
-
-/* What the forms of lot 4 looked like, until each one is made of the components of `src/ui`. */
-@layer base {
-  button,
-  select,
-  input:not([type='checkbox']) {
-    @apply rounded-md border border-muted px-3 py-2;
-  }
-
-  form,
-  .field {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  form {
-    gap: 1rem;
-    justify-items: start;
-  }
-
-  .field {
-    justify-self: stretch;
-  }
-
-  input[aria-invalid='true'],
-  select[aria-invalid='true'] {
-    border-color: var(--color-danger);
-  }
-
-  [aria-disabled='true'] {
-    opacity: 0.6;
-  }
-
-  [role='alert'],
-  .field-error {
-    border-inline-start: 0.25rem solid var(--color-danger);
-    padding-inline-start: 0.75rem;
   }
 }

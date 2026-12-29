@@ -13,8 +13,8 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <label>
-      {t('language.label')}{' '}
+    <label className="flex items-center gap-2">
+      {t('language.label')}
       <select
         value={i18n.resolvedLanguage}
         onChange={(event) => void change(event.target.value as Language)}

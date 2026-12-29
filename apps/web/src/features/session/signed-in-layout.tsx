@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { errorMessage } from '../../api/error-message';
 import { useApiPost } from '../../api/use-api-post';
+import { Alert } from '../../ui/alert';
+import { Button } from '../../ui/button';
 import { useChangeSession } from './use-change-session';
 
 const signedInRoute = getRouteApi('/signed-in');
@@ -17,25 +19,28 @@ export function SignedInLayout() {
 
   return (
     <>
-      <section aria-label={t('session.label')}>
-        <span>{t('session.signedInAs', { email: me.user.email })}</span>{' '}
-        <button
-          type="button"
-          aria-disabled={signOut.isPending}
-          onClick={() => {
-            signOut.mutate(
-              {},
-              {
-                onSuccess: () => {
-                  changeSession('/sign-in');
+      <section aria-label={t('session.label')} className="mb-6 space-y-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <span className="wrap-anywhere text-muted">
+            {t('session.signedInAs', { email: me.user.email })}
+          </span>
+          <Button
+            isPending={signOut.isPending}
+            onClick={() => {
+              signOut.mutate(
+                {},
+                {
+                  onSuccess: () => {
+                    changeSession('/sign-in');
+                  },
                 },
-              },
-            );
-          }}
-        >
-          {t('session.signOut')}
-        </button>
-        {signOut.isError && <p role="alert">{errorMessage(signOut.error, t)}</p>}
+              );
+            }}
+          >
+            {t('session.signOut')}
+          </Button>
+        </div>
+        {signOut.isError && <Alert>{errorMessage(signOut.error, t)}</Alert>}
       </section>
       <Outlet />
     </>

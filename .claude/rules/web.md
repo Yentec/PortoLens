@@ -28,7 +28,9 @@ paths:
   address itself, and works with or without a session.
 - Styles (ADR 0042): Tailwind classes, with the colours of `src/styles.css` only (`text-muted`, never
   `text-gray-500`, which gives no style and no error). Elements of the browser first (`<dialog>`,
-  `<select>`); what several pages share is a component of `src/ui`, created with its first use. A colour is
+  `<select>`); what several pages share is a component of `src/ui`, created with its first use: `Button`
+  (`type="submit"` stands out, `isPending` during its request) and `Alert`, never a bare `<button>` nor
+  `role="alert"`. A colour is
   never the only sign of something. Never write a `style` attribute in HTML nor add a `<style>`: the CSP will refuse them.
 - Accessibility (ADR 0042): a new page joins `PAGES` in `src/accessibility.spec.tsx`. A state that changes much
   of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Check the

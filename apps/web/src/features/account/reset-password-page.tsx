@@ -11,6 +11,7 @@ import { ApiForm } from '../../forms/api-form';
 import { PasswordField } from '../../forms/password-field';
 import { useLanguage } from '../../i18n/use-language';
 import { Page } from '../../layout/page';
+import { Alert } from '../../ui/alert';
 import { useChangeSession } from '../session/use-change-session';
 import { useEmailedToken } from './use-emailed-token';
 
@@ -29,7 +30,7 @@ export function ResetPasswordPage() {
   return (
     <Page title={t('resetPassword.title')}>
       {token === null ? (
-        <p role="alert">{t('resetPassword.noToken')}</p>
+        <Alert>{t('resetPassword.noToken')}</Alert>
       ) : (
         <ApiForm
           request={resetPasswordRequestSchema}

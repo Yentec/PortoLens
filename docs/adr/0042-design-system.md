@@ -38,11 +38,13 @@ times, then used with the keyboard in Edge, under a strict CSP, in both themes:
 
 - **Tailwind 4**, whose style sheet is written by the build: nothing runs in the browser, and the CSP has
   nothing to refuse.
-- **The colours have the name of their role** (`page`, `ink`, `muted`, `line`, `accent`, `danger`) and are
+- **The colours have the name of their role** (`page`, `ink`, `muted`, `line`, `accent`, `on-accent`, `danger`) and are
   written once, for both themes, in `src/styles.css`. The palette of Tailwind is removed: its colours
   have no dark version.
 - **The theme is the one of the device**, without a setting: `light-dark()` chooses. This needs a
   browser of the middle of 2024 or later.
+- **Links, fields and the focus have their look in the base of `src/styles.css`**, not in a component: a new
+  type of field cannot look different by omission.
 - Prettier sorts the classes (`prettier-plugin-tailwindcss`), with `npm run format`.
 
 ### Appearance
@@ -80,4 +82,3 @@ times, then used with the keyboard in Edge, under a strict CSP, in both themes:
 - A class that does not exist, such as `text-red-500`, gives no error, only no style.
 - The choice of a time zone does not search inside the names; the one of the browser is chosen from the
   start (0036).
-- The forms of lot 4 keep their former styles, at the end of `src/styles.css`, until they use components.

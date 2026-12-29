@@ -23,15 +23,16 @@ export function PasswordField(props: PasswordFieldProps) {
         isRule={props.autoComplete === 'new-password'}
         type={isShown ? 'text' : 'password'}
       />
-      <label>
+      <label className="flex items-center gap-2">
         {/* Without a name: it is not part of the request. */}
         <input
           type="checkbox"
+          className="size-4 accent-accent"
           checked={isShown}
           onChange={(event) => {
             setIsShown(event.target.checked);
           }}
-        />{' '}
+        />
         {t('password.show')}
       </label>
     </>

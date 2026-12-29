@@ -31,7 +31,7 @@ export function Field({ name, label, expected, isRule = false, children }: Field
   const isExplained = isInvalid || isRule;
 
   return (
-    <div className="field">
+    <div className="grid gap-1 justify-self-stretch">
       <label htmlFor={id}>{label}</label>
       {children({
         id,
@@ -40,7 +40,10 @@ export function Field({ name, label, expected, isRule = false, children }: Field
         'aria-describedby': isExplained ? `${id}-expected` : undefined,
       })}
       {isExplained && (
-        <p id={`${id}-expected`} className={isInvalid ? 'field-error' : undefined}>
+        <p
+          id={`${id}-expected`}
+          className={isInvalid ? 'border-s-4 border-danger ps-3 text-sm' : 'text-sm text-muted'}
+        >
           {expected}
         </p>
       )}

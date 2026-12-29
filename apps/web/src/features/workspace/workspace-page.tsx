@@ -13,7 +13,7 @@ export function WorkspacePage() {
   return (
     <Page title={name}>
       <dl>
-        <dt>{t('workspace.timezone')}</dt>
+        <dt className="text-sm text-muted">{t('workspace.timezone')}</dt>
         <dd>{timezone}</dd>
       </dl>
     </Page>

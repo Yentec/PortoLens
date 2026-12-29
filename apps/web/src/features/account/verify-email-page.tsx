@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiForm } from '../../forms/api-form';
 import { PasswordField } from '../../forms/password-field';
 import { Page } from '../../layout/page';
+import { Alert } from '../../ui/alert';
 import { useChangeSession } from '../session/use-change-session';
 import { useEmailedToken } from './use-emailed-token';
 
@@ -20,7 +21,7 @@ export function VerifyEmailPage() {
   return (
     <Page title={t('verifyEmail.title')}>
       {token === null ? (
-        <p role="alert">{t('verifyEmail.noToken')}</p>
+        <Alert>{t('verifyEmail.noToken')}</Alert>
       ) : (
         <>
           <p>{t('verifyEmail.explanation')}</p>
