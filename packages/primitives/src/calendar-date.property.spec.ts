@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CalendarDate } from './calendar-date.js';
@@ -23,16 +23,16 @@ const utcMidnight = fc
 const calendarDate = utcMidnight.map((value) => CalendarDate.fromUtcDate(value));
 
 describe('CalendarDate properties', () => {
-  it('converts to and from a Date at midnight UTC without changing the day', () => {
-    fc.assert(
+  it('converts to and from a Date at midnight UTC without changing the day', async () => {
+    await fc.assert(
       fc.property(utcMidnight, (value) => {
         expect(CalendarDate.fromUtcDate(value).toUtcDate().getTime()).toBe(value.getTime());
       }),
     );
   });
 
-  it('prints the same day as the UTC ISO string of the Date', () => {
-    fc.assert(
+  it('prints the same day as the UTC ISO string of the Date', async () => {
+    await fc.assert(
       fc.property(utcMidnight, (value) => {
         const parsed = CalendarDate.fromUtcDate(value);
         expect(parsed.toString()).toBe(value.toISOString().slice(0, 10));
@@ -45,16 +45,16 @@ describe('CalendarDate properties', () => {
     );
   });
 
-  it('reads back its own string unchanged (round trip)', () => {
-    fc.assert(
+  it('reads back its own string unchanged (round trip)', async () => {
+    await fc.assert(
       fc.property(calendarDate, (value) => {
         expect(CalendarDate.parse(value.toString()).equals(value)).toBe(true);
       }),
     );
   });
 
-  it('orders dates like the instants of their midnight UTC', () => {
-    fc.assert(
+  it('orders dates like the instants of their midnight UTC', async () => {
+    await fc.assert(
       fc.property(calendarDate, calendarDate, (a, b) => {
         const difference = a.toUtcDate().getTime() - b.toUtcDate().getTime();
         const expected = difference < 0 ? -1 : difference > 0 ? 1 : 0;
@@ -66,7 +66,7 @@ describe('CalendarDate properties', () => {
     );
   });
 
-  it('accepts a year-month-day exactly when the Gregorian calendar has that day', () => {
+  it('accepts a year-month-day exactly when the Gregorian calendar has that day', async () => {
     // Biased towards the tricky cases (century years, February, the last days of a month),
     // which uniform sampling would almost never reach.
     const parts = fc.tuple(
@@ -78,7 +78,7 @@ describe('CalendarDate properties', () => {
       fc.oneof(fc.integer({ min: 1, max: 31 }), fc.integer({ min: 28, max: 31 })),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(parts, ([year, month, day]) => {
         // Date rolls an overflowing day into the next month: the day exists if nothing rolled.
         const probe = new Date(0);

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CalendarDate } from './calendar-date.js';
@@ -39,8 +39,8 @@ const instant = fc.date({
 });
 
 describe('CalendarDate.fromInstant properties', () => {
-  it('gives the same date as Temporal for any instant in any time zone', () => {
-    fc.assert(
+  it('gives the same date as Temporal for any instant in any time zone', async () => {
+    await fc.assert(
       fc.property(instant, timeZone, (value, zone) => {
         const expected = Temporal.Instant.fromEpochMilliseconds(value.getTime())
           .toZonedDateTimeISO(zone)
@@ -52,8 +52,8 @@ describe('CalendarDate.fromInstant properties', () => {
     );
   });
 
-  it('gives the UTC day of the instant in the UTC time zone', () => {
-    fc.assert(
+  it('gives the UTC day of the instant in the UTC time zone', async () => {
+    await fc.assert(
       fc.property(instant, (value) => {
         expect(CalendarDate.fromInstant(value, 'UTC').toString()).toBe(
           value.toISOString().slice(0, 10),

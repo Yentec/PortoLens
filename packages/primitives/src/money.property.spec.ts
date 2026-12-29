@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { Money } from './money.js';
@@ -25,8 +25,8 @@ const eurFromCents = (value: bigint): Money => Money.of(formatCents(value), 'EUR
 const money = cents.map(eurFromCents);
 
 describe('Money properties', () => {
-  it('reads back its own amount unchanged (round trip)', () => {
-    fc.assert(
+  it('reads back its own amount unchanged (round trip)', async () => {
+    await fc.assert(
       fc.property(money, (value) => {
         const copy = Money.of(value.amount, value.currency);
         expect(copy.equals(value)).toBe(true);
@@ -35,24 +35,24 @@ describe('Money properties', () => {
     );
   });
 
-  it('formats every amount with exactly the currency scale', () => {
-    fc.assert(
+  it('formats every amount with exactly the currency scale', async () => {
+    await fc.assert(
       fc.property(cents, (value) => {
         expect(eurFromCents(value).amount).toBe(formatCents(value));
       }),
     );
   });
 
-  it('M2: reads the 4-decimal NUMERIC(19,4) form of an amount as the same amount', () => {
-    fc.assert(
+  it('M2: reads the 4-decimal NUMERIC(19,4) form of an amount as the same amount', async () => {
+    await fc.assert(
       fc.property(money, (value) => {
         expect(Money.of(`${value.amount}00`, 'EUR').equals(value)).toBe(true);
       }),
     );
   });
 
-  it('adds and subtracts exactly, like integer cents', () => {
-    fc.assert(
+  it('adds and subtracts exactly, like integer cents', async () => {
+    await fc.assert(
       fc.property(cents, cents, (a, b) => {
         expect(eurFromCents(a).add(eurFromCents(b)).amount).toBe(formatCents(a + b));
         expect(eurFromCents(a).subtract(eurFromCents(b)).amount).toBe(formatCents(a - b));
@@ -60,8 +60,8 @@ describe('Money properties', () => {
     );
   });
 
-  it('adds commutatively and associatively', () => {
-    fc.assert(
+  it('adds commutatively and associatively', async () => {
+    await fc.assert(
       fc.property(money, money, money, (a, b, c) => {
         expect(a.add(b).equals(b.add(a))).toBe(true);
         expect(
@@ -74,8 +74,8 @@ describe('Money properties', () => {
     );
   });
 
-  it('cancels an amount with its opposite and subtracts as adding the opposite', () => {
-    fc.assert(
+  it('cancels an amount with its opposite and subtracts as adding the opposite', async () => {
+    await fc.assert(
       fc.property(money, money, (a, b) => {
         expect(a.add(a.negate()).isZero()).toBe(true);
         expect(a.subtract(b).equals(a.add(b.negate()))).toBe(true);
@@ -84,8 +84,8 @@ describe('Money properties', () => {
     );
   });
 
-  it('never gives a negative absolute value', () => {
-    fc.assert(
+  it('never gives a negative absolute value', async () => {
+    await fc.assert(
       fc.property(money, (value) => {
         expect(value.abs().isNegative()).toBe(false);
         expect(value.abs().equals(value.negate().abs())).toBe(true);
@@ -93,7 +93,7 @@ describe('Money properties', () => {
     );
   });
 
-  it('sums a list exactly, whatever the order of its items', () => {
+  it('sums a list exactly, whatever the order of its items', async () => {
     const listAndShuffle = fc
       .array(cents, { maxLength: 20 })
       .chain((values) =>
@@ -103,7 +103,7 @@ describe('Money properties', () => {
         ),
       );
 
-    fc.assert(
+    await fc.assert(
       fc.property(listAndShuffle, ([values, shuffled]) => {
         const expected = formatCents(values.reduce((total, value) => total + value, 0n));
         expect(Money.sum('EUR', values.map(eurFromCents)).amount).toBe(expected);
@@ -112,8 +112,8 @@ describe('Money properties', () => {
     );
   });
 
-  it('compares and tests equality like integer cents', () => {
-    fc.assert(
+  it('compares and tests equality like integer cents', async () => {
+    await fc.assert(
       fc.property(cents, cents, (a, b) => {
         const expected = a < b ? -1 : a > b ? 1 : 0;
         expect(eurFromCents(a).compare(eurFromCents(b))).toBe(expected);
@@ -122,8 +122,8 @@ describe('Money properties', () => {
     );
   });
 
-  it('gives the sign of integer cents', () => {
-    fc.assert(
+  it('gives the sign of integer cents', async () => {
+    await fc.assert(
       fc.property(cents, (value) => {
         const amount = eurFromCents(value);
         expect(amount.isPositive()).toBe(value > 0n);
