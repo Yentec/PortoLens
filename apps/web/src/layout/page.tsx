@@ -25,11 +25,12 @@ export function Page({ title, children }: PageProps) {
   }, [tabTitle]);
 
   return (
-    <>
-      <h1 ref={heading} tabIndex={-1}>
+    <div className="space-y-4">
+      {/* No outline: the application moves the focus here, nobody did with the keyboard. */}
+      <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">
         {title}
       </h1>
       {children}
-    </>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 # 0036. Web application: routing, session and forms
 
-- Status: Accepted
+- Status: Accepted, style sheet replaced by [0042](0042-design-system.md)
 - Date: 2026-12-28
 
 ## Context

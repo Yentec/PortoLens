@@ -3,7 +3,7 @@ paths:
   - 'apps/web/**'
 ---
 
-# Web app rules (ADR 0012, 0014, 0027, 0036)
+# Web app rules (ADR 0012, 0014, 0027, 0036, 0042)
 
 - Server state goes through TanStack Query; API calls use relative URLs (`/api/…`), never an
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
@@ -26,6 +26,13 @@ paths:
   then opens a page, or stays on the current one without an argument.
 - A page opened by an email (`EMAIL_LINK_PATHS`) reads its token with `useEmailedToken`, never from the
   address itself, and works with or without a session.
+- Styles (ADR 0042): Tailwind classes, with the colours of `src/styles.css` only (`text-muted`, never
+  `text-gray-500`, which gives no style and no error). Elements of the browser first (`<dialog>`,
+  `<select>`); what several pages share is a component of `src/ui`, created with its first use. A colour is
+  never the only sign of something. Never write a `style` attribute in HTML nor add a `<style>`: the CSP will refuse them.
+- Accessibility (ADR 0042): a new page joins `PAGES` in `src/accessibility.spec.tsx`. A state that changes much
+  of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Check the
+  contrasts in a browser, in both themes, when a colour changes.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
 - Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
   are formatted with `Intl`.

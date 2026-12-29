@@ -57,7 +57,7 @@ receive code. These rules apply to every task.
 
 ```
 apps/api            @portolens/api — NestJS 12 (ESM), Vitest + supertest
-apps/web            @portolens/web — React 19 + Vite 8, i18next, TanStack Query and Router, Vitest + jsdom
+apps/web            @portolens/web — React 19 + Vite 8, Tailwind 4, i18next, TanStack Query and Router, Vitest + jsdom
 packages/primitives @portolens/primitives — Money, Currency, CalendarDate, time zones (decimal.js)
 packages/contracts  @portolens/contracts — Zod HTTP schemas and error codes shared by api and web
 docs/adr            architecture decision records

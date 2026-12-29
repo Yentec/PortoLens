@@ -9,6 +9,9 @@
     "source.fixAll.eslint": "explicit"
   },
 
+  // The style sheet uses rules of Tailwind (@theme, @apply), which the CSS checks of VS Code do not know.
+  "css.lint.unknownAtRules": "ignore",
+
   // Prettier does not handle Prisma schemas: use the Prisma extension for them.
   "[prisma]": {
     "editor.defaultFormatter": "Prisma.prisma"

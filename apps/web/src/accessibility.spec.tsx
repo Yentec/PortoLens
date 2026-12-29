@@ -1,0 +1,75 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { createApp } from './create-app';
+import { accessibilityProblems } from './test/accessibility';
+import { mockApi } from './test/mock-api';
+import { renderApp } from './test/render-app';
+import { heading, press } from './test/screen';
+import { noSession, signedIn, signedInWithWorkspace, WORKSPACE } from './test/session';
+
+/** Every page of the application: its route, its heading, and an address that opens it. */
+const PAGES = [
+  { route: '/sign-in', title: 'Sign in', me: noSession },
+  { route: '/sign-up', title: 'Create an account', me: noSession },
+  { route: '/forgot-password', title: 'Forgotten password', me: noSession },
+  {
+    route: '/verify-email',
+    path: '/verify-email#token=a-token',
+    title: 'Confirm your address',
+    me: noSession,
+  },
+  {
+    route: '/reset-password',
+    path: '/reset-password#token=a-token',
+    title: 'Choose a new password',
+    me: noSession,
+  },
+  { route: '/workspaces/new', title: 'Create your workspace', me: signedIn },
+  {
+    route: '/workspaces/$workspaceId',
+    path: `/workspaces/${WORKSPACE.id}`,
+    title: WORKSPACE.name,
+    me: signedInWithWorkspace,
+  },
+];
+
+describe('accessibility (ADR 0042)', () => {
+  it.each(PAGES)('finds nothing wrong in $route', async ({ route, path = route, title, me }) => {
+    mockApi({
+      'GET /api/v1/me': me,
+      [`GET /api/v1/workspaces/${WORKSPACE.id}`]: () => Response.json(WORKSPACE),
+    });
+
+    renderApp(path);
+    await heading(title);
+
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in a form that was refused', async () => {
+    mockApi({ 'GET /api/v1/me': noSession });
+    renderApp('/sign-up');
+    await heading('Create an account');
+
+    press('Create my account');
+    await screen.findByRole('alert');
+
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in the page of an unknown address', async () => {
+    renderApp('/nowhere');
+    await heading('Page not found');
+
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('checks every page of the router', () => {
+    const { router } = createApp();
+
+    // The home page only leads to another one.
+    const routes = Object.keys(router.routesByPath).filter((route) => route !== '/');
+    expect(PAGES.map(({ route }) => route).sort()).toEqual(routes.sort());
+  });
+});
