@@ -44,7 +44,8 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0036](0036-web-routing-and-session.md)                | Web application: routing, session, forms   | Accepted                                       |
 | [0037](0037-invariant-identifiers.md)                  | Invariant identifiers                      | Accepted                                       |
 | [0038](0038-entity-versions.md)                        | Entity versions                            | Accepted                                       |
-| [0039](0039-amounts-and-dates-in-contracts.md)         | Amounts and dates in the contracts         | Accepted                                       |
+| [0039](0039-amounts-and-dates-in-contracts.md)         | Amounts and dates in the contracts         | Accepted, earliest date added by 0041          |
 | [0040](0040-categories.md)                             | Categories                                 | Accepted                                       |
+| [0041](0041-accounts.md)                               | Accounts                                   | Accepted                                       |
 
 New ADRs start from [template.md](template.md).

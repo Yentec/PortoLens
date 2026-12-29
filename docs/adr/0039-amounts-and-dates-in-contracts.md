@@ -1,6 +1,6 @@
 # 0039. Amounts and dates in the contracts
 
-- Status: Accepted
+- Status: Accepted, earliest date added by [0041](0041-accounts.md)
 - Date: 2026-12-29
 
 ## Context

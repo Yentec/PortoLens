@@ -53,7 +53,8 @@ paths:
   The HTTP layer of a module may import `platform/http` only.
 - Amounts and dates (ADR 0039): requests use `amountSchema` and `calendarDateSchema`, answers `moneySchema`
   and `calendarDateSchema` (`@portolens/contracts`). They stay strings: the controller calls `Money.of` and
-  `CalendarDate.parse`. A date in the future is a business rule (422), not a matter of shape.
+  `CalendarDate.parse`. A date in the future is a business rule (`expectNotInFuture`, 422), not a matter
+  of shape: "today" is `WorkspaceCalendar.today()` in the ledger.
 - Names and lists (ADR 0040): a name is a `nameSchema`. Its use case looks for the name before it writes, to tell
   an archived holder (409, two codes), and the repository turns the violation of the index
   (`violatedIndexOf`) into the same error, for simultaneous requests. A list answers `{ items }`.

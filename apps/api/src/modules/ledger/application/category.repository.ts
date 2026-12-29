@@ -1,10 +1,5 @@
 import type { Category } from '../domain/category.js';
-
-/** The category that has a name already. */
-export interface NameHolder {
-  readonly id: string;
-  readonly isArchived: boolean;
-}
+import type { NameHolder } from './name-holder.js';
 
 /**
  * The categories of the workspace of the request, never those of another one (ADR 0009). Queried

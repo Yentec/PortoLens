@@ -1,20 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { z } from 'zod';
 
 import { CurrentTransaction } from '../../platform/application/current-transaction.js';
-import { violatedIndexOf } from '../../platform/application/describe-error.js';
 import { NotFoundError } from '../../platform/application/not-found.error.js';
 import { RequestContext } from '../../platform/application/request-context.js';
-import type { CategoryRepository, NameHolder } from '../application/category.repository.js';
+import type { CategoryRepository } from '../application/category.repository.js';
 import { CategoryNameTakenError } from '../application/category-name-taken.error.js';
+import type { NameHolder } from '../application/name-holder.js';
 import type { Category } from '../domain/category.js';
+import { nameHolderRows, refuseTakenName } from './taken-name.js';
 
 /** The unique index of K1: written in a migration, Prisma does not know it. */
 const NAME_INDEX = 'category_workspace_name_lower_key';
 
 const CATEGORY = { id: true, name: true, kind: true, archivedAt: true, version: true } as const;
-
-const nameHolderRows = z.array(z.object({ id: z.uuid(), isArchived: z.boolean() })).max(1);
 
 @Injectable()
 export class PrismaCategoryRepository implements CategoryRepository {
@@ -74,6 +72,8 @@ export class PrismaCategoryRepository implements CategoryRepository {
       this.transaction.client.category.create({
         data: { id, workspaceId, name, kind, archivedAt, version },
       }),
+      NAME_INDEX,
+      CategoryNameTakenError,
     );
   }
 
@@ -84,15 +84,8 @@ export class PrismaCategoryRepository implements CategoryRepository {
         where: { workspaceId_id: { workspaceId, id } },
         data: { name, kind, archivedAt, version },
       }),
+      NAME_INDEX,
+      CategoryNameTakenError,
     );
-  }
-}
-
-/** The transaction is aborted: nothing can be read any more, not even whose name it is. */
-async function refuseTakenName(write: Promise<unknown>): Promise<void> {
-  try {
-    await write;
-  } catch (error) {
-    throw violatedIndexOf(error) === NAME_INDEX ? new CategoryNameTakenError() : error;
   }
 }

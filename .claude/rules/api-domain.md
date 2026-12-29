@@ -16,6 +16,7 @@ paths:
   category; refund status (`NONE`, `PARTIAL`, `FULL`, `EXCEEDED`) is computed, never stored.
 - Violations throw typed domain errors carrying a stable `code` (e.g. `LEDGER_LINES_UNBALANCED`).
 - Every rule gets a unit test whose name starts with its identifier (`O2: …`, `R1: …`), listed in
-  `docs/invariants.md` (ADR 0037); prefer fast-check property tests for arithmetic invariants.
+  `docs/invariants.md` (ADR 0037), in `apps/api/test/<module>/`: `domain-is-pure` refuses the import of
+  Vitest in a `domain` folder; prefer fast-check property tests for arithmetic invariants.
 - Always `await fc.assert(…)`: it is asynchronous since fast-check 5, and without `await` a false
   property leaves its own test green.

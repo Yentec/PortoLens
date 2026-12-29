@@ -89,12 +89,15 @@
     "fr": "Français"
   },
   "errors": {
+    "ACCOUNT_NAME_TAKEN": "Un autre compte porte déjà ce nom.",
+    "ARCHIVED_ACCOUNT_NAME_TAKEN": "Un compte archivé porte déjà ce nom. Désarchivez-le ou choisissez un autre nom.",
     "ARCHIVED_CATEGORY_NAME_TAKEN": "Une catégorie archivée porte déjà ce nom. Désarchivez-la ou choisissez un autre nom.",
     "CALENDAR_DATE_INVALID": "La date n’est pas valide.",
     "CATEGORY_KIND_LOCKED": "Le type de cette catégorie ne peut plus changer : des opérations l’utilisent.",
     "CATEGORY_NAME_TAKEN": "Une autre catégorie porte déjà ce nom.",
     "CONCURRENT_MODIFICATION": "Cet élément a été modifié entre-temps. Veuillez recharger la page pour voir son état actuel.",
     "CURRENCY_UNSUPPORTED": "Cette devise n’est pas prise en charge.",
+    "DATE_IN_FUTURE": "La date ne peut pas être dans le futur.",
     "EMAIL_NOT_VERIFIED": "Cette adresse e-mail n’est pas encore confirmée. Nous venons de vous envoyer un nouveau lien.",
     "IDEMPOTENCY_KEY_IN_USE": "Cette demande est déjà en cours de traitement. Veuillez patienter un instant.",
     "IDEMPOTENCY_KEY_INVALID": "La demande n’a pas pu être identifiée. Veuillez recharger la page et réessayer.",

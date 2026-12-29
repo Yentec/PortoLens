@@ -54,11 +54,12 @@ export interface WorkspaceOwner extends SignedInUser {
 export async function signInNewOwner(
   app: NestExpressApplication,
   database: TestDatabase,
+  timezone = 'Europe/Paris',
 ): Promise<WorkspaceOwner> {
   const user = await signInNewUser(app, database);
   const response = await fromWebApp(app)
     .post('/api/v1/workspaces')
     .set('Cookie', user.cookie)
-    .send({ name: 'Household', timezone: 'Europe/Paris', language: 'en' });
+    .send({ name: 'Household', timezone, language: 'en' });
   return { ...user, workspaceId: (response.body as { id: string }).id };
 }
