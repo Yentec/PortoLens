@@ -13,12 +13,15 @@ import { ResetPasswordPage } from './features/account/reset-password-page';
 import { SignUpPage } from './features/account/sign-up-page';
 import { VerifyEmailPage } from './features/account/verify-email-page';
 import { fetchMe, meQuery } from './features/session/me-query';
+import { AccountsPage } from './features/accounts/accounts-page';
+import { accountsQuery } from './features/accounts/accounts-query';
+import { CategoriesPage } from './features/categories/categories-page';
+import { categoriesQuery } from './features/categories/categories-query';
 import { pageAfterSignIn } from './features/session/requested-page';
 import { SignInPage } from './features/session/sign-in-page';
-import { SignedInLayout } from './features/session/signed-in-layout';
 import { loadWorkspace } from './features/workspace/load-workspace';
 import { NewWorkspacePage } from './features/workspace/new-workspace-page';
-import { WorkspacePage } from './features/workspace/workspace-page';
+import { WorkspaceLayout } from './features/workspace/workspace-layout';
 import { ErrorPage, NotFoundPage, PendingPage } from './layout/fallback-pages';
 import { RootLayout } from './layout/root-layout';
 
@@ -81,7 +84,6 @@ const forgotPasswordRoute = createRoute({
 const signedInRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'signed-in',
-  component: SignedInLayout,
   beforeLoad: async ({ context }) => {
     // An answer in the cache is used at once, and read again behind the page when it is old. Without a
     // session, `createApp` has already opened the sign-in page.
@@ -120,11 +122,47 @@ const newWorkspaceRoute = createRoute({
   component: NewWorkspacePage,
 });
 
+/**
+ * Parent of the pages of a workspace, which receive it in their context. Not in a loader: those of the
+ * pages would not wait for it, and would call the API with an identifier that nobody has checked.
+ */
 const workspaceRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/workspaces/$workspaceId',
-  loader: ({ context, params }) => loadWorkspace(context.queryClient, params.workspaceId),
-  component: WorkspacePage,
+  component: WorkspaceLayout,
+  beforeLoad: async ({ context, params }) => ({
+    workspace: await loadWorkspace(context.queryClient, params.workspaceId),
+  }),
+});
+
+/** Leads to the accounts, until there is a dashboard (lot 9). */
+const workspaceHomeRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: '/',
+  beforeLoad: ({ params }) => {
+    redirect({ to: '/workspaces/$workspaceId/accounts', params, replace: true, throw: true });
+  },
+});
+
+// The loaders below return nothing: the router would keep a copy of the amounts after a sign-out. The
+// pages read them in the cache of TanStack Query.
+
+const accountsRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: '/accounts',
+  loader: async ({ context, params }) => {
+    await context.queryClient.ensureQueryData(accountsQuery(params.workspaceId));
+  },
+  component: AccountsPage,
+});
+
+const categoriesRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: '/categories',
+  loader: async ({ context, params }) => {
+    await context.queryClient.ensureQueryData(categoriesQuery(params.workspaceId));
+  },
+  component: CategoriesPage,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -132,7 +170,11 @@ const routeTree = rootRoute.addChildren([
   verifyEmailRoute,
   resetPasswordRoute,
   forgotPasswordRoute,
-  signedInRoute.addChildren([homeRoute, newWorkspaceRoute, workspaceRoute]),
+  signedInRoute.addChildren([
+    homeRoute,
+    newWorkspaceRoute,
+    workspaceRoute.addChildren([workspaceHomeRoute, accountsRoute, categoriesRoute]),
+  ]),
 ]);
 
 /** The pages of the application (ADR 0036). A link to a page that is not here does not compile. */

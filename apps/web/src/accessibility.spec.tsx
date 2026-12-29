@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createApp } from './create-app';
 import { accessibilityProblems } from './test/accessibility';
+import { ledger } from './test/ledger';
 import { mockApi } from './test/mock-api';
 import { renderApp } from './test/render-app';
 import { heading, press } from './test/screen';
@@ -27,9 +28,15 @@ const PAGES = [
   },
   { route: '/workspaces/new', title: 'Create your workspace', me: signedIn },
   {
-    route: '/workspaces/$workspaceId',
-    path: `/workspaces/${WORKSPACE.id}`,
-    title: WORKSPACE.name,
+    route: '/workspaces/$workspaceId/accounts',
+    path: `/workspaces/${WORKSPACE.id}/accounts`,
+    title: 'Accounts',
+    me: signedInWithWorkspace,
+  },
+  {
+    route: '/workspaces/$workspaceId/categories',
+    path: `/workspaces/${WORKSPACE.id}/categories`,
+    title: 'Categories',
     me: signedInWithWorkspace,
   },
 ];
@@ -38,7 +45,7 @@ describe('accessibility (ADR 0042)', () => {
   it.each(PAGES)('finds nothing wrong in $route', async ({ route, path = route, title, me }) => {
     mockApi({
       'GET /api/v1/me': me,
-      [`GET /api/v1/workspaces/${WORKSPACE.id}`]: () => Response.json(WORKSPACE),
+      ...ledger,
     });
 
     renderApp(path);
@@ -68,8 +75,11 @@ describe('accessibility (ADR 0042)', () => {
   it('checks every page of the router', () => {
     const { router } = createApp();
 
-    // The home page only leads to another one.
-    const routes = Object.keys(router.routesByPath).filter((route) => route !== '/');
+    // These two only lead to another page.
+    const redirections = ['/', '/workspaces/$workspaceId'];
+    const routes = Object.keys(router.routesByPath).filter(
+      (route) => !redirections.includes(route),
+    );
     expect(PAGES.map(({ route }) => route).sort()).toEqual(routes.sort());
   });
 });

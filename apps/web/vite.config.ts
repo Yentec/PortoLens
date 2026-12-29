@@ -12,6 +12,23 @@ export default defineConfig({
     // replaces the defaults, so they are kept explicitly.
     conditions: ['@portolens/source', ...defaultClientConditions],
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // The libraries change less often than the application: browsers keep their files after an update.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 1,
+            },
+            { name: 'libraries', test: /node_modules/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

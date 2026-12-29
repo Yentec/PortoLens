@@ -16,7 +16,9 @@ paths:
   session (it then reads `me` with `getRouteApi('/signed-in').useRouteContext()`), under
   `signedOutRoute` when it makes no sense with one. A page renders
   `<Page title={…}>` and never imports the router (circular import): it uses `Link` and `getRouteApi`.
-  Its `loader` checks what the address holds before calling the API with it (`loadWorkspace`).
+  A page of a workspace is under `workspaceRoute`, whose `beforeLoad` has checked the identifier and loaded
+  the workspace (ADR 0043). Its `loader` fills the cache of TanStack Query and returns nothing (the router
+  would keep a copy after a sign-out); the page reads it with `useSuspenseQuery`.
 - Session (ADR 0036): never handle a 401 in a component. `createApp` empties the cache and opens
   `/sign-in` for every call. That page remembers the one that was asked for, in the state of the history
   entry (ADR 0043), never in a parameter of the address.
@@ -37,11 +39,13 @@ paths:
   of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Check the
   contrasts in a browser, in both themes, when a colour changes.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
+- Amounts are written with `formatMoney` (`src/i18n`), never through a `number`.
 - Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
   are formatted with `Intl`.
 - Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
-  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls, `heading`,
-  `type`, `press`… (`test/screen.ts`) do what a user does.
+  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls,
+  `ledger` (`test/ledger.ts`) holds those of the pages of a workspace, `heading`, `type`, `press`…
+  (`test/screen.ts`) do what a user does.
 - Organise code by feature under `src/features/<feature>/`.
 
 ## Pitfalls

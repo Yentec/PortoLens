@@ -79,6 +79,28 @@
   "workspace": {
     "timezone": "Time zone"
   },
+  "accounts": {
+    "title": "Accounts",
+    "name": "Account",
+    "balance": "Balance",
+    "empty": "No account yet.",
+    "archived": "Archived accounts ({{number}})",
+    "netContributions": "what was paid in, not its market value",
+    "kind": {
+      "CHECKING": "Checking account",
+      "SAVINGS": "Savings account",
+      "INVESTMENT": "Investment account"
+    }
+  },
+  "categories": {
+    "title": "Categories",
+    "empty": "No category.",
+    "archived": "Archived categories ({{number}})",
+    "kind": {
+      "INCOME": "Income",
+      "EXPENSE": "Expenses"
+    }
+  },
   "connection": {
     "unreachable": "The service cannot be reached. Check your connection, then try again.",
     "unexpectedResponse": "The service sent an unexpected answer. Reload the page, then try again."
