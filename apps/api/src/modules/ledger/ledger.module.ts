@@ -1,9 +1,23 @@
 import { Module } from '@nestjs/common';
 
 import { PlatformModule } from '../platform/platform.module.js';
+import { AccountRepository } from './application/account.repository.js';
+import { ArchiveAccount } from './application/archive-account.js';
+import { ArchiveCategory } from './application/archive-category.js';
 import { CategoryRepository } from './application/category.repository.js';
+import { ChangeCategory } from './application/change-category.js';
+import { ChangeOpening } from './application/change-opening.js';
+import { CreateAccount } from './application/create-account.js';
+import { CreateCategory } from './application/create-category.js';
 import { DefaultCategories } from './application/default-categories.js';
+import { ReadAccounts } from './application/read-accounts.js';
+import { RenameAccount } from './application/rename-account.js';
+import { WorkspaceCalendar } from './application/workspace-calendar.js';
+import { AccountsController } from './http/accounts.controller.js';
+import { CategoriesController } from './http/categories.controller.js';
+import { PrismaAccountRepository } from './infrastructure/prisma-account.repository.js';
 import { PrismaCategoryRepository } from './infrastructure/prisma-category.repository.js';
+import { PrismaWorkspaceCalendar } from './infrastructure/prisma-workspace-calendar.js';
 
 /**
  * Accounts, categories, operations and checkpoints: the only module that writes them (ADR 0011).
@@ -11,9 +25,20 @@ import { PrismaCategoryRepository } from './infrastructure/prisma-category.repos
  */
 @Module({
   imports: [PlatformModule],
+  controllers: [AccountsController, CategoriesController],
   providers: [
+    ArchiveAccount,
+    ArchiveCategory,
+    ChangeCategory,
+    ChangeOpening,
+    CreateAccount,
+    CreateCategory,
     DefaultCategories,
+    ReadAccounts,
+    RenameAccount,
+    { provide: AccountRepository, useClass: PrismaAccountRepository },
     { provide: CategoryRepository, useClass: PrismaCategoryRepository },
+    { provide: WorkspaceCalendar, useClass: PrismaWorkspaceCalendar },
   ],
   exports: [DefaultCategories],
 })

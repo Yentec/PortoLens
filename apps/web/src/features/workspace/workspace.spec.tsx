@@ -1,20 +1,19 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ledger, READ_ACCOUNTS, READ_WORKSPACE } from '../../test/ledger';
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
-import { alertText, descriptionOf, field, heading, press, type } from '../../test/screen';
-import { noSession, signedIn, signedInWithWorkspace, WORKSPACE } from '../../test/session';
+import { choose, alertText, descriptionOf, field, heading, press, type } from '../../test/screen';
+import { done, noSession, signedIn, signedInWithWorkspace, WORKSPACE } from '../../test/session';
 
 const ME = 'GET /api/v1/me';
 const CREATE = 'POST /api/v1/workspaces';
-const READ = `GET /api/v1/workspaces/${WORKSPACE.id}` as const;
-const HOME = `/workspaces/${WORKSPACE.id}`;
+const ACCOUNTS = `/workspaces/${WORKSPACE.id}/accounts`;
 
 const created = () => Response.json(WORKSPACE, { status: 201 });
-const found = () => Response.json(WORKSPACE);
 
 async function openCreation() {
   const app = renderApp('/');
@@ -24,18 +23,18 @@ async function openCreation() {
 
 describe('workspace creation page (ADR 0036)', () => {
   it('creates the workspace of whoever has none, then opens it', async () => {
-    const { answers, sentTo } = mockApi({ [ME]: signedIn, [CREATE]: created, [READ]: found });
+    const { answers, sentTo } = mockApi({ [ME]: signedIn, [CREATE]: created, ...ledger });
     const { currentPath, router } = await openCreation();
     expect(currentPath()).toBe('/workspaces/new');
     answers[ME] = signedInWithWorkspace;
     type('Name', 'Household');
-    type('Time zone', 'Asia/Tokyo');
+    choose('Time zone', 'Asia/Tokyo');
 
     press('Create my workspace');
 
-    const title = await heading('Household');
+    const title = await heading('Accounts');
     expect(document.activeElement).toBe(title);
-    expect(currentPath()).toBe(HOME);
+    expect(currentPath()).toBe(ACCOUNTS);
     expect(sentTo(CREATE)).toEqual([{ name: 'Household', timezone: 'Asia/Tokyo', language: 'en' }]);
     // Going back does not lead to the form again.
     expect(router.history.length).toBe(1);
@@ -51,14 +50,14 @@ describe('workspace creation page (ADR 0036)', () => {
 
     await openCreation();
 
-    expect(field('Time zone').value).toBe('America/New_York');
+    expect(field('Time zone').textContent).toBe('America/New_York');
     expect(descriptionOf('Time zone')).toBe(
       'Choose the one of the place where you live: it tells when your days start and end.',
     );
   });
 
   it('asks for the default categories in the language of the interface', async () => {
-    const { answers, sentTo } = mockApi({ [ME]: signedIn, [CREATE]: created, [READ]: found });
+    const { answers, sentTo } = mockApi({ [ME]: signedIn, [CREATE]: created, ...ledger });
     await openCreation();
     answers[ME] = signedInWithWorkspace;
     type('Name', 'Household');
@@ -66,7 +65,7 @@ describe('workspace creation page (ADR 0036)', () => {
     await i18next.changeLanguage('fr');
     fireEvent.click(await screen.findByRole('button', { name: 'Créer mon espace de travail' }));
 
-    await heading('Household');
+    await heading('Comptes');
     expect(sentTo(CREATE)).toMatchObject([{ language: 'fr' }]);
   });
 
@@ -74,7 +73,7 @@ describe('workspace creation page (ADR 0036)', () => {
     const { answers } = mockApi({
       [ME]: signedIn,
       [CREATE]: () => problemResponse(409, 'WORKSPACE_ALREADY_EXISTS'),
-      [READ]: found,
+      ...ledger,
     });
     const { currentPath } = await openCreation();
     answers[ME] = signedInWithWorkspace;
@@ -82,8 +81,8 @@ describe('workspace creation page (ADR 0036)', () => {
 
     press('Create my workspace');
 
-    expect(await heading('Household')).toBeDefined();
-    expect(currentPath()).toBe(HOME);
+    expect(await heading('Accounts')).toBeDefined();
+    expect(currentPath()).toBe(ACCOUNTS);
   });
 
   it('stays on the form after any other refusal, and shows the field to correct', async () => {
@@ -120,59 +119,141 @@ describe('workspace creation page (ADR 0036)', () => {
   });
 
   it('is only for a user without a workspace', async () => {
-    mockApi({ [ME]: signedInWithWorkspace, [READ]: found });
+    mockApi({ [ME]: signedInWithWorkspace, ...ledger });
 
     const { currentPath } = renderApp('/workspaces/new');
 
-    expect(await heading('Household')).toBeDefined();
-    expect(currentPath()).toBe(HOME);
+    expect(await heading('Accounts')).toBeDefined();
+    expect(currentPath()).toBe(ACCOUNTS);
   });
 });
 
-describe('workspace home page (ADR 0036)', () => {
-  it('opens from "/", with the way out', async () => {
-    mockApi({ [ME]: signedInWithWorkspace, [READ]: found });
+describe('pages of a workspace (ADR 0043)', () => {
+  it('start with the accounts, from "/"', async () => {
+    mockApi({ [ME]: signedInWithWorkspace, ...ledger });
 
     const { currentPath, router } = renderApp('/');
 
-    expect(await heading('Household')).toBeDefined();
-    expect(currentPath()).toBe(HOME);
+    expect(await heading('Accounts')).toBeDefined();
+    expect(currentPath()).toBe(ACCOUNTS);
     expect(router.history.length).toBe(1);
-    expect(document.title).toBe('Household – Portolens');
-    expect(screen.getByText('Europe/Paris')).toBeDefined();
+    expect(document.title).toBe('Accounts – Portolens');
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
   });
 
-  it('is not found when the API does not know the workspace', async () => {
-    mockApi({ [ME]: signedInWithWorkspace, [READ]: () => problemResponse(404, 'NOT_FOUND') });
+  it('are in a menu, which has the name of the workspace and tells the current page', async () => {
+    mockApi({ [ME]: signedInWithWorkspace, ...ledger });
+    const { currentPath } = renderApp(ACCOUNTS);
+    await heading('Accounts');
+    const currentLink = () =>
+      within(screen.getByRole('navigation', { name: 'Household' })).getByRole('link', {
+        current: 'page',
+      }).textContent;
+    expect(currentLink()).toBe('Accounts');
 
-    renderApp(HOME);
+    fireEvent.click(screen.getByRole('link', { name: 'Categories' }));
+
+    const title = await heading('Categories');
+    expect(document.activeElement).toBe(title);
+    expect(currentPath()).toBe(`/workspaces/${WORKSPACE.id}/categories`);
+    expect(currentLink()).toBe('Categories');
+  });
+
+  it('have the settings folded on a phone, until they are asked for', async () => {
+    mockApi({ [ME]: signedInWithWorkspace, ...ledger });
+    renderApp(ACCOUNTS);
+    await heading('Accounts');
+    const button = screen.getByRole('button', { name: 'Settings' });
+    const settings = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    const isFolded = () => {
+      // jsdom reads no style: the class is what hides them, on a narrow window only.
+      expect(settings?.classList.contains('hidden')).toBe(
+        button.getAttribute('aria-expanded') === 'false',
+      );
+      return button.getAttribute('aria-expanded') === 'false';
+    };
+    expect(settings?.contains(field('Language'))).toBe(true);
+    expect(settings?.contains(screen.getByRole('button', { name: 'Sign out' }))).toBe(true);
+    expect(isFolded()).toBe(true);
+
+    press('Settings');
+    expect(isFolded()).toBe(false);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Categories' }));
+    await heading('Categories');
+    expect(isFolded()).toBe(true);
+  });
+
+  it('are the only ones with the menu', async () => {
+    mockApi({ [ME]: signedIn });
+    await openCreation();
+
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('main').contains(field('Name'))).toBe(true);
+    // Whoever has no workspace yet can leave, and choose the language.
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
+    expect(field('Language')).toBeDefined();
+  });
+
+  it('are not found when the API does not know the workspace', async () => {
+    const { sentTo } = mockApi({
+      [ME]: signedInWithWorkspace,
+      ...ledger,
+      [READ_WORKSPACE]: () => problemResponse(404, 'NOT_FOUND'),
+    });
+
+    renderApp(ACCOUNTS);
 
     expect(await heading('Page not found')).toBeDefined();
+    expect(sentTo(READ_ACCOUNTS)).toEqual([]);
   });
 
   it.each(['..%2Fme', 'household', '%2E%2E'])(
-    'never calls the API with what is not an identifier (%s)',
+    'never call the API with what is not an identifier (%s)',
     async (id) => {
       const { fetchMock } = mockApi({ [ME]: signedInWithWorkspace });
 
-      renderApp(`/workspaces/${id}`);
+      renderApp(`/workspaces/${id}/accounts`);
 
       expect(await heading('Page not found')).toBeDefined();
       expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(['/api/v1/me']);
     },
   );
 
-  it('leads to the sign-in page when the session has just ended', async () => {
-    const { answers } = mockApi({ [ME]: signedInWithWorkspace });
-    answers[READ] = () => {
-      answers[ME] = noSession;
-      return noSession();
-    };
+  it.each([READ_WORKSPACE, READ_ACCOUNTS])(
+    'lead to the sign-in page when the session has just ended (%s)',
+    async (endpoint) => {
+      const { answers } = mockApi({ [ME]: signedInWithWorkspace, ...ledger });
+      answers[endpoint] = () => {
+        answers[ME] = noSession;
+        return noSession();
+      };
 
-    const { queryClient } = renderApp(HOME);
+      const { queryClient } = renderApp(ACCOUNTS);
 
-    expect(await heading('Sign in')).toBeDefined();
+      expect(await heading('Sign in')).toBeDefined();
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
+    },
+  );
+
+  it('leave no amount in memory after a sign-out', async () => {
+    const { answers } = mockApi({
+      [ME]: signedInWithWorkspace,
+      ...ledger,
+      'POST /api/v1/auth/sign-out': () => {
+        answers[ME] = noSession;
+        answers[READ_ACCOUNTS] = noSession;
+        return done();
+      },
+    });
+    const { queryClient, router } = renderApp(ACCOUNTS);
+    await heading('Accounts');
+    // The router keeps for a while what the loaders of the pages have returned.
+    expect(router.state.matches.filter(({ loaderData }) => loaderData !== undefined)).toEqual([]);
+
+    press('Sign out');
+
+    await heading('Sign in');
     expect(queryClient.getQueryCache().getAll()).toEqual([]);
   });
 });

@@ -3,35 +3,71 @@ paths:
   - 'apps/web/**'
 ---
 
-# Web app rules (ADR 0012, 0014, 0027, 0036)
+# Web app rules (ADR 0012, 0014, 0027, 0036, 0042, 0043, 0044)
 
 - Server state goes through TanStack Query; API calls use relative URLs (`/api/…`), never an
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
 - API client (ADR 0027): never call `fetch` directly (ESLint), use `apiFetch(schema, path, { signal })`
   to read and the hook `useApiPost(schema, path)` to `POST` (`src/api`), with a schema of
-  `@portolens/contracts`. The hook owns the idempotency key: never create one elsewhere. Show a
-  failure with `errorMessage(error, t)`, never with `error.message`; in tests, `problemResponse`
-  builds an error of the API. An answer without a body (202, 204) has `emptyResponseSchema`.
+  `@portolens/contracts`. To change an entity, `useApiPut(schema, path, version)`, or the third argument of
+  `useApiPost` for a command, with the version that is on the screen (ADR 0043). These hooks read the
+  workspace again before the write counts as done: a page never does it. The hook owns the idempotency key:
+  never create one elsewhere. Show a failure with `errorMessage(error, t)`, never with `error.message`;
+  in tests, `problemResponse` builds an error of the API. An answer without a body (202, 204) has `emptyResponseSchema`.
 - Pages (ADR 0036): one route each in `src/router.tsx`, under `signedInRoute` when the page needs a
   session (it then reads `me` with `getRouteApi('/signed-in').useRouteContext()`), under
   `signedOutRoute` when it makes no sense with one. A page renders
   `<Page title={…}>` and never imports the router (circular import): it uses `Link` and `getRouteApi`.
-  Its `loader` checks what the address holds before calling the API with it (`loadWorkspace`).
+  A page of a workspace is under `workspaceRoute`, whose `beforeLoad` has checked the identifier and loaded
+  the workspace (ADR 0043). Its `loader` fills the cache of TanStack Query and returns nothing (the router
+  would keep a copy after a sign-out); the page reads it with `useSuspenseQuery`.
 - Session (ADR 0036): never handle a 401 in a component. `createApp` empties the cache and opens
-  `/sign-in` for every call.
+  `/sign-in` for every call. That page remembers the one that was asked for, in the state of the history
+  entry (ADR 0043), never in a parameter of the address.
 - Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`,
-  `SelectField` and `PasswordField` (`src/forms`), each named after a property of the request. Never a form `action`:
+  `SelectField`, `DateField`, `PasswordField` and `AmountField` (`src/forms`), each named after a property of the request
+  (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
+- Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state
+  after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`,
+  rendered only while it is open. `useOutcome` says what was done, for three seconds: never a problem, which has an
+  `Alert`. When a success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of
+  `mutate` are not called.
 - After a request that opens or closes a session, call `useChangeSession`: it empties the cache,
   then opens a page, or stays on the current one without an argument.
 - A page opened by an email (`EMAIL_LINK_PATHS`) reads its token with `useEmailedToken`, never from the
   address itself, and works with or without a session.
+- Styles (ADR 0042, 0044): Tailwind classes, with the colours of `src/styles.css` only (`text-muted-foreground`, never
+  `text-gray-500`, which gives no style and no error). Never `dark:`: each colour has its two versions there.
+  Never write a `style` attribute in HTML nor add a `<style>`: the CSP will refuse them.
+- Components (ADR 0044): what several pages share is in `src/ui`, copied from shadcn/ui (Base UI version) with its first
+  use, then adapted: no `className` prop, no `cn`, no `dark:`, texts from i18next. Never a bare `<button>`, `<select>`,
+  `<input>` nor `role="alert"` in a page. `Button`: `primary` for what the page is for (once at most) and for `submit`,
+  `secondary` otherwise, `ghost` on the lines of a list; `isPending` during its request. The buttons of a dialog are in
+  `DialogActions`, "Cancel" first. `Card` frames a part of a page; `<Page action={…}>` is the button beside the
+  heading. Actions on something are in an `ActionMenu`, never a row of buttons; its items leave the page when it
+  closes, so the request belongs to the component around it. An icon without a text needs a name.
+  A colour is never the only sign of something.
+- Frames (ADR 0044): `RootLayout` is the card of the pages outside of a workspace, `WorkspaceLayout` the menu; a new
+  page of a workspace joins its `PAGES`, with an icon. What is common to both is in `Settings`. The class `sidebar`
+  makes a region dark in the Yentec theme. Nothing outside of a dialog needs a `z-index`: `#root` is isolated.
+- Lists and dates (ADR 0044): `Select` and `DatePicker` (`src/ui`), never `<select>` nor `<input type="date">`, whose
+  list and calendar cannot take our look. The label of a list is tied with `htmlFor`, never around it.
+- Themes (ADR 0044): `AppearanceSwitcher` changes `data-theme` and `data-mode` on `<html>`. A new colour is added to
+  every theme, and its contrasts to `src/styles.spec.ts`.
+- Accessibility (ADR 0042): a new page joins `PAGES` in `src/accessibility.spec.tsx`. A state that changes much
+  of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Look
+  at a new component in a browser, in both themes, light and dark: jsdom draws nothing.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
-- Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
+- Amounts are written with `formatMoney` (`src/i18n`), never through a `number`.
+- Business dates are `YYYY-MM-DD` strings, written with `formatDate` (`src/i18n`), without a local `Date`. "Today" is
+  `useToday()` (`features/workspace`), in the time zone of the workspace; numbers and currencies
   are formatted with `Intl`.
 - Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
-  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls, `heading`,
-  `type`, `press`… (`test/screen.ts`) do what a user does.
+  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls,
+  `ledger` (`test/ledger.ts`) holds those of the pages of a workspace, `heading`, `type`, `choose` (an option of a list),
+  `chooseAction` (of a menu), `outcome` (waits for a message), `pressOutside`, `press`…
+  (`test/screen.ts`) do what a user does.
 - Organise code by feature under `src/features/<feature>/`.
 
 ## Pitfalls
@@ -43,3 +79,11 @@ paths:
   idempotency key) changes between attempts.
 - Browsers offer `crypto.randomUUID` only over HTTPS or on `localhost`: opening the development
   server by its IP address breaks every `POST`.
+- TanStack Query gives the new options of a component to its request in progress. When the path of a command
+  depends on what the page reads (`/archive`, `/unarchive`), give the component a `key` that changes with it
+  (`AccountActions`), or a lost request sent again does the opposite.
+- What opens inside a dialog must be `modal`: otherwise a press outside closes the dialog with it, and
+  what was typed is lost.
+- Base UI moves the focus into a dialog a moment after it opens: a test waits for it (`waitFor`). Behind an open
+  dialog, the page is hidden from `getByRole`, as it is from a screen reader (`hidden: true` to look there).
+- Vitest empties the style sheets, `?raw` included, unless `css.include` names them (`vitest.config.ts`).

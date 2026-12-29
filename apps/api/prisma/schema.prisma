@@ -11,7 +11,7 @@
 // - Some immutable attributes are copied onto child rows (`operation_type`, `account_kind`) and
 //   pinned by composite foreign keys, so CHECK constraints can use them safely.
 // - Every relation sets `onDelete` and `onUpdate` explicitly: Prisma defaults to ON UPDATE
-//   CASCADE. Keys never change, so NoAction everywhere, except the refund foreign key (P4).
+//   CASCADE. Keys never change, so NoAction everywhere, except the refund foreign key (R2).
 // - Money: NUMERIC(19,4). The currency lives on the account only; scale per currency is enforced
 //   by the domain (EUR = 2 decimals).
 // - Business dates are DATE (no time, no time zone). Audit timestamps are TIMESTAMPTZ.
@@ -295,7 +295,7 @@ model Line {
   operation  Operation @relation(fields: [workspaceId, operationId, operationType], references: [workspaceId, id, type], onDelete: Cascade, onUpdate: NoAction)
   category   Category  @relation(fields: [workspaceId, categoryId], references: [workspaceId, id], onDelete: NoAction, onUpdate: NoAction)
   // Composite FK including category_id: a linked refund must share the origin's category, and
-  // ON UPDATE CASCADE propagates a recategorisation of the origin to its refunds (decision P4).
+  // ON UPDATE CASCADE propagates a recategorisation of the origin to its refunds (R2).
   refundOf   Line?     @relation("Refund", fields: [workspaceId, refundOfLineId, categoryId], references: [workspaceId, id, categoryId], onDelete: NoAction, onUpdate: Cascade)
   refundedBy Line[]    @relation("Refund")
 

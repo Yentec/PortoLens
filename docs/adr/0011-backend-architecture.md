@@ -1,6 +1,7 @@
 # 0011. Backend architecture
 
-- Status: Accepted, writer of the default categories amended by [0035](0035-workspace-creation.md)
+- Status: Accepted, writer of the default categories amended by [0035](0035-workspace-creation.md),
+  code of a missing `If-Match` by [0038](0038-entity-versions.md)
 - Date: 2026-11-07
 
 ## Decision

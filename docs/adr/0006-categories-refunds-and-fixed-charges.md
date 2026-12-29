@@ -1,6 +1,6 @@
 # 0006. Categories, refunds and fixed charges
 
-- Status: Accepted
+- Status: Accepted, API and names added by [0040](0040-categories.md)
 - Date: 2026-11-07
 
 ## Decision

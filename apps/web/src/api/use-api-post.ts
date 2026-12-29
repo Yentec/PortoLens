@@ -1,10 +1,11 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
-import { ApiUnreachableError } from './api-errors';
 import { type ApiPath, apiFetch, type ResponseSchema } from './api-fetch';
+import { refreshWorkspace } from './refresh-workspace';
+import { retryWrite } from './retry-write';
 
-/** What the user wants to create, from the first attempt until the API has accepted it. */
+/** What the user wants to do, from the first attempt until the API has accepted it. */
 interface Intent<T> {
   readonly request: string;
   readonly idempotencyKey: string;
@@ -13,19 +14,24 @@ interface Intent<T> {
 }
 
 /**
- * Creates something with a POST, at most once per intent of the user (ADR 0027). The idempotency
- * key follows the content: the same content keeps its key until the API accepts it, so an answer
- * lost on the way never creates a duplicate, whether the retry is automatic or a new click.
- * Another content, or the same one after a success, is a new intent.
+ * Creates something with a POST, or commands an entity whose `version` the user sees (ADR 0038), at most
+ * once per intent of the user (ADR 0027). The idempotency key follows the content: the same content keeps
+ * its key until the API accepts it, so an answer lost on the way never creates a duplicate, whether the
+ * retry is automatic or a new click. Another content, or the same one after a success, is a new intent.
  *
  * The key belongs to the component: it is lost when the component is unmounted.
  */
-export function useApiPost<T, Body extends object>(schema: ResponseSchema<T>, path: ApiPath) {
+export function useApiPost<T, Body extends object>(
+  schema: ResponseSchema<T>,
+  path: ApiPath,
+  version?: number,
+) {
+  const queryClient = useQueryClient();
   const currentIntent = useRef<Intent<T>>(undefined);
 
   return useMutation({
     mutationFn: async (body: Body): Promise<T> => {
-      const request = JSON.stringify([path, body]);
+      const request = JSON.stringify([path, version, body]);
       // TanStack Query calls this function again for each attempt: never create a key without
       // looking for the one of the intent first.
       if (currentIntent.current?.request !== request) {
@@ -36,6 +42,7 @@ export function useApiPost<T, Body extends object>(schema: ResponseSchema<T>, pa
         method: 'POST',
         body,
         idempotencyKey: intent.idempotencyKey,
+        version,
       }).finally(() => {
         delete intent.answer;
       });
@@ -46,9 +53,9 @@ export function useApiPost<T, Body extends object>(schema: ResponseSchema<T>, pa
       }
       return answer;
     },
+    onSettled: () => refreshWorkspace(queryClient, path),
     // What was sent, a password sometimes, is forgotten with the component.
     gcTime: 0,
-    // Whether the API received the request is unknown, and the key makes it safe to send again.
-    retry: (failureCount, error) => failureCount === 0 && error instanceof ApiUnreachableError,
+    retry: retryWrite,
   });
 }

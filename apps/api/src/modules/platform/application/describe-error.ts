@@ -42,9 +42,23 @@ function className(error: Error): string {
  * (its own code, P2010, says nothing about the cause), as is for a failed `COMMIT`.
  */
 export function sqlStateOf(error: unknown): string | undefined {
-  const adapterError = property(property(error, 'meta'), 'driverAdapterError') ?? error;
-  const code = property(property(adapterError, 'cause'), 'originalCode');
+  const code = property(databaseCauseOf(error), 'originalCode');
   return isTechnicalCode(code) ? code : undefined;
+}
+
+/**
+ * The name of the unique index that a write violated, e.g. `category_workspace_name_lower_key`;
+ * undefined for any other error. For a repository that turns the ones users can run into into a
+ * `ConflictError` (ADR 0011).
+ */
+export function violatedIndexOf(error: unknown): string | undefined {
+  const index = property(property(databaseCauseOf(error), 'constraint'), 'index');
+  return typeof index === 'string' ? index : undefined;
+}
+
+function databaseCauseOf(error: unknown): unknown {
+  const adapterError = property(property(error, 'meta'), 'driverAdapterError') ?? error;
+  return property(adapterError, 'cause');
 }
 
 function framesOf(error: Error): string | undefined {

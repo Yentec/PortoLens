@@ -45,3 +45,21 @@ export async function signInNewUser(
     .send({ email, password: PASSWORD, language: 'en' });
   return { id, email, cookie: sessionSetCookie(response)?.split(';')[0] ?? '' };
 }
+
+export interface WorkspaceOwner extends SignedInUser {
+  readonly workspaceId: string;
+}
+
+/** The same, with a workspace of their own: it starts with the categories "Expenses" and "Income". */
+export async function signInNewOwner(
+  app: NestExpressApplication,
+  database: TestDatabase,
+  timezone = 'Europe/Paris',
+): Promise<WorkspaceOwner> {
+  const user = await signInNewUser(app, database);
+  const response = await fromWebApp(app)
+    .post('/api/v1/workspaces')
+    .set('Cookie', user.cookie)
+    .send({ name: 'Household', timezone, language: 'en' });
+  return { ...user, workspaceId: (response.body as { id: string }).id };
+}

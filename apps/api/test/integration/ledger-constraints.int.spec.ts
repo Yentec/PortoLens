@@ -185,7 +185,7 @@ const rejections: readonly RejectionCase[] = [
       client.query('UPDATE operation SET voided_at = now() WHERE id = $1', [groceries.operationId]),
   },
   {
-    rule: 'a voided opening',
+    rule: 'O4: a voided opening',
     constraint: 'operation_opening_not_voided_check',
     change: (client, { opening, userId }) =>
       client.query('UPDATE operation SET voided_at = now(), voided_by = $2 WHERE id = $1', [
@@ -200,7 +200,7 @@ const rejections: readonly RejectionCase[] = [
       client.query('UPDATE operation SET version = 0 WHERE id = $1', [groceries.operationId]),
   },
   {
-    rule: 'a change of type once the operation has entries',
+    rule: 'O1: a change of type once the operation has entries',
     constraint: 'entry_workspace_id_operation_id_operation_type_fkey',
     change: (client, { transfer }) =>
       client.query(`UPDATE operation SET type = 'TRANSACTION' WHERE id = $1`, [
@@ -289,7 +289,7 @@ const rejections: readonly RejectionCase[] = [
   },
   // ─── line ───
   {
-    rule: 'a line on an operation that is not a transaction',
+    rule: 'O3: a line on a transfer',
     constraint: 'line_only_on_transaction_check',
     change: (client, { workspaceId, transfer, categories }) =>
       client.query(
@@ -300,7 +300,7 @@ const rejections: readonly RejectionCase[] = [
       ),
   },
   {
-    rule: 'a zero line',
+    rule: 'M1: a zero line',
     constraint: 'line_amount_non_zero_check',
     change: (client, { groceries }) =>
       client.query('UPDATE line SET amount = 0 WHERE id = $1', [groceries.lineIds[0]]),
@@ -324,7 +324,7 @@ const rejections: readonly RejectionCase[] = [
       client.query('UPDATE line SET refund_of_line_id = id WHERE id = $1', [refund.lineId]),
   },
   {
-    rule: 'P4: a refund in another category than its origin',
+    rule: 'R2: a refund in another category than its origin',
     constraint: 'line_workspace_id_refund_of_line_id_category_id_fkey',
     change: (client, { refund, categories }) =>
       client.query('UPDATE line SET category_id = $2 WHERE id = $1', [
@@ -346,7 +346,7 @@ const rejections: readonly RejectionCase[] = [
   },
   // ─── checkpoint ───
   {
-    rule: 'a declared balance with more than 2 decimals (prototype, EUR)',
+    rule: 'M2: a declared balance with more than 2 decimals (prototype, EUR)',
     constraint: 'checkpoint_balance_scale_prototype_check',
     change: (client, { checkpointId }) =>
       client.query('UPDATE checkpoint SET declared_balance = 545.661 WHERE id = $1', [

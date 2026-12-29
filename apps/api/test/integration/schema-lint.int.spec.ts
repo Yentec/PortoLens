@@ -23,7 +23,7 @@ const OTHER_POLICIES = [
   'membership.own_memberships: SELECT USING (user_id = app_user_id())',
 ];
 
-/** Foreign keys with an ON UPDATE action: a refund follows the category of its origin (P4). */
+/** Foreign keys with an ON UPDATE action: a refund follows the category of its origin (R2). */
 const FOREIGN_KEYS_ON_UPDATE = ['line_workspace_id_refund_of_line_id_category_id_fkey: CASCADE'];
 
 /** Privileges of the application role, table by table. A new table needs a decision here. */

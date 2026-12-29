@@ -1,6 +1,6 @@
 # 0012. HTTP API contracts
 
-- Status: Accepted
+- Status: Accepted, `ETag` of a `PUT` amended by [0038](0038-entity-versions.md)
 - Date: 2026-11-07
 
 ## Decision

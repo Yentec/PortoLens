@@ -3,6 +3,7 @@ import type { RouterHistory } from '@tanstack/react-router';
 
 import { retryQuery } from './api/retry-query';
 import { isUnauthenticated } from './features/session/is-unauthenticated';
+import { toSignIn } from './features/session/requested-page';
 import { createAppRouter } from './router';
 
 /**
@@ -14,7 +15,7 @@ export function createApp(history?: RouterHistory) {
   const leaveWithoutSession = (error: Error) => {
     if (isUnauthenticated(error)) {
       queryClient.clear();
-      void router.navigate({ to: '/sign-in', replace: true });
+      void router.navigate(toSignIn(router.history.location));
     }
   };
 

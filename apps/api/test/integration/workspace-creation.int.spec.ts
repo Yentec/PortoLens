@@ -99,6 +99,7 @@ describe('workspace creation (ADR 0035)', () => {
       before: null,
       request_id: created.headers['x-request-id'],
     };
+    const fresh = { archivedAt: null, version: 1 };
     expect(rows).toEqual([
       {
         ...event,
@@ -106,8 +107,18 @@ describe('workspace creation (ADR 0035)', () => {
         entity_id: workspaceId,
         after: created.body as unknown,
       },
-      { ...event, action: 'category.created', entity_id: income?.id, after: income },
-      { ...event, action: 'category.created', entity_id: expenses?.id, after: expenses },
+      {
+        ...event,
+        action: 'category.created',
+        entity_id: income?.id,
+        after: { ...income, ...fresh },
+      },
+      {
+        ...event,
+        action: 'category.created',
+        entity_id: expenses?.id,
+        after: { ...expenses, ...fresh },
+      },
     ]);
   });
 

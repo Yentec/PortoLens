@@ -18,7 +18,7 @@ import { useTestDatabase } from './support/test-database.js';
 
 const TABLES = Object.entries(WORKSPACE_TABLES) as [WorkspaceTable, string][];
 
-describe('tenant isolation', () => {
+describe('T1: tenant isolation', () => {
   const database = useTestDatabase();
   let a: Ledger;
   let b: Ledger;

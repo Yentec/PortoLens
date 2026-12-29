@@ -1,9 +1,10 @@
+import { CircleAlertIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
 import { useIsInvalid } from './invalid-fields';
 
 export interface FieldProps {
-  /** Property of the request that this field fills. */
+  /** Property of the request that this field fills. `opening.date` for one that is inside of another. */
   readonly name: string;
   readonly label: string;
   /** What is expected, shown when the value is refused. */
@@ -12,7 +13,7 @@ export interface FieldProps {
   readonly isRule?: boolean;
 }
 
-/** What ties an `input` or a `select` to its label and to what is expected. */
+/** What ties an `input`, a list or a calendar to its label and to what is expected. */
 interface ControlProps {
   readonly id: string;
   readonly name: string;
@@ -31,8 +32,10 @@ export function Field({ name, label, expected, isRule = false, children }: Field
   const isExplained = isInvalid || isRule;
 
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <div className="grid gap-1.5">
+      <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
       {children({
         id,
         name,
@@ -40,8 +43,12 @@ export function Field({ name, label, expected, isRule = false, children }: Field
         'aria-describedby': isExplained ? `${id}-expected` : undefined,
       })}
       {isExplained && (
-        <p id={`${id}-expected`} className={isInvalid ? 'field-error' : undefined}>
-          {expected}
+        <p
+          id={`${id}-expected`}
+          className={`flex gap-2 text-sm ${isInvalid ? 'text-destructive' : 'text-muted-foreground'}`}
+        >
+          {isInvalid && <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />}
+          <span>{expected}</span>
         </p>
       )}
     </div>

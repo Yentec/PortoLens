@@ -63,7 +63,7 @@ export interface Ledger {
     readonly entryId: string;
     readonly lineId: string;
   };
-  /** Partial refund of the doctor line (P4: same category). */
+  /** Partial refund of the doctor line (R2: same category). */
   readonly refund: {
     readonly operationId: string;
     readonly entryId: string;

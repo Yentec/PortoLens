@@ -57,10 +57,11 @@ receive code. These rules apply to every task.
 
 ```
 apps/api            @portolens/api — NestJS 12 (ESM), Vitest + supertest
-apps/web            @portolens/web — React 19 + Vite 8, i18next, TanStack Query and Router, Vitest + jsdom
+apps/web            @portolens/web — React 19 + Vite 8, Tailwind 4, Base UI, i18next, TanStack, Vitest + jsdom
 packages/primitives @portolens/primitives — Money, Currency, CalendarDate, time zones (decimal.js)
 packages/contracts  @portolens/contracts — Zod HTTP schemas and error codes shared by api and web
 docs/adr            architecture decision records
+docs/invariants.md  register of the invariants (`O2`, `K1`…) that tests are named after
 .github/workflows   CI (single job mirroring `npm run verify`)
 compose.yaml        local PostgreSQL 18.7 and Mailpit (emails)
 ```
@@ -84,8 +85,9 @@ ADR refuses, TypeScript 6.1+ and Prisma 8, are under `ignore` in `.github/depend
   the frontend translates them.
 - **Tenancy**: every business row has `workspace_id`; repositories read it from the request context
   only, never from the request (ADR 0009).
-- **Tests**: Vitest with explicit imports. Name tests after the invariant or edge case they cover
-  (`O2`, `R4`, `C14`… from ADRs 0004–0010). No logging with `console` (use the NestJS `Logger`).
+- **Tests**: Vitest with explicit imports. The name of a test starts with the invariant that it covers
+  (`O2: …`), listed in `docs/invariants.md`: a new rule joins it with its first test (ADR 0037, checked
+  by `apps/api/test/invariants.spec.ts`). No logging with `console` (use the NestJS `Logger`).
   Valid tests print nothing: a test that causes a warning spies on it and checks it.
 - **Security**: no secrets in the repository (`.env` is ignored; document variables in
   `.env.example`). **Personal financial data (the Excel workbook, bank exports) never enters the
@@ -144,6 +146,12 @@ ADR refuses, TypeScript 6.1+ and Prisma 8, are under `ignore` in `.github/depend
 - The databases of the integration tests are all created before the first test and dropped after the last
   one (`global-setup.ts`): doing it in between made tests of other files fail at random.
 - `http proxy error … ECONNREFUSED` in Vite means that the API is not listening yet: it is compiling.
+- `dev:api` builds the API, not the packages that it loads from their `dist/`. After a change in `packages/`, it
+  may fail with a missing export: build them (`npm run build`), then start it again.
+- Stop `dev:api` and `dev:web` before `npm run verify`: its build rewrites the `dist/` that they use, and the load
+  makes integration tests exceed their timeout, on a different file each time.
+- jsdom has neither layout nor a pointer at rest: a message that appeared under a still mouse never went away,
+  and only a real browser showed it. Look at what depends on the pointer, a position or a duration there.
 - API and web pitfalls live at the end of `.claude/rules/api.md` and
   `.claude/rules/web.md`.
 - SQL rules found while writing the migrations and the integration tests (RLS, privileges,

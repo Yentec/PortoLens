@@ -1,74 +1,133 @@
-/* The bare minimum to read and use the pages, until a design system is chosen (ADR 0036). */
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
 
+/*
+ * The design system (ADR 0044). The colours have the names of shadcn/ui. Those of Tailwind are removed: they
+ * have no dark version.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* What lies on the page: a dialog, a field. */
+  --color-card: var(--card);
+  /* What the page is for. */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  /* The other actions. */
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-link: var(--link);
+  --color-muted: var(--muted);
+  /* Secondary text. */
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  /* Separations only: too pale to be the only sign of something. */
+  --color-border: var(--border);
+  /* The border of what can be filled in. */
+  --color-input: var(--input);
+  /* Around what has the focus. */
+  --color-ring: var(--ring);
+  /* The menu of a workspace, and the page that is open. */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-current: var(--sidebar-current);
+  --color-sidebar-current-foreground: var(--sidebar-current-foreground);
+  /* Over the page, behind a dialog. */
+  --color-backdrop: rgb(0 0 0 / 0.4);
+
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+}
+
+/*
+ * The Yentec theme: orange first, blue second. White cannot be read on this orange, nor this orange on white: its text
+ * is blue, and it is never the colour of a text on a light page.
+ */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --background: light-dark(#faf9f6, #0c2438);
+  --foreground: light-dark(#0a2136, #eef3f7);
+  --card: light-dark(#ffffff, #13314b);
+  --primary: #e8940c;
+  --primary-foreground: #0a2136;
+  --secondary: light-dark(#d9e7f3, #26557c);
+  --secondary-foreground: light-dark(#0a2136, #ffffff);
+  --link: light-dark(#14507f, #f4ae42);
+  --muted: light-dark(#f2f1ec, #1b3f5e);
+  --muted-foreground: light-dark(#4f5f6d, #b4c4d2);
+  --destructive: light-dark(#b3261e, #ff9d94);
+  --border: light-dark(#e3e1d9, #28496a);
+  --input: light-dark(#7f8b95, #7d96ab);
+  --ring: light-dark(#0a2136, #e8940c);
+  --sidebar: #103a5e;
+  --sidebar-current: #e8940c;
+  --sidebar-current-foreground: #0a2136;
 }
 
-body {
-  margin: 0 auto;
-  max-width: 40rem;
-  padding: 1rem;
+:root[data-theme='neutral'] {
+  --background: light-dark(#fafafa, #111111);
+  --foreground: light-dark(#171717, #f2f2f2);
+  --card: light-dark(#ffffff, #1a1a1a);
+  --primary: light-dark(#171717, #f2f2f2);
+  --primary-foreground: light-dark(#fafafa, #171717);
+  --secondary: light-dark(#e6e6e6, #333333);
+  --secondary-foreground: light-dark(#171717, #f2f2f2);
+  --link: light-dark(#171717, #f2f2f2);
+  --muted: light-dark(#f2f2f2, #262626);
+  --muted-foreground: light-dark(#636363, #a8a8a8);
+  --destructive: light-dark(#b91c1c, #f98080);
+  --border: light-dark(#e2e2e2, #303030);
+  --input: light-dark(#8a8a8a, #787878);
+  --ring: light-dark(#171717, #f2f2f2);
+  --sidebar: light-dark(#ffffff, #1a1a1a);
+  --sidebar-current: light-dark(#ececec, #2e2e2e);
+  --sidebar-current-foreground: light-dark(#171717, #f2f2f2);
 }
 
-header {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  justify-content: space-between;
+@layer base {
+  /* `light-dark()` follows it: the device decides, unless the user has chosen. */
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-mode='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-mode='dark'] {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  /* Dialogs are rendered beside it: they are above everything that is in it, whatever its order. */
+  #root {
+    isolation: isolate;
+  }
+
+  a {
+    @apply text-link underline underline-offset-4;
+  }
+
+  /* The same for everything that the keyboard reaches. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  /* The button that Edge adds to password fields: `PasswordField` has its own, for every browser. */
+  ::-ms-reveal {
+    display: none;
+  }
 }
 
-header p {
-  font-weight: bold;
-}
+/*
+ * The menu. In the Yentec theme it is blue beside a light page too: everything in it then takes its dark
+ * version, fields and focus included.
+ */
+@utility sidebar {
+  @apply bg-sidebar text-foreground;
 
-/* Focused by the application when the page changes: nobody has moved there with the keyboard. */
-h1:focus {
-  outline: none;
-}
-
-button,
-input,
-select {
-  font: inherit;
-}
-
-form,
-.field {
-  display: grid;
-  gap: 0.25rem;
-}
-
-form {
-  gap: 1rem;
-  justify-items: start;
-}
-
-.field {
-  justify-self: stretch;
-}
-
-.field p {
-  margin: 0;
-}
-
-[aria-invalid='true'] {
-  border-color: #d32f2f;
-}
-
-[aria-disabled='true'] {
-  opacity: 0.6;
-}
-
-[role='alert'],
-.field-error {
-  border-inline-start: 0.25rem solid #d32f2f;
-  padding-inline-start: 0.75rem;
-}
-
-/* The button that Edge adds to password fields: `PasswordField` has its own, for every browser. */
-::-ms-reveal {
-  display: none;
+  :root:not([data-theme='neutral']) & {
+    color-scheme: dark;
+  }
 }

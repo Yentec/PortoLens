@@ -10,6 +10,8 @@ export default mergeConfig(
       include: ['src/**/*.spec.{ts,tsx}'],
       // Simulated browser: document, window, localStorage, navigator.
       environment: 'jsdom',
+      // Vitest empties every style sheet: `styles.spec.ts` reads the text of this one.
+      css: { include: [/styles\.css\?raw$/] },
       setupFiles: ['./vitest.setup.ts'],
       restoreMocks: true,
     },

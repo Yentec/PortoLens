@@ -3,7 +3,8 @@ import type { Language } from '@portolens/contracts';
 
 import { AuditLog } from '../../platform/application/audit-log.js';
 import { IdGenerator } from '../../platform/application/id-generator.js';
-import { type Category, type CategoryKind, CategoryRepository } from './category.repository.js';
+import { type CategoryKind, newCategory } from '../domain/category.js';
+import { CategoryRepository } from './category.repository.js';
 
 /** A language without its names does not compile. */
 const NAMES: Readonly<Record<Language, Readonly<Record<CategoryKind, string>>>> = {
@@ -28,7 +29,7 @@ export class DefaultCategories {
   /** Joins the unit of work of its caller: saved with the workspace, or not at all. */
   async create(language: Language): Promise<void> {
     for (const kind of KINDS) {
-      const category: Category = { id: this.ids.next(), name: NAMES[language][kind], kind };
+      const category = newCategory({ id: this.ids.next(), name: NAMES[language][kind], kind });
       await this.categories.create(category);
       await this.audit.record({
         action: 'category.created',

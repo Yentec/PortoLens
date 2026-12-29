@@ -128,7 +128,7 @@ const rejections: readonly StructureCase[] = [
       client.query(`UPDATE entry SET date = '2026-10-29' WHERE id = $1`, [transfer.creditEntryId]),
   },
   {
-    rule: 'an opening on two accounts',
+    rule: 'O4: an opening on two accounts',
     type: 'OPENING',
     problem: 'expected 1 entry, found 2',
     change: (client, ledger) =>
@@ -141,14 +141,14 @@ const rejections: readonly StructureCase[] = [
       }),
   },
   {
-    rule: 'an opening without entry',
+    rule: 'O4: an opening without entry',
     type: 'OPENING',
     problem: 'expected 1 entry, found 0',
     change: (client, { opening }) =>
       client.query('DELETE FROM entry WHERE id = $1', [opening.entryId]),
   },
   {
-    rule: 'an adjustment without entry',
+    rule: 'O5: an adjustment without entry',
     type: 'ADJUSTMENT',
     problem: 'expected 1 entry, found 0',
     change: (client, { adjustment }) =>
@@ -192,7 +192,7 @@ describe('operation structure', () => {
     expect(rows).toEqual([{ amount: '-70.0000' }, { amount: '-23.8400' }]);
   });
 
-  it('P4 moves a refund to the new category of its origin', async () => {
+  it('R2 moves a refund to the new category of its origin', async () => {
     const ledger = await createLedger(database);
 
     await database.asRuntime(ledger.context, (client) =>

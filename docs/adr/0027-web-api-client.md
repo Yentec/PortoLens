@@ -1,6 +1,7 @@
 # 0027. API client of the web application
 
-- Status: Accepted, answers without a body added by [0036](0036-web-routing-and-session.md)
+- Status: Accepted, answers without a body added by [0036](0036-web-routing-and-session.md), `PUT` and versions
+  by [0043](0043-ledger-screens.md)
 - Date: 2026-12-21
 
 ## Context
