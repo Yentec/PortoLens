@@ -1,6 +1,8 @@
 import type { CalendarDate, Money } from '@portolens/primitives';
 
+import { AccountArchivedError } from './account-archived.error.js';
 import { expectNotInFuture } from './date-in-future.error.js';
+import { OpeningAfterFirstEntryError } from './opening-after-first-entry.error.js';
 
 /** `INVESTMENT`: its balance is the net contributions, not a market value (ADR 0007). */
 export type AccountKind = 'CHECKING' | 'SAVINGS' | 'INVESTMENT';
@@ -37,6 +39,34 @@ export function newAccount(
 ): Account {
   expectNotInFuture(opening.date, today);
   return { id, name, kind, opening, archivedAt: null, version: 1 };
+}
+
+/** What the new opening of an account is checked against. */
+export interface OpeningLimits {
+  /** In the time zone of the workspace. */
+  readonly today: CalendarDate;
+  /** The first entry of the account besides its opening, those of voided operations left out. */
+  readonly firstEntryDate: CalendarDate | undefined;
+}
+
+/**
+ * @throws AccountArchivedError (A5)
+ * @throws DateInFutureError (O6)
+ * @throws OpeningAfterFirstEntryError (A4)
+ */
+export function changeOpening(
+  account: Account,
+  opening: Opening,
+  { today, firstEntryDate }: OpeningLimits,
+): Account {
+  if (account.archivedAt !== null) {
+    throw new AccountArchivedError();
+  }
+  expectNotInFuture(opening.date, today);
+  if (firstEntryDate !== undefined && opening.date.isAfter(firstEntryDate)) {
+    throw new OpeningAfterFirstEntryError();
+  }
+  return { ...account, opening, version: account.version + 1 };
 }
 
 export function renameAccount(account: Account, name: string): Account {

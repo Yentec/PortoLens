@@ -6,6 +6,7 @@ export {
   accountResponseSchema,
   accountsResponseSchema,
   createAccountRequestSchema,
+  openingRequestSchema,
   renameAccountRequestSchema,
 } from './account.js';
 export type {
@@ -13,6 +14,7 @@ export type {
   AccountResponse,
   AccountsResponse,
   CreateAccountRequest,
+  OpeningRequest,
   RenameAccountRequest,
 } from './account.js';
 export {

@@ -27,6 +27,12 @@ export abstract class AccountRepository {
    */
   abstract load(id: string): Promise<Account>;
 
+  /**
+   * The date of the first entry of an account besides its opening, undefined when it has none. The entries of
+   * voided operations do not count (A4).
+   */
+  abstract findFirstEntryDate(id: string): Promise<CalendarDate | undefined>;
+
   /** The account with this name, whatever its case, archived or not (K1). */
   abstract findNameHolder(name: string): Promise<NameHolder | undefined>;
 
@@ -40,4 +46,7 @@ export abstract class AccountRepository {
 
   /** Saves the name and the archiving of an account that was loaded. Same error as `create`. */
   abstract save(account: Account): Promise<void>;
+
+  /** Saves the opening of an account that was loaded, at the same date in both places (A2). */
+  abstract saveOpening(account: Account): Promise<void>;
 }

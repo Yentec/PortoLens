@@ -3,6 +3,7 @@ import {
   type AccountResponse,
   accountResponseSchema,
   accountsResponseSchema,
+  type OpeningRequest,
 } from '@portolens/contracts';
 import type { Response } from 'supertest';
 import { v4 as uuidv4, v7 as uuidv7 } from 'uuid';
@@ -12,7 +13,7 @@ import { expectProblem } from '../support/expect-problem.js';
 import { fromWebApp } from '../support/from-web-app.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
-import { adjustAccount } from './support/adjust-account.js';
+import { adjustAccount, insertAdjustment } from './support/adjust-account.js';
 import { signInNewOwner, type WorkspaceOwner } from './support/signed-in-user.js';
 import { useTestDatabase } from './support/test-database.js';
 import { waitForLocks } from './support/wait-for-locks.js';
@@ -62,6 +63,9 @@ describe('changes of an account (ADR 0041)', () => {
 
   const rename = (owner: WorkspaceOwner, id: string, name: string, version?: number) =>
     send(owner, 'put', `/${id}`, { body: { name }, version });
+
+  const correct = (owner: WorkspaceOwner, id: string, body: OpeningRequest, version?: number) =>
+    send(owner, 'put', `/${id}/opening`, { body, version });
 
   const archive: Change = (owner, id, version) =>
     send(owner, 'post', `/${id}/archive`, { version });
@@ -182,6 +186,114 @@ describe('changes of an account (ADR 0041)', () => {
     });
   });
 
+  describe('opening', () => {
+    const eur = (amount: string) => ({ amount, currency: 'EUR' });
+
+    it('changes, with the balance and an audit event', async () => {
+      const owner = await newOwner();
+      const { id, kind } = await create(owner);
+      await adjustAccount(database, owner, { id, kind }, { date: '2026-10-01', amount: '100.75' });
+      const before = await read(owner, id);
+
+      const response = await correct(owner, id, { date: '2026-08-15', balance: '40.1' }, 1);
+
+      expect(response.status).toBe(200);
+      const after = accountOf(response);
+      expect(after).toEqual({
+        ...before,
+        opening: { date: '2026-08-15', balance: eur('40.10') },
+        balance: eur('140.85'),
+        version: 2,
+      });
+      expect(await read(owner, id)).toEqual(after);
+      const { opening } = before ?? {};
+      expect(await eventsOf(owner, id)).toEqual([
+        {
+          action: 'account.opening_changed',
+          before: { ...snapshotOf(after), opening, version: 1 },
+          after: snapshotOf(after),
+        },
+      ]);
+    });
+
+    it('A2: is still one operation, dated the day when the tracking starts', async () => {
+      const owner = await newOwner();
+      const { id } = await create(owner);
+
+      await correct(owner, id, { date: '2026-11-20', balance: '0' }, 1);
+
+      const { rows } = await database.asRuntime(owner, (client) =>
+        client.query(
+          `SELECT to_char(account.tracking_start_date, 'YYYY-MM-DD') AS tracking,
+                  to_char(entry.date, 'YYYY-MM-DD') AS opening, operation.version
+             FROM account
+             JOIN entry ON entry.account_id = account.id
+             JOIN operation ON operation.id = entry.operation_id
+            WHERE account.id = $1`,
+          [id],
+        ),
+      );
+      expect(rows).toEqual([{ tracking: '2026-11-20', opening: '2026-11-20', version: 2 }]);
+    });
+
+    it('A4: comes no later than another entry, unless its operation is voided', async () => {
+      const owner = await newOwner();
+      const account = await create(owner);
+      const { id } = account;
+      const amount = '10';
+      await adjustAccount(database, owner, account, { date: '2026-09-05', amount, isVoided: true });
+      await adjustAccount(database, owner, account, { date: '2026-10-02', amount });
+      await adjustAccount(database, owner, account, { date: '2026-10-01', amount });
+
+      const late = await correct(owner, id, { date: '2026-10-02', balance: '0' }, 1);
+      expectProblem(late, 422, 'OPENING_AFTER_FIRST_ENTRY');
+      expect(await read(owner, id)).toMatchObject({ opening: account.opening, version: 1 });
+
+      const sameDay = await correct(owner, id, { date: '2026-10-01', balance: '0' }, 1);
+      expect(sameDay.status).toBe(200);
+      expect(accountOf(sameDay)).toMatchObject({ balance: eur('20.00'), version: 2 });
+    });
+
+    it('A4: does not pass an entry that arrives at the same time', async () => {
+      const owner = await newOwner();
+      const account = await create(owner);
+
+      const pending = await database.asRuntime(owner, async (client) => {
+        await insertAdjustment(client, owner, account, { date: '2026-10-01', amount: '10' });
+        // Not visible yet: without its lock, the request would find no other entry.
+        const sent = correct(owner, account.id, { date: '2026-11-01', balance: '0' }, 1);
+        await waitForLocks(database, 1);
+        // In an object: a promise returned as is would be waited for, with the entry uncommitted.
+        return { sent };
+      });
+
+      expectProblem(await pending.sent, 422, 'OPENING_AFTER_FIRST_ENTRY');
+      expect(await read(owner, account.id)).toMatchObject({ opening: account.opening });
+    });
+
+    it('A5: changes only once an archived account is restored', async () => {
+      const owner = await newOwner();
+      const { id } = await create(owner);
+      const archived = accountOf(await archive(owner, id, 1));
+      const opening = { date: '2026-08-15', balance: '40' };
+
+      expectProblem(await correct(owner, id, opening, 2), 422, 'ACCOUNT_ARCHIVED');
+      expect(await read(owner, id)).toEqual(archived);
+
+      await unarchive(owner, id, 2);
+      expect(accountOf(await correct(owner, id, opening, 3))).toMatchObject({ version: 4 });
+    });
+
+    it('O6: is not in the future', async () => {
+      const owner = await newOwner();
+      const { id } = await create(owner);
+
+      const response = await correct(owner, id, { date: '9999-12-31', balance: '0' }, 1);
+
+      expectProblem(response, 422, 'DATE_IN_FUTURE');
+    });
+  });
+
   it('archives an account that is not at zero, then restores it, with its balance', async () => {
     const owner = await newOwner();
     const { id, kind } = await create(owner);
@@ -219,6 +331,10 @@ describe('changes of an account (ADR 0041)', () => {
 
   describe.each<[string, Change]>([
     ['a change of name', (owner, id, version) => rename(owner, id, 'Joint account', version)],
+    [
+      'a correction of the opening',
+      (owner, id, version) => correct(owner, id, { date: '2026-08-15', balance: '40' }, version),
+    ],
     ['an archiving', archive],
     ['a restoration', unarchive],
   ])('%s', (label, apply) => {

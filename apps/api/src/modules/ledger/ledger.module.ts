@@ -6,6 +6,7 @@ import { ArchiveAccount } from './application/archive-account.js';
 import { ArchiveCategory } from './application/archive-category.js';
 import { CategoryRepository } from './application/category.repository.js';
 import { ChangeCategory } from './application/change-category.js';
+import { ChangeOpening } from './application/change-opening.js';
 import { CreateAccount } from './application/create-account.js';
 import { CreateCategory } from './application/create-category.js';
 import { DefaultCategories } from './application/default-categories.js';
@@ -29,6 +30,7 @@ import { PrismaWorkspaceCalendar } from './infrastructure/prisma-workspace-calen
     ArchiveAccount,
     ArchiveCategory,
     ChangeCategory,
+    ChangeOpening,
     CreateAccount,
     CreateCategory,
     DefaultCategories,

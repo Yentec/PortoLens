@@ -4,6 +4,8 @@ import {
   type AccountsResponse,
   createAccountRequestSchema,
   idSchema,
+  type OpeningRequest,
+  openingRequestSchema,
   renameAccountRequestSchema,
 } from '@portolens/contracts';
 import { CalendarDate, Money } from '@portolens/primitives';
@@ -13,13 +15,17 @@ import { IfMatch } from '../../platform/http/if-match.js';
 import { createZodDto } from '../../platform/http/zod-dto.js';
 import type { AccountWithBalance } from '../application/account.repository.js';
 import { ArchiveAccount } from '../application/archive-account.js';
+import { ChangeOpening } from '../application/change-opening.js';
 import { CreateAccount } from '../application/create-account.js';
 import { ReadAccounts } from '../application/read-accounts.js';
 import { RenameAccount } from '../application/rename-account.js';
+import type { Opening } from '../domain/account.js';
 
 class CreateAccountBody extends createZodDto(createAccountRequestSchema) {}
 
 class RenameAccountBody extends createZodDto(renameAccountRequestSchema) {}
+
+class OpeningBody extends createZodDto(openingRequestSchema) {}
 
 class AccountParams extends createZodDto(
   z.strictObject({ workspaceId: idSchema, accountId: idSchema }),
@@ -32,6 +38,7 @@ export class AccountsController {
     private readonly accounts: ReadAccounts,
     private readonly createAccount: CreateAccount,
     private readonly renameAccount: RenameAccount,
+    private readonly changeOpening: ChangeOpening,
     private readonly archiveAccount: ArchiveAccount,
   ) {}
 
@@ -45,11 +52,7 @@ export class AccountsController {
     const { id } = await this.createAccount.execute({
       name,
       kind,
-      opening: {
-        date: CalendarDate.parse(opening.date),
-        // The only currency for now (M4).
-        balance: Money.of(opening.balance, 'EUR'),
-      },
+      opening: toOpening(opening),
     });
     return this.answer(id);
   }
@@ -61,6 +64,16 @@ export class AccountsController {
     @IfMatch() version: number,
   ): Promise<AccountResponse> {
     await this.renameAccount.execute({ id, name, version });
+    return this.answer(id);
+  }
+
+  @Put(':accountId/opening')
+  async correctOpening(
+    @Param() { accountId: id }: AccountParams,
+    @Body() body: OpeningBody,
+    @IfMatch() version: number,
+  ): Promise<AccountResponse> {
+    await this.changeOpening.execute({ id, opening: toOpening(body), version });
     return this.answer(id);
   }
 
@@ -88,6 +101,11 @@ export class AccountsController {
   private async answer(id: string): Promise<AccountResponse> {
     return toResponse(await this.accounts.read(id));
   }
+}
+
+function toOpening({ date, balance }: OpeningRequest): Opening {
+  // The only currency for now (M4).
+  return { date: CalendarDate.parse(date), balance: Money.of(balance, 'EUR') };
 }
 
 function toResponse({

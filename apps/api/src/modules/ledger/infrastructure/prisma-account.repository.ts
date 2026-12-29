@@ -89,6 +89,21 @@ export class PrismaAccountRepository implements AccountRepository {
     };
   }
 
+  async findFirstEntryDate(id: string): Promise<CalendarDate | undefined> {
+    const { workspaceId } = this.requestContext.tenant;
+    const entry = await this.transaction.client.entry.findFirst({
+      where: {
+        workspaceId,
+        accountId: id,
+        operationType: { not: 'OPENING' },
+        operation: { voidedAt: null },
+      },
+      select: { date: true },
+      orderBy: { date: 'asc' },
+    });
+    return entry === null ? undefined : CalendarDate.fromUtcDate(entry.date);
+  }
+
   async findNameHolder(name: string): Promise<NameHolder | undefined> {
     const { workspaceId } = this.requestContext.tenant;
     // The expression of the index, so that both agree on what the same name is.
@@ -149,6 +164,29 @@ export class PrismaAccountRepository implements AccountRepository {
       NAME_INDEX,
       AccountNameTakenError,
     );
+  }
+
+  async saveOpening({ id, opening, version }: Account): Promise<void> {
+    const { workspaceId, userId } = this.requestContext.tenant;
+    const { client } = this.transaction;
+    const date = opening.date.toUtcDate();
+    await client.account.update({
+      where: { workspaceId_id: { workspaceId, id } },
+      data: { trackingStartDate: date, version },
+    });
+    const { operationId } = await client.entry.findFirstOrThrow({
+      where: { workspaceId, accountId: id, operationType: 'OPENING' },
+      select: { operationId: true },
+    });
+    await client.entry.updateMany({
+      where: { workspaceId, operationId },
+      data: { date, amount: opening.balance.amount },
+    });
+    // Nobody checks this version, but it tells two states of the operation apart, like any other.
+    await client.operation.update({
+      where: { workspaceId_id: { workspaceId, id: operationId } },
+      data: { version: { increment: 1 }, updatedBy: userId },
+    });
   }
 
   /** One query for any number of accounts. `filter` narrows them down. */

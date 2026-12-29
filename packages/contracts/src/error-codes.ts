@@ -34,9 +34,11 @@ export const ERROR_CODES = [
   // Workspaces (ADR 0035).
   'WORKSPACE_ALREADY_EXISTS',
   // Accounts of the ledger and their opening (ADR 0041).
+  'ACCOUNT_ARCHIVED',
   'ACCOUNT_NAME_TAKEN',
   'ARCHIVED_ACCOUNT_NAME_TAKEN',
   'DATE_IN_FUTURE',
+  'OPENING_AFTER_FIRST_ENTRY',
   // Categories (ADR 0040).
   'ARCHIVED_CATEGORY_NAME_TAKEN',
   'CATEGORY_KIND_LOCKED',

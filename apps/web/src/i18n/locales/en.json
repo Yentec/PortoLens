@@ -89,6 +89,7 @@
     "fr": "Français"
   },
   "errors": {
+    "ACCOUNT_ARCHIVED": "This account is archived: its balance can no longer change. Restore it first.",
     "ACCOUNT_NAME_TAKEN": "Another account already has this name.",
     "ARCHIVED_ACCOUNT_NAME_TAKEN": "An archived account already has this name. Restore it or choose another name.",
     "ARCHIVED_CATEGORY_NAME_TAKEN": "An archived category already has this name. Restore it or choose another name.",
@@ -109,6 +110,7 @@
     "MONEY_INVALID_AMOUNT": "The amount is not valid.",
     "MONEY_SCALE_EXCEEDED": "The amount can have at most {{scale}} decimal places.",
     "NOT_FOUND": "This item does not exist or is not available to you.",
+    "OPENING_AFTER_FIRST_ENTRY": "This account has an older operation. Choose a date before it.",
     "ORIGIN_NOT_ALLOWED": "This request does not come from the application. Please open the application again and retry.",
     "PASSWORD_BREACHED": "This password appears in a known data breach. Please choose another one.",
     "PAYLOAD_TOO_LARGE": "The data sent is too large.",

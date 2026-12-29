@@ -16,8 +16,17 @@ const accountKindSchema = z.enum(ACCOUNT_KINDS);
 /**
  * The balance of an account on the day when its tracking starts, below zero for an overdraft (ADR 0004).
  * 422 DATE_IN_FUTURE when this day has not come yet in the time zone of the workspace.
+ *
+ * Also the body of `PUT /api/v1/workspaces/:workspaceId/accounts/:accountId/opening` (ADR 0041), with the
+ * version of the account in `If-Match`: 200 and the account. 422 OPENING_AFTER_FIRST_ENTRY when the account
+ * has an older entry, and ACCOUNT_ARCHIVED.
  */
-const openingRequestSchema = z.strictObject({ date: calendarDateSchema, balance: amountSchema });
+export const openingRequestSchema = z.strictObject({
+  date: calendarDateSchema,
+  balance: amountSchema,
+});
+
+export type OpeningRequest = z.infer<typeof openingRequestSchema>;
 
 /**
  * `POST /api/v1/workspaces/:workspaceId/accounts` (ADR 0041): 201 and the account. 409
