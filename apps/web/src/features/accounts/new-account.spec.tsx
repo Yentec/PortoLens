@@ -1,5 +1,5 @@
 import type { AccountResponse } from '@portolens/contracts';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,7 +8,16 @@ import { account, accountsAnswer, ledger, READ_ACCOUNTS } from '../../test/ledge
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
-import { alertText, choose, descriptionOf, field, heading, press, type } from '../../test/screen';
+import {
+  alertText,
+  choose,
+  descriptionOf,
+  field,
+  heading,
+  outcome,
+  press,
+  type,
+} from '../../test/screen';
 import { signedInWithWorkspace, WORKSPACE } from '../../test/session';
 
 const CREATE = `POST /api/v1/workspaces/${WORKSPACE.id}/accounts` as const;
@@ -49,9 +58,7 @@ describe('new account (ADR 0043)', () => {
 
     press('Save');
 
-    await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toBe('“Savings” has been added.');
-    });
+    await outcome('“Savings” has been added.');
     expect(sentTo(CREATE)).toEqual([
       { name: 'Savings', kind: 'SAVINGS', opening: { date: '2026-12-01', balance: '1234.56' } },
     ]);

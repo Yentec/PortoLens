@@ -28,7 +28,7 @@ paths:
   `SelectField`, `DateField`, `PasswordField` and `AmountField` (`src/forms`), each named after a property of the request
   (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
-- Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`, rendered only while it is open. `useOutcome` says what was done. When a
+- Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`, rendered only while it is open. `useOutcome` says what was done, for three seconds: never a problem, which has an `Alert`. When a
   success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of `mutate` are not called.
 - After a request that opens or closes a session, call `useChangeSession`: it empties the cache,
   then opens a page, or stays on the current one without an argument.
@@ -63,7 +63,7 @@ paths:
 - Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
   application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls,
   `ledger` (`test/ledger.ts`) holds those of the pages of a workspace, `heading`, `type`, `choose` (an option of a list),
-  `chooseAction` (of a menu), `pressOutside`, `press`…
+  `chooseAction` (of a menu), `outcome` (waits for a message), `pressOutside`, `press`…
   (`test/screen.ts`) do what a user does.
 - Organise code by feature under `src/features/<feature>/`.
 

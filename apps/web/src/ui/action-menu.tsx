@@ -52,7 +52,12 @@ export function ActionMenu({
             {actions.map(({ label: action, Icon, onChoose }) => (
               <Menu.Item
                 key={action}
-                onClick={onChoose}
+                onClick={() => {
+                  // Once: a second choice would share the request, and say twice that it is done.
+                  if (!isPending) {
+                    onChoose();
+                  }
+                }}
                 className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted pointer-coarse:min-h-11 pointer-coarse:text-base"
               >
                 <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />

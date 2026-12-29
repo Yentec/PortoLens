@@ -1,5 +1,5 @@
 import type { AccountResponse } from '@portolens/contracts';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +8,7 @@ import { account, accountsAnswer, ledger, READ_ACCOUNTS } from '../../test/ledge
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
-import { alertText, chooseAction, field, heading, press, type } from '../../test/screen';
+import { alertText, chooseAction, field, heading, outcome, press, type } from '../../test/screen';
 import { signedInWithWorkspace, WORKSPACE } from '../../test/session';
 
 const EVERYDAY = account({ version: 3 });
@@ -54,12 +54,6 @@ async function actions() {
   });
   return names;
 }
-const outcome = (text: string) =>
-  waitFor(() => {
-    const status = screen.getByRole('status');
-    expect(status.textContent).toBe(text);
-    return status;
-  });
 /** The value that a list of the page gives for a name. */
 const valueOf = (name: string) => screen.getByText(name).nextElementSibling?.textContent;
 
@@ -224,8 +218,8 @@ describe('account page (ADR 0043)', () => {
     chooseAction('Actions', 'Archive');
 
     expect(dialog()).toBeNull();
-    const message = await outcome('“Everyday” is archived.');
-    expect(document.activeElement).toBe(message);
+    await outcome('“Everyday” is archived.');
+    expect(document.activeElement).toBe(await heading('Everyday'));
     expect(sentTo(ARCHIVE)).toEqual([{}]);
     expect(versionsSentTo(ARCHIVE)).toEqual(['"3"']);
     expect(
@@ -306,7 +300,9 @@ describe('account page (ADR 0043)', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByRole('status').textContent).toBe('“Everyday” is archived.');
+        expect(
+          within(screen.getByRole('status')).getByText('“Everyday” is archived.'),
+        ).toBeDefined();
       },
       { timeout: 3000 },
     );

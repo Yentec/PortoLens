@@ -65,8 +65,11 @@ page that was asked for.
 - A component whose command changes with the state of the entity (`/archive`, then `/unarchive`) has a `key` that
   changes with it. TanStack Query gives the new options of a component to its request in progress: a lost archiving,
   sent again, would restore the account.
-- **A message says what has just been done** (`useOutcome`). It takes the focus when the button that was pressed has
-  gone with the change.
+- **A message says what has just been done** (`useOutcome`), for three seconds, or as long as the pointer moved
+  onto it stays there. Several messages pile up, each with its own time. Nothing is said there only: the list shows the change too, and a
+  problem stays on the page.
+- When the button that was pressed has gone with the change, the heading of the page takes the focus: the message is
+  about to go too.
 
 ### Amounts
 

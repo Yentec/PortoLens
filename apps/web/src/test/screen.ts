@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 /** What a user sees and does, for the tests of whole pages (`renderApp`). */
 
@@ -6,6 +6,10 @@ export const heading = (name: string, options?: { timeout: number }) =>
   screen.findByRole('heading', { level: 1, name }, options);
 
 export const alertText = async () => (await screen.findByRole('alert')).textContent;
+
+/** Waits for the message that says what has just been done. Others may still be shown with it. */
+export const outcome = (text: string) =>
+  waitFor(() => within(screen.getByRole('status')).getByText(text));
 
 export const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 

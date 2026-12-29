@@ -13,6 +13,7 @@ import {
   chooseAction,
   field,
   heading,
+  outcome,
   press,
   pressOutside,
   type,
@@ -50,12 +51,6 @@ async function openPage(...items: CategoryResponse[]) {
 }
 
 const dialog = () => screen.queryByRole('dialog');
-const outcome = (text: string) =>
-  waitFor(() => {
-    const status = screen.getByRole('status');
-    expect(status.textContent).toBe(text);
-    return status;
-  });
 const namesIn = (title: string) => {
   // Hidden: also behind a dialog.
   const section = screen
@@ -146,7 +141,7 @@ describe('changes of the categories (ADR 0043)', () => {
     });
   });
 
-  it('gives the focus to the message when a new kind moves the category', async () => {
+  it('gives the focus to the heading when a new kind moves the category', async () => {
     const { answers, store } = await openPage(GROCERIES);
     const income = { ...GROCERIES, kind: 'INCOME' as const, version: 4 };
     answers[CHANGE] = () => {
@@ -158,9 +153,9 @@ describe('changes of the categories (ADR 0043)', () => {
     choose('Kind', 'Income');
     press('Save');
 
-    const message = await outcome('“Groceries” has been saved.');
+    await outcome('“Groceries” has been saved.');
     expect(namesIn('Income')).toEqual(['Groceries']);
-    expect(document.activeElement).toBe(message);
+    expect(document.activeElement).toBe(await heading('Categories'));
   });
 
   it('keeps what was typed after a conflict, and shows the current state', async () => {
@@ -262,8 +257,8 @@ describe('changes of the categories (ADR 0043)', () => {
     };
     chooseAction('Actions for Groceries', 'Archive');
 
-    const message = await outcome('“Groceries” is archived.');
-    expect(document.activeElement).toBe(message);
+    await outcome('“Groceries” is archived.');
+    expect(document.activeElement).toBe(await heading('Categories'));
     expect(sentTo(ARCHIVE)).toEqual([{}]);
     expect(versionsSentTo(ARCHIVE)).toEqual(['"3"']);
     expect(namesIn('Expenses')).toEqual([]);
@@ -289,7 +284,7 @@ describe('changes of the categories (ADR 0043)', () => {
     await waitFor(() => {
       expect(sentTo(ARCHIVE)).toHaveLength(1);
     });
-    // Again, before the answer: `useApiPost` shares the one that is on its way.
+    // Again, before the answer: one request, and one message at the end.
     chooseAction('Actions for Groceries', 'Archive');
     expect(sentTo(ARCHIVE)).toHaveLength(1);
     store(ARCHIVED);
