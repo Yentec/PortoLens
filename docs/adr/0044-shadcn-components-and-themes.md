@@ -45,8 +45,8 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 
 ### Themes
 
-- **Two themes: "Yentec", orange and blue, the first one seen, and "Neutral"**, black, white and grey. Each has a light and a
-  dark version. The user chooses the theme, and "System", "Light" or "Dark".
+- **Two themes: "Yentec", orange and blue, the first one seen, and "Neutral"**, black, white and grey. Each has
+  a light and a dark version. The user chooses the theme, and "System", "Light" or "Dark".
 - **Orange (`#e8940c`) is for the important action** of a page or of a form, once at most. **Blue is for the other
   actions**, as a soft background: the full `#103a5e` of the menu would stand out more than the orange.
 - The first blue, `#011627`, was almost black: nobody saw a blue. Both colours are lighter since then.
@@ -100,7 +100,8 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 ## Consequences
 
 - This replaces what 0042 says of the elements of the browser, of the component library, of the names of the
-  colours, of the choice of the theme and of the font. The rest of 0042 stays: accessibility, one look for the focus, no colour as the only sign.
+  colours, of the choice of the theme and of the font. The rest of 0042 stays: accessibility, one look for
+  the focus, no colour as the only sign.
 - JavaScript grows from 177 to 197 kB, compressed, then to 233 with the lists and the calendar, and to 242
   with the menus.
 - The calendar is code to maintain here: its computations (`calendar-days.ts`) and its keyboard have their tests.

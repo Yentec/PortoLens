@@ -108,8 +108,9 @@ paths:
 - Authentication routes (ADR 0033): controllers call the port `Authentication`; only
   `BetterAuthAuthentication` calls Better Auth, translates its errors, and turns an outage
   (`AuthDatabase.isOutage`) into `DatabaseUnavailableError`. A refused password or link answers 422:
-  401 is only for a missing session. Confirm an address through `BetterAuth.verifyEmail(token,
-password)` only: a link alone would confirm the account of someone else. Never answer sooner, nor differently, when an address is unknown.
+  401 is only for a missing session. Confirm an address through
+  `BetterAuth.verifyEmail(token, password)` only: a link alone would confirm the account of someone else. Never
+  answer sooner, nor differently, when an address is unknown.
 - Passwords (ADR 0029, 0032): `hashPassword` / `verifyPassword` (`identity/infrastructure`) normalise
   the password themselves. A route that sets a password asks `BreachedPasswords` first, outside any
   transaction. Tests use `FakeBreachedPasswords` (`test/support`): never call the real service.

@@ -10,7 +10,7 @@ that works, is tested and passes CI. Sizes are relative (S < M < L).
 | 2   | Data foundation: Prisma schema and migrations (from the draft), RLS, roles script, test databases per file, schema lint tests                      | M    | Done (packages 0.4.0) |
 | 3   | Platform: request context, unit of work, Problem Details, `ZodValidationPipe`, idempotency, audit, helmet, throttler, database readiness check     | M    | Done (packages 0.5.0) |
 | 4   | Identity and workspace: Better Auth, sessions, guards, workspace creation with default categories                                                  | L    | Done (packages 0.6.0) |
-| 5   | Accounts and categories                                                                                                                            | M    | To do                 |
+| 5   | Accounts and categories                                                                                                                            | M    | Done (packages 0.7.0) |
 | 6   | Transactions: splits, fixed charges, voiding, operation list                                                                                       | L    | To do                 |
 | 7   | Transfers                                                                                                                                          | S    | To do                 |
 | 8   | Refunds                                                                                                                                            | M    | To do                 |
@@ -189,3 +189,40 @@ Milestones: milestone 1 after lot 9 (replaces the workbook's core locally), mile
   - An upgrade of Better Auth, Prisma or `pg` goes alone in its commit: hashed tokens, outages and
     messages of the logs are recognised by details that only the integration tests check.
   - Invariant identifiers (`O2`, `R1`, `K1`…) are still to be defined before lot 5.
+
+## Lot 5 outcome
+
+- Versions: root and every workspace at 0.7.0.
+- Dependencies: `@base-ui/react` 1.10.0, `lucide-react` 1.96.0 and the Geist font in the browser; `tailwindcss`
+  4.3.5, `prettier-plugin-tailwindcss` 0.8.1 and `axe-core` 4.14.1 for the build and the tests. No migration.
+- Rules: `docs/invariants.md` gives the meaning of every identifier, and a test refuses one that is not in it
+  (0037).
+- API, one ADR per decision (0038–0041):
+  - `If-Match` on every change of an entity (428 without it, 412 when it is stale), and an `ETag` made from the
+    `version` of the body, replayed answers included;
+  - amounts and dates as strings, with one schema each in the contracts;
+  - categories: created, renamed, archived and restored; their kind changes until a line uses it;
+  - accounts: created with their opening, listed with their balance today, renamed, corrected, archived and restored.
+- Web (0042–0044): the page asked for opens after the sign-in; accounts and categories, with amounts typed the way
+  their user writes them; what was typed survives a conflict; two themes, light and dark, on the components of
+  shadcn/ui; `axe-core` on every page.
+- Departures from the plan:
+  - Components of shadcn/ui, two themes, and our own lists and calendar: the elements of the browser, chosen first
+    (0042), worked but could not take our look (0044).
+  - The web step took nine commits instead of three.
+  - A `PUT` that is already made answers 200, whatever its version: the plan compared the two states in the
+    web application instead (0038).
+  - A name taken by an archived item has its own error code, not a parameter (0040).
+- Deferred:
+  - Lot 6: `A4`, `A5` and `O6` checked when an operation is written, with `FOR SHARE` on its accounts and
+    categories (without it, `K2` does not hold); the opening recomputed when older history is added (0004); a list
+    with a search for the categories; dates that can be typed (0044).
+  - Lot 10: what `A4` and `A5` allow for an adjustment.
+  - Lot 11: `font-src 'self'` in the CSP of the web application (0044).
+- To watch:
+  - The pages were never opened on a real phone, only in a window of its size: `dev:web` listens on `localhost` only.
+  - JavaScript weighs 242 kB, compressed, against 177 before shadcn/ui.
+  - npm audit: the same 4 high and 2 low findings. `@nestjs/cli` 12.1.0 fixes the low ones: with the other minor
+    updates, after the merge, in their own branch. The high ones come with Prisma 7, and wait for a Prisma release or
+    for a Better Auth that accepts Prisma 8.
+  - Integration tests failed several times on a busy machine, on timeouts, and passed when run alone.

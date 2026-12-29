@@ -59,15 +59,15 @@ page that was asked for.
 - A short form opens in a dialog, over its list. Escape, "Cancel" and a press outside leave it without a question.
 - **What can be undone is not confirmed**: a category is archived from its menu, and restored the same way.
   An account asks first when its balance is not zero (0041): it leaves the list with its money.
-- **The name, the opening and the archiving of an account are three actions in the menu of its page**, as they are three routes
-  (0041). The page finds the account in the list: when it is not there, the list is read again before the page says
-  "not found".
+- **The name, the opening and the archiving of an account are three actions in the menu of its page**, as they are
+  three routes (0041). The page finds the account in the list: when it is not there, the list is read again
+  before the page says "not found".
 - A component whose command changes with the state of the entity (`/archive`, then `/unarchive`) has a `key` that
   changes with it. TanStack Query gives the new options of a component to its request in progress: a lost archiving,
   sent again, would restore the account.
 - **A message says what has just been done** (`useOutcome`), for three seconds, or as long as the pointer moved
-  onto it stays there. Several messages pile up, each with its own time. Nothing is said there only: the list shows the change too, and a
-  problem stays on the page.
+  onto it stays there. Several messages pile up, each with its own time. Nothing is said there only: the
+  list shows the change too, and a problem stays on the page.
 - When the button that was pressed has gone with the change, the heading of the page takes the focus: the message is
   about to go too.
 
