@@ -23,6 +23,19 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # Updates refused by an ADR, whose pull request could only fail. Remove an entry with the ADR that
+    # accepts the new version.
+    ignore:
+      # typescript-eslint supports TypeScript < 6.1 (ADR 0002): a minor version would break it too.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # Better Auth 1.7 accepts Prisma 5 to 7 (ADR 0029). Security updates are still proposed.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/client'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/adapter-pg'
+        update-types: ['version-update:semver-major']
     groups:
       # Minor and patch updates together; each major version gets its own pull request.
       npm-minor-and-patch:

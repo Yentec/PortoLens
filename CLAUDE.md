@@ -66,7 +66,8 @@ compose.yaml        local PostgreSQL 18.7 and Mailpit (emails)
 ```
 
 Toolchain: Node 26 (`.nvmrc`), npm 11 workspaces, TypeScript 6.0 (not 7: typescript-eslint
-supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabot.
+supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabot (the updates that an
+ADR refuses, TypeScript 6.1+ and Prisma 8, are under `ignore` in `.github/dependabot.yml`).
 
 ## Conventions
 
@@ -118,9 +119,8 @@ supports `< 6.1`), ESLint 10 type-aware, Prettier, dependency-cruiser, Dependabo
 - PostgreSQL answers `ROLLBACK` to a `COMMIT` sent after a failed statement, without any error:
   never swallow an SQL error inside a transaction.
 - Prisma stays on version 7: Better Auth 1.7 accepts Prisma 5 to 7, while the npm `latest` tag of
-  `prisma` points to 8 (ADR 0029). Always install an explicit version (`prisma@7.x.y`), refuse a
-  Dependabot update to 8, and keep `prisma`, `@prisma/client` and `@prisma/adapter-pg` on the
-  same version.
+  `prisma` points to 8 (ADR 0029). Always install an explicit version (`prisma@7.x.y`), and
+  keep `prisma`, `@prisma/client` and `@prisma/adapter-pg` on the same version.
 - The Prisma client is generated into `apps/api/src/generated/prisma` (inside `rootDir`, so
   `nest build` emits it). Its files are `@ts-nocheck`: type-checking never sees an error there,
   which is why the API `postbuild` imports the built client with Node.js.
