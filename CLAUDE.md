@@ -61,6 +61,7 @@ apps/web            @portolens/web — React 19 + Vite 8, i18next, TanStack Quer
 packages/primitives @portolens/primitives — Money, Currency, CalendarDate, time zones (decimal.js)
 packages/contracts  @portolens/contracts — Zod HTTP schemas and error codes shared by api and web
 docs/adr            architecture decision records
+docs/invariants.md  register of the invariants (`O2`, `K1`…) that tests are named after
 .github/workflows   CI (single job mirroring `npm run verify`)
 compose.yaml        local PostgreSQL 18.7 and Mailpit (emails)
 ```
@@ -84,8 +85,9 @@ ADR refuses, TypeScript 6.1+ and Prisma 8, are under `ignore` in `.github/depend
   the frontend translates them.
 - **Tenancy**: every business row has `workspace_id`; repositories read it from the request context
   only, never from the request (ADR 0009).
-- **Tests**: Vitest with explicit imports. Name tests after the invariant or edge case they cover
-  (`O2`, `R4`, `C14`… from ADRs 0004–0010). No logging with `console` (use the NestJS `Logger`).
+- **Tests**: Vitest with explicit imports. The name of a test starts with the invariant that it covers
+  (`O2: …`), listed in `docs/invariants.md`: a new rule joins it with its first test (ADR 0037, checked
+  by `apps/api/test/invariants.spec.ts`). No logging with `console` (use the NestJS `Logger`).
   Valid tests print nothing: a test that causes a warning spies on it and checks it.
 - **Security**: no secrets in the repository (`.env` is ignored; document variables in
   `.env.example`). **Personal financial data (the Excel workbook, bank exports) never enters the
