@@ -16,13 +16,15 @@ import { nameHolderRows, refuseTakenName } from './taken-name.js';
 /** The unique index of K1: written in a migration, Prisma does not know it. */
 const NAME_INDEX = 'account_workspace_name_lower_key';
 
+const currencies = z.enum(CURRENCIES);
+
 /** The amounts are text: a driver could turn a NUMERIC into a floating-point number. */
 const accountRows = z.array(
   z.object({
     id: z.uuid(),
     name: z.string(),
     kind: z.enum(['CHECKING', 'SAVINGS', 'INVESTMENT']),
-    currency: z.enum(CURRENCIES),
+    currency: currencies,
     archivedAt: z.date().nullable(),
     version: z.int(),
     openingDate: z.string(),
@@ -49,6 +51,42 @@ export class PrismaAccountRepository implements AccountRepository {
       throw new NotFoundError();
     }
     return account;
+  }
+
+  async load(id: string): Promise<Account> {
+    const { workspaceId } = this.requestContext.tenant;
+    const { client } = this.transaction;
+    // Prisma has no row lock. The read comes after it, and so sees what the wait was for.
+    await client.$queryRaw`
+      SELECT 1 AS locked FROM account
+       WHERE workspace_id = ${workspaceId}::uuid AND id = ${id}::uuid FOR UPDATE`;
+    const row = await client.account.findUnique({
+      where: { workspaceId_id: { workspaceId, id } },
+      select: {
+        name: true,
+        kind: true,
+        currency: true,
+        archivedAt: true,
+        version: true,
+        entries: { where: { operationType: 'OPENING' }, select: { date: true, amount: true } },
+      },
+    });
+    if (row === null) {
+      throw new NotFoundError();
+    }
+    const { currency, entries, ...account } = row;
+    const [opening] = entries;
+    if (opening === undefined) {
+      throw new Error('This account has no opening.');
+    }
+    return {
+      id,
+      ...account,
+      opening: {
+        date: CalendarDate.fromUtcDate(opening.date),
+        balance: Money.of(opening.amount.toFixed(), currencies.parse(currency)),
+      },
+    };
   }
 
   async findNameHolder(name: string): Promise<NameHolder | undefined> {
@@ -99,6 +137,18 @@ export class PrismaAccountRepository implements AccountRepository {
         amount,
       },
     });
+  }
+
+  async save({ id, name, archivedAt, version }: Account): Promise<void> {
+    const { workspaceId } = this.requestContext.tenant;
+    await refuseTakenName(
+      this.transaction.client.account.update({
+        where: { workspaceId_id: { workspaceId, id } },
+        data: { name, archivedAt, version },
+      }),
+      NAME_INDEX,
+      AccountNameTakenError,
+    );
   }
 
   /** One query for any number of accounts. `filter` narrows them down. */

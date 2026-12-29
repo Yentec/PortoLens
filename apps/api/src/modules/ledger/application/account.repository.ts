@@ -19,6 +19,14 @@ export abstract class AccountRepository {
   /** @throws NotFoundError */
   abstract find(id: string, day: CalendarDate): Promise<AccountWithBalance>;
 
+  /**
+   * The account to change, held until the end of the transaction: another change of it, or an entry that
+   * arrives on it, waits.
+   *
+   * @throws NotFoundError
+   */
+  abstract load(id: string): Promise<Account>;
+
   /** The account with this name, whatever its case, archived or not (K1). */
   abstract findNameHolder(name: string): Promise<NameHolder | undefined>;
 
@@ -29,4 +37,7 @@ export abstract class AccountRepository {
    * holder first, which also tells whether it is archived.
    */
   abstract create(account: Account): Promise<void>;
+
+  /** Saves the name and the archiving of an account that was loaded. Same error as `create`. */
+  abstract save(account: Account): Promise<void>;
 }

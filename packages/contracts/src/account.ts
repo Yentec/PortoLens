@@ -32,6 +32,14 @@ export const createAccountRequestSchema = z.strictObject({
 
 export type CreateAccountRequest = z.infer<typeof createAccountRequestSchema>;
 
+/**
+ * `PUT /api/v1/workspaces/:workspaceId/accounts/:accountId` (ADR 0041), with `If-Match`: 200 and the
+ * account. The 409 are those of the creation. The kind and the currency never change (A1).
+ */
+export const renameAccountRequestSchema = z.strictObject({ name: nameSchema });
+
+export type RenameAccountRequest = z.infer<typeof renameAccountRequestSchema>;
+
 export const accountResponseSchema = z.object({
   id: idSchema,
   name: z.string(),

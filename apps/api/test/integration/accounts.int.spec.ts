@@ -16,6 +16,7 @@ import { expectProblem } from '../support/expect-problem.js';
 import { fromWebApp } from '../support/from-web-app.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
+import { adjustAccount } from './support/adjust-account.js';
 import { signInNewOwner, type WorkspaceOwner } from './support/signed-in-user.js';
 import { useTestDatabase } from './support/test-database.js';
 import { waitForLocks } from './support/wait-for-locks.js';
@@ -70,30 +71,6 @@ describe('accounts (ADR 0041)', () => {
 
   const accountsOf = async (owner: WorkspaceOwner) =>
     accountsResponseSchema.strict().parse((await list(owner)).body).items;
-
-  /** Writes an adjustment, the simplest operation: one entry, no line. */
-  async function adjust(
-    owner: WorkspaceOwner,
-    { id, kind }: AccountResponse,
-    entry: { readonly date: string; readonly amount: string; readonly isVoided?: boolean },
-  ): Promise<void> {
-    const operationId = uuidv7();
-    await database.asRuntime(owner, async (client) => {
-      await client.query(
-        `INSERT INTO operation
-           (id, workspace_id, type, created_by, updated_by, updated_at, voided_at, voided_by)
-         VALUES ($1, $2, 'ADJUSTMENT', $3, $3, now(),
-                 CASE WHEN $4 THEN now() END, CASE WHEN $4 THEN $3::uuid END)`,
-        [operationId, owner.workspaceId, owner.id, entry.isVoided === true],
-      );
-      await client.query(
-        `INSERT INTO entry
-           (id, workspace_id, operation_id, operation_type, account_id, account_kind, date, amount)
-         VALUES ($1, $2, $3, 'ADJUSTMENT', $4, $5, $6, $7)`,
-        [uuidv7(), owner.workspaceId, operationId, id, kind, entry.date, entry.amount],
-      );
-    });
-  }
 
   describe('creation', () => {
     it('answers the account, whose balance is the one of its opening', async () => {
@@ -254,9 +231,13 @@ describe('accounts (ADR 0041)', () => {
       const owner = await newOwner();
       const checking = await create(owner, { opening: { date: '2026-09-01', balance: '0.10' } });
       const savings = await create(owner, { name: 'Savings', kind: 'SAVINGS' });
-      await adjust(owner, checking, { date: '2026-10-01', amount: '0.20' });
-      await adjust(owner, checking, { date: '2026-10-02', amount: '-1000.01' });
-      await adjust(owner, checking, { date: '2026-10-03', amount: '500', isVoided: true });
+      await adjustAccount(database, owner, checking, { date: '2026-10-01', amount: '0.20' });
+      await adjustAccount(database, owner, checking, { date: '2026-10-02', amount: '-1000.01' });
+      await adjustAccount(database, owner, checking, {
+        date: '2026-10-03',
+        amount: '500',
+        isVoided: true,
+      });
 
       // One balance each: the entries of an account do not reach the other one.
       expect(await accountsOf(owner)).toEqual([{ ...checking, balance: eur('-999.71') }, savings]);
@@ -265,7 +246,7 @@ describe('accounts (ADR 0041)', () => {
     it('counts an entry from its day on, in the time zone of the workspace', async () => {
       const owner = await newOwner();
       const account = await create(owner);
-      await adjust(owner, account, { date: '2026-11-15', amount: '50' });
+      await adjustAccount(database, owner, account, { date: '2026-11-15', amount: '50' });
 
       setClock('2026-11-14T22:59:59Z');
       expect(await accountsOf(owner)).toMatchObject([{ balance: eur('1000.00') }]);
@@ -279,7 +260,10 @@ describe('accounts (ADR 0041)', () => {
       const account = await create(owner, {
         opening: { date: '2026-09-01', balance: '999999999999.99' },
       });
-      await adjust(owner, account, { date: '2026-10-01', amount: '999999999999.99' });
+      await adjustAccount(database, owner, account, {
+        date: '2026-10-01',
+        amount: '999999999999.99',
+      });
 
       expect(await accountsOf(owner)).toMatchObject([{ balance: eur('1999999999999.98') }]);
     });

@@ -4,10 +4,7 @@ import { AuditLog } from '../../platform/application/audit-log.js';
 import { IdGenerator } from '../../platform/application/id-generator.js';
 import { type Account, newAccount } from '../domain/account.js';
 import { AccountRepository } from './account.repository.js';
-import {
-  AccountNameTakenError,
-  ArchivedAccountNameTakenError,
-} from './account-name-taken.error.js';
+import { expectAccountNameFree } from './expect-account-name-free.js';
 import { WorkspaceCalendar } from './workspace-calendar.js';
 
 /** Creates an account and its opening, in one operation for the user (ADR 0041). */
@@ -26,10 +23,7 @@ export class CreateAccount {
    */
   async execute(data: Pick<Account, 'name' | 'kind' | 'opening'>): Promise<Account> {
     const account = newAccount({ ...data, id: this.ids.next() }, await this.calendar.today());
-    const holder = await this.accounts.findNameHolder(account.name);
-    if (holder !== undefined) {
-      throw holder.isArchived ? new ArchivedAccountNameTakenError() : new AccountNameTakenError();
-    }
+    await expectAccountNameFree(this.accounts, account.name);
 
     await this.accounts.create(account);
     await this.audit.record({ action: 'account.created', entityId: account.id, after: account });

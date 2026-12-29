@@ -38,3 +38,15 @@ export function newAccount(
   expectNotInFuture(opening.date, today);
   return { id, name, kind, opening, archivedAt: null, version: 1 };
 }
+
+export function renameAccount(account: Account, name: string): Account {
+  return { ...account, name, version: account.version + 1 };
+}
+
+export function archiveAccount(account: Account, archivedAt: Date): Account {
+  return { ...account, archivedAt, version: account.version + 1 };
+}
+
+export function unarchiveAccount(account: Account): Account {
+  return { ...account, archivedAt: null, version: account.version + 1 };
+}

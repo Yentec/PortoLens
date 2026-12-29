@@ -4,6 +4,7 @@ import {
   accountResponseSchema,
   accountsResponseSchema,
   createAccountRequestSchema,
+  renameAccountRequestSchema,
 } from './account.js';
 
 const REQUEST = {
@@ -59,6 +60,18 @@ describe('createAccountRequestSchema (ADR 0041)', () => {
     const { error } = createAccountRequestSchema.safeParse({ ...REQUEST, ...change });
 
     expect(error?.issues).toMatchObject([{ path, code }]);
+  });
+});
+
+describe('renameAccountRequestSchema (ADR 0041)', () => {
+  it('accepts a name', () => {
+    expect(renameAccountRequestSchema.parse({ name: ' Joint ' })).toEqual({ name: 'Joint' });
+  });
+
+  it.each([{ kind: 'SAVINGS' }, { currency: 'EUR' }])('A1: refuses %o beside it', (change) => {
+    const { error } = renameAccountRequestSchema.safeParse({ name: 'Joint', ...change });
+
+    expect(error?.issues).toMatchObject([{ path: [], code: 'unrecognized_keys' }]);
   });
 });
 

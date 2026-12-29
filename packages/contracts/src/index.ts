@@ -6,12 +6,14 @@ export {
   accountResponseSchema,
   accountsResponseSchema,
   createAccountRequestSchema,
+  renameAccountRequestSchema,
 } from './account.js';
 export type {
   AccountKind,
   AccountResponse,
   AccountsResponse,
   CreateAccountRequest,
+  RenameAccountRequest,
 } from './account.js';
 export {
   forgotPasswordRequestSchema,

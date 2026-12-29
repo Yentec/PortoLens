@@ -1,17 +1,29 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import {
   type AccountResponse,
   type AccountsResponse,
   createAccountRequestSchema,
+  idSchema,
+  renameAccountRequestSchema,
 } from '@portolens/contracts';
 import { CalendarDate, Money } from '@portolens/primitives';
+import { z } from 'zod';
 
+import { IfMatch } from '../../platform/http/if-match.js';
 import { createZodDto } from '../../platform/http/zod-dto.js';
 import type { AccountWithBalance } from '../application/account.repository.js';
+import { ArchiveAccount } from '../application/archive-account.js';
 import { CreateAccount } from '../application/create-account.js';
 import { ReadAccounts } from '../application/read-accounts.js';
+import { RenameAccount } from '../application/rename-account.js';
 
 class CreateAccountBody extends createZodDto(createAccountRequestSchema) {}
+
+class RenameAccountBody extends createZodDto(renameAccountRequestSchema) {}
+
+class AccountParams extends createZodDto(
+  z.strictObject({ workspaceId: idSchema, accountId: idSchema }),
+) {}
 
 /** The accounts of a workspace, with their opening and their balance today (ADR 0041). */
 @Controller('v1/workspaces/:workspaceId/accounts')
@@ -19,6 +31,8 @@ export class AccountsController {
   constructor(
     private readonly accounts: ReadAccounts,
     private readonly createAccount: CreateAccount,
+    private readonly renameAccount: RenameAccount,
+    private readonly archiveAccount: ArchiveAccount,
   ) {}
 
   @Get()
@@ -37,6 +51,41 @@ export class AccountsController {
         balance: Money.of(opening.balance, 'EUR'),
       },
     });
+    return this.answer(id);
+  }
+
+  @Put(':accountId')
+  async rename(
+    @Param() { accountId: id }: AccountParams,
+    @Body() { name }: RenameAccountBody,
+    @IfMatch() version: number,
+  ): Promise<AccountResponse> {
+    await this.renameAccount.execute({ id, name, version });
+    return this.answer(id);
+  }
+
+  @Post(':accountId/archive')
+  @HttpCode(200)
+  async archive(
+    @Param() { accountId: id }: AccountParams,
+    @IfMatch() version: number,
+  ): Promise<AccountResponse> {
+    await this.archiveAccount.archive({ id, version });
+    return this.answer(id);
+  }
+
+  @Post(':accountId/unarchive')
+  @HttpCode(200)
+  async unarchive(
+    @Param() { accountId: id }: AccountParams,
+    @IfMatch() version: number,
+  ): Promise<AccountResponse> {
+    await this.archiveAccount.unarchive({ id, version });
+    return this.answer(id);
+  }
+
+  /** The use cases know no balance: the account is read again with it, in the same transaction. */
+  private async answer(id: string): Promise<AccountResponse> {
     return toResponse(await this.accounts.read(id));
   }
 }

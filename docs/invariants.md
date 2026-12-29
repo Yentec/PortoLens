@@ -26,7 +26,7 @@ the lot that writes these data: add them here when they do.
 
 | Id   | Rule                                                                                                                                                        | ADR        | Enforced by                                        |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------- |
-| `A1` | The kind and the currency of an account never change                                                                                                        | 0004       | Database (the kind, once the account has an entry) |
+| `A1` | The kind and the currency of an account never change                                                                                                        | 0004       | Contracts, database (the kind, once it is used)    |
 | `A2` | The opening of an account is dated the day when its tracking starts                                                                                         | 0004, 0041 | Repository                                         |
 | `A3` | An `INVESTMENT` account accepts no `TRANSACTION`                                                                                                            | 0007       | Database                                           |
 | `K1` | The name of an account, or of a category, is unique in its workspace, whatever its case                                                                     | 0006, 0040 | Use cases, database                                |
