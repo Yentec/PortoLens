@@ -1,6 +1,7 @@
 # 0036. Web application: routing, session and forms
 
-- Status: Accepted, style sheet replaced by [0042](0042-design-system.md)
+- Status: Accepted, style sheet replaced by [0042](0042-design-system.md), return to the page asked for
+  added by [0043](0043-ledger-screens.md)
 - Date: 2026-12-28
 
 ## Context

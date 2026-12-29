@@ -3,7 +3,7 @@ paths:
   - 'apps/web/**'
 ---
 
-# Web app rules (ADR 0012, 0014, 0027, 0036, 0042)
+# Web app rules (ADR 0012, 0014, 0027, 0036, 0042, 0043)
 
 - Server state goes through TanStack Query; API calls use relative URLs (`/api/…`), never an
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
@@ -18,7 +18,8 @@ paths:
   `<Page title={…}>` and never imports the router (circular import): it uses `Link` and `getRouteApi`.
   Its `loader` checks what the address holds before calling the API with it (`loadWorkspace`).
 - Session (ADR 0036): never handle a 401 in a component. `createApp` empties the cache and opens
-  `/sign-in` for every call.
+  `/sign-in` for every call. That page remembers the one that was asked for, in the state of the history
+  entry (ADR 0043), never in a parameter of the address.
 - Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`,
   `SelectField` and `PasswordField` (`src/forms`), each named after a property of the request. Never a form `action`:
   React empties the fields after it, even when the API has refused them.

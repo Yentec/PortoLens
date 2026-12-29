@@ -41,12 +41,13 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0033](0033-authentication-routes.md)                  | Authentication routes                      | Accepted                                       |
 | [0034](0034-request-guards.md)                         | Request guards                             | Accepted                                       |
 | [0035](0035-workspace-creation.md)                     | Workspace creation                         | Accepted                                       |
-| [0036](0036-web-routing-and-session.md)                | Web application: routing, session, forms   | Accepted, style sheet replaced by 0042         |
+| [0036](0036-web-routing-and-session.md)                | Web application: routing, session, forms   | Accepted, amended by 0042 and 0043             |
 | [0037](0037-invariant-identifiers.md)                  | Invariant identifiers                      | Accepted                                       |
 | [0038](0038-entity-versions.md)                        | Entity versions                            | Accepted                                       |
 | [0039](0039-amounts-and-dates-in-contracts.md)         | Amounts and dates in the contracts         | Accepted, earliest date added by 0041          |
 | [0040](0040-categories.md)                             | Categories                                 | Accepted                                       |
 | [0041](0041-accounts.md)                               | Accounts                                   | Accepted                                       |
 | [0042](0042-design-system.md)                          | Design system                              | Accepted                                       |
+| [0043](0043-ledger-screens.md)                         | Screens of the ledger                      | Accepted                                       |
 
 New ADRs start from [template.md](template.md).

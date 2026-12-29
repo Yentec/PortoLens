@@ -12,8 +12,8 @@ import { ForgotPasswordPage } from './features/account/forgot-password-page';
 import { ResetPasswordPage } from './features/account/reset-password-page';
 import { SignUpPage } from './features/account/sign-up-page';
 import { VerifyEmailPage } from './features/account/verify-email-page';
-import { isUnauthenticated } from './features/session/is-unauthenticated';
 import { fetchMe, meQuery } from './features/session/me-query';
+import { pageAfterSignIn } from './features/session/requested-page';
 import { SignInPage } from './features/session/sign-in-page';
 import { SignedInLayout } from './features/session/signed-in-layout';
 import { loadWorkspace } from './features/workspace/load-workspace';
@@ -28,16 +28,16 @@ interface RouterContext {
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({ component: RootLayout });
 
-/** Parent of the pages that are only for visitors without a session: the others go to their home page. */
+/** Parent of the pages that are only for visitors without a session: the others go where signing in leads. */
 const signedOutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'signed-out',
-  beforeLoad: async ({ abortController }) => {
+  beforeLoad: async ({ abortController, location }) => {
     // Not through the cache: its 401 would open the sign-in page, which would ask again, endlessly.
     // After any failure the page opens, and says what is wrong once the user sends the form.
     const me = await fetchMe(abortController.signal).catch(() => undefined);
     if (me !== undefined) {
-      redirect({ to: '/', replace: true, throw: true });
+      redirect({ href: pageAfterSignIn(location), replace: true, throw: true });
     }
   },
 });
@@ -83,16 +83,10 @@ const signedInRoute = createRoute({
   id: 'signed-in',
   component: SignedInLayout,
   beforeLoad: async ({ context }) => {
-    try {
-      // An answer in the cache is used at once, and read again behind the page when it is old.
-      const me = await context.queryClient.ensureQueryData({ ...meQuery, revalidateIfStale: true });
-      return { me };
-    } catch (error) {
-      if (isUnauthenticated(error)) {
-        redirect({ to: '/sign-in', replace: true, throw: true });
-      }
-      throw error;
-    }
+    // An answer in the cache is used at once, and read again behind the page when it is old. Without a
+    // session, `createApp` has already opened the sign-in page.
+    const me = await context.queryClient.ensureQueryData({ ...meQuery, revalidateIfStale: true });
+    return { me };
   },
 });
 
