@@ -1,12 +1,17 @@
-import { CATEGORY_KINDS } from '@portolens/contracts';
+import { CATEGORY_KINDS, type CategoryResponse } from '@portolens/contracts';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Page } from '../../layout/page';
 import { Archived } from '../../ui/archived';
+import { Button } from '../../ui/button';
+import { useOutcome } from '../../ui/use-outcome';
 import { separateArchived } from '../workspace/separate-archived';
 import { categoriesQuery } from './categories-query';
+import { CategoryDialog } from './category-dialog';
+import { CategoryRow } from './category-row';
 
 const route = getRouteApi('/signed-in/workspaces/$workspaceId/categories');
 
@@ -18,9 +23,40 @@ export function CategoriesPage() {
   const { workspaceId } = route.useParams();
   const { data } = useSuspenseQuery(categoriesQuery(workspaceId));
   const { current, archived } = separateArchived(data.items);
+  /** What the dialog is open for: the category with this identifier or, without one, a new category. */
+  const [opened, setOpened] = useState<{ readonly id?: string }>();
+  const { outcome, tell } = useOutcome();
+
+  const close = () => {
+    setOpened(undefined);
+  };
+  const rowOf = (category: CategoryResponse) => (
+    <CategoryRow
+      key={category.id}
+      workspaceId={workspaceId}
+      category={category}
+      onChange={() => {
+        setOpened({ id: category.id });
+      }}
+      onMoved={({ name, archivedAt }) => {
+        tell(
+          archivedAt === null
+            ? t('categories.hasBeenUnarchived', { name })
+            : t('categories.hasBeenArchived', { name }),
+        );
+      }}
+    />
+  );
 
   return (
     <Page title={t('categories.title')}>
+      <Button
+        onClick={() => {
+          setOpened({});
+        }}
+      >
+        {t('categories.add')}
+      </Button>
       {KINDS.map((kind) => {
         const categories = current.filter((category) => category.kind === kind);
         return (
@@ -31,29 +67,28 @@ export function CategoriesPage() {
             {categories.length === 0 ? (
               <p className="py-3 text-muted">{t('categories.empty')}</p>
             ) : (
-              <ul>
-                {categories.map(({ id, name }) => (
-                  <li key={id} className="border-b border-line py-3 wrap-anywhere">
-                    {name}
-                  </li>
-                ))}
-              </ul>
+              <ul>{categories.map(rowOf)}</ul>
             )}
           </section>
         );
       })}
       {archived.length > 0 && (
         <Archived label={t('categories.archived', { number: archived.length })}>
-          <ul>
-            {archived.map(({ id, name, kind }) => (
-              <li key={id} className="border-b border-line py-3">
-                <span className="wrap-anywhere">{name}</span>
-                <span className="block text-sm text-muted">{t(`categories.kind.${kind}`)}</span>
-              </li>
-            ))}
-          </ul>
+          <ul>{archived.map(rowOf)}</ul>
         </Archived>
       )}
+      {opened !== undefined && (
+        <CategoryDialog
+          workspaceId={workspaceId}
+          category={data.items.find(({ id }) => id === opened.id)}
+          onClose={close}
+          onSaved={({ name }) => {
+            close();
+            tell(t(opened.id === undefined ? 'categories.added' : 'categories.changed', { name }));
+          }}
+        />
+      )}
+      {outcome}
     </Page>
   );
 }

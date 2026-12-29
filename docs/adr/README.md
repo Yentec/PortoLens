@@ -32,7 +32,7 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0024](0024-audit-log.md)                              | Audit log                                  | Accepted                                       |
 | [0025](0025-security-headers.md)                       | Security headers of the API                | Accepted                                       |
 | [0026](0026-rate-limiting.md)                          | Rate limiting                              | Accepted, amended by 0033                      |
-| [0027](0027-web-api-client.md)                         | API client of the web application          | Accepted, amended by 0036                      |
+| [0027](0027-web-api-client.md)                         | API client of the web application          | Accepted, amended by 0036 and 0043             |
 | [0028](0028-unsafe-text-and-path-parameters.md)        | Unsafe text and path parameters            | Accepted                                       |
 | [0029](0029-better-auth-integration.md)                | Better Auth integration                    | Accepted, email index amended by 0030          |
 | [0030](0030-authentication-tables.md)                  | Authentication tables                      | Accepted                                       |

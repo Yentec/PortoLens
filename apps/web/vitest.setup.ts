@@ -14,6 +14,24 @@ beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockReturnValue(undefined);
 });
 
+// jsdom has no modal dialogs. This imitates what our code relies on: `open`, the `close` event, and the focus
+// that goes back. What the browser does with the keyboard is checked in a browser (ADR 0042).
+beforeAll(() => {
+  const openers = new WeakMap<HTMLDialogElement, Element | null>();
+  HTMLDialogElement.prototype.showModal = function () {
+    openers.set(this, document.activeElement);
+    this.open = true;
+    this.querySelector<HTMLElement>('input, select, button')?.focus();
+  };
+  HTMLDialogElement.prototype.close = function () {
+    if (this.open) {
+      this.open = false;
+      (openers.get(this) as HTMLElement | null)?.focus();
+      setTimeout(() => this.dispatchEvent(new Event('close')));
+    }
+  };
+});
+
 // Every test starts from the same state: empty DOM, English, no stored preference.
 afterEach(async () => {
   cleanup();

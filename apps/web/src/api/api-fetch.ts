@@ -25,8 +25,20 @@ interface PostOptions {
    * `useApiPost`, which takes care of it.
    */
   readonly idempotencyKey: string;
+  /** For a command on an entity: the version that the user sees (ADR 0038). */
+  readonly version?: number | undefined;
   readonly signal?: AbortSignal;
 }
+
+interface PutOptions {
+  readonly method: 'PUT';
+  readonly body: object;
+  /** The version that the user sees: the API refuses the change when there is a newer one (ADR 0038). */
+  readonly version: number;
+  readonly signal?: AbortSignal;
+}
+
+type CallOptions = ReadOptions | PostOptions | PutOptions;
 
 /**
  * Calls the API and checks its answer against the shared contract (ADR 0018, ADR 0027): what it
@@ -39,7 +51,7 @@ interface PostOptions {
 export async function apiFetch<T>(
   schema: ResponseSchema<T>,
   path: ApiPath,
-  options: ReadOptions | PostOptions = {},
+  options: CallOptions = {},
 ): Promise<T> {
   const { response, body } = await send(path, toRequest(options));
 
@@ -62,21 +74,20 @@ export async function apiFetch<T>(
   }
 }
 
-function toRequest(options: ReadOptions | PostOptions): RequestInit {
+function toRequest(options: CallOptions): RequestInit {
   const signal = options.signal ?? null;
-  if (options.method !== 'POST') {
+  if (options.method !== 'POST' && options.method !== 'PUT') {
     return { signal };
   }
-  return {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      // The quotes belong to the header: it is a Structured Field string (ADR 0023).
-      'Idempotency-Key': `"${options.idempotencyKey}"`,
-    },
-    body: JSON.stringify(options.body),
-    signal,
-  };
+  // The quotes belong to both headers: a Structured Field string (ADR 0023) and an entity tag.
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (options.method === 'POST') {
+    headers['Idempotency-Key'] = `"${options.idempotencyKey}"`;
+  }
+  if (options.version !== undefined) {
+    headers['If-Match'] = `"${String(options.version)}"`;
+  }
+  return { method: options.method, headers, body: JSON.stringify(options.body), signal };
 }
 
 /** Sends the request and reads the whole answer: the network may fail during both. */

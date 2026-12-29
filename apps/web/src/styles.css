@@ -15,6 +15,8 @@
   --color-accent: light-dark(#1f5fbf, #8ab8ff);
   /* Text on the accent colour. */
   --color-on-accent: light-dark(#ffffff, #10151c);
+  /* Over the page, behind a dialog. */
+  --color-backdrop: rgb(0 0 0 / 0.5);
   --color-danger: light-dark(#b3261e, #ff9d94);
 
   --font-sans: system-ui, sans-serif;

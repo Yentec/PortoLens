@@ -4,10 +4,11 @@ import { notFound } from '@tanstack/react-router';
 
 import { ApiError } from '../../api/api-errors';
 import { apiFetch } from '../../api/api-fetch';
+import { WORKSPACES } from '../../api/refresh-workspace';
 
 const workspaceQuery = (workspaceId: string) =>
   queryOptions({
-    queryKey: ['workspaces', workspaceId],
+    queryKey: [WORKSPACES, workspaceId],
     queryFn: ({ signal }) =>
       apiFetch(workspaceResponseSchema, `/api/v1/workspaces/${workspaceId}`, { signal }),
   });

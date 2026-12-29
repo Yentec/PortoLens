@@ -20,7 +20,7 @@ async function openCategories(...categories: ReturnType<typeof category>[]) {
 const itemsOf = (container: HTMLElement) =>
   within(container)
     .queryAllByRole('listitem', { hidden: true })
-    .map(({ textContent }) => textContent);
+    .map((item) => item.querySelector('span')?.textContent);
 
 const sectionOf = (title: string) => {
   const section = screen.getByRole('heading', { level: 2, name: title }).parentElement;

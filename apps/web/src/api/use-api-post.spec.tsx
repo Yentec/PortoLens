@@ -19,7 +19,8 @@ function renderPost() {
   const queryClient = new QueryClient();
   const { result, rerender } = renderHook(
     // The contract of the answer does not matter here: any schema will do.
-    ({ path }: { path: ApiPath }) => useApiPost(healthResponseSchema, path),
+    ({ path, version }: { path: ApiPath; version?: number }) =>
+      useApiPost(healthResponseSchema, path, version),
     {
       initialProps: { path: '/api/first' },
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -113,6 +114,22 @@ describe('useApiPost (ADR 0023, ADR 0027)', () => {
     rerender({ path: '/api/second' });
     await post(COFFEE);
 
+    expect(new Set(keys()).size).toBe(2);
+  });
+
+  it('sends the version of the entity, and takes a new key with another one (ADR 0038)', async () => {
+    const { fetchMock, keys } = answerInOrder(refused, accepted);
+    const { post, rerender } = renderPost();
+
+    rerender({ path: '/api/first', version: 3 });
+    await expect(post({})).rejects.toThrow(ApiError);
+    rerender({ path: '/api/first', version: 4 });
+    await post({});
+
+    const versions = fetchMock.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get('If-Match'),
+    );
+    expect(versions).toEqual(['"3"', '"4"']);
     expect(new Set(keys()).size).toBe(2);
   });
 

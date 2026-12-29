@@ -79,6 +79,12 @@
   "workspace": {
     "timezone": "Time zone"
   },
+  "form": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "change": "Change",
+    "namedAction": "{{action}} {{name}}"
+  },
   "accounts": {
     "title": "Accounts",
     "name": "Account",
@@ -99,7 +105,20 @@
     "kind": {
       "INCOME": "Income",
       "EXPENSE": "Expenses"
-    }
+    },
+    "add": "Add a category",
+    "change": "Change the category",
+    "name": "Name",
+    "nameExpected": "Enter a name of {{min}} to {{max}} characters.",
+    "kindLabel": "Kind",
+    "kindExpected": "Choose what this category is for.",
+    "added": "“{{name}}” has been added.",
+    "changed": "“{{name}}” has been saved.",
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "hasBeenArchived": "“{{name}}” is archived.",
+    "hasBeenUnarchived": "“{{name}}” can be used again.",
+    "currentState": "It is now: {{name}} – {{kind}}. Save again to replace it."
   },
   "connection": {
     "unreachable": "The service cannot be reached. Check your connection, then try again.",
@@ -118,7 +137,7 @@
     "CALENDAR_DATE_INVALID": "The date is not valid.",
     "CATEGORY_KIND_LOCKED": "The kind of this category can no longer change: operations use it.",
     "CATEGORY_NAME_TAKEN": "Another category already has this name.",
-    "CONCURRENT_MODIFICATION": "This item has been changed in the meantime. Please reload the page to see its current state.",
+    "CONCURRENT_MODIFICATION": "This item has been changed in the meantime. Check its current state, then try again.",
     "CURRENCY_UNSUPPORTED": "This currency is not supported.",
     "DATE_IN_FUTURE": "The date cannot be in the future.",
     "EMAIL_NOT_VERIFIED": "This email address is not confirmed yet. We have just sent you a new link.",

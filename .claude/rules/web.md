@@ -9,7 +9,9 @@ paths:
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
 - API client (ADR 0027): never call `fetch` directly (ESLint), use `apiFetch(schema, path, { signal })`
   to read and the hook `useApiPost(schema, path)` to `POST` (`src/api`), with a schema of
-  `@portolens/contracts`. The hook owns the idempotency key: never create one elsewhere. Show a
+  `@portolens/contracts`. To change an entity, `useApiPut(schema, path, version)`, or the third argument of
+  `useApiPost` for a command, with the version that is on the screen (ADR 0043). These hooks read the
+  workspace again before the write counts as done: a page never does it. The hook owns the idempotency key: never create one elsewhere. Show a
   failure with `errorMessage(error, t)`, never with `error.message`; in tests, `problemResponse`
   builds an error of the API. An answer without a body (202, 204) has `emptyResponseSchema`.
 - Pages (ADR 0036): one route each in `src/router.tsx`, under `signedInRoute` when the page needs a
@@ -25,6 +27,8 @@ paths:
 - Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`,
   `SelectField` and `PasswordField` (`src/forms`), each named after a property of the request. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
+- Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`, rendered only while it is open. `useOutcome` says what was done. When a
+  success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of `mutate` are not called.
 - After a request that opens or closes a session, call `useChangeSession`: it empties the cache,
   then opens a page, or stays on the current one without an argument.
 - A page opened by an email (`EMAIL_LINK_PATHS`) reads its token with `useEmailedToken`, never from the

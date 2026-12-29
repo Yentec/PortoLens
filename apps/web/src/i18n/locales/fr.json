@@ -79,6 +79,12 @@
   "workspace": {
     "timezone": "Fuseau horaire"
   },
+  "form": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "change": "Modifier",
+    "namedAction": "{{action}} {{name}}"
+  },
   "accounts": {
     "title": "Comptes",
     "name": "Compte",
@@ -99,7 +105,20 @@
     "kind": {
       "INCOME": "Revenus",
       "EXPENSE": "Dépenses"
-    }
+    },
+    "add": "Ajouter une catégorie",
+    "change": "Modifier la catégorie",
+    "name": "Nom",
+    "nameExpected": "Saisissez un nom de {{min}} à {{max}} caractères.",
+    "kindLabel": "Type",
+    "kindExpected": "Choisissez à quoi sert cette catégorie.",
+    "added": "« {{name}} » est ajoutée.",
+    "changed": "« {{name}} » est enregistrée.",
+    "archive": "Archiver",
+    "unarchive": "Désarchiver",
+    "hasBeenArchived": "« {{name}} » est archivée.",
+    "hasBeenUnarchived": "« {{name}} » peut de nouveau servir.",
+    "currentState": "Valeur actuelle : {{name}} – {{kind}}. Enregistrez de nouveau pour la remplacer."
   },
   "connection": {
     "unreachable": "Le service est injoignable. Vérifiez votre connexion, puis réessayez.",
@@ -118,7 +137,7 @@
     "CALENDAR_DATE_INVALID": "La date n’est pas valide.",
     "CATEGORY_KIND_LOCKED": "Le type de cette catégorie ne peut plus changer : des opérations l’utilisent.",
     "CATEGORY_NAME_TAKEN": "Une autre catégorie porte déjà ce nom.",
-    "CONCURRENT_MODIFICATION": "Cet élément a été modifié entre-temps. Veuillez recharger la page pour voir son état actuel.",
+    "CONCURRENT_MODIFICATION": "Cet élément a été modifié entre-temps. Vérifiez son état actuel, puis recommencez.",
     "CURRENCY_UNSUPPORTED": "Cette devise n’est pas prise en charge.",
     "DATE_IN_FUTURE": "La date ne peut pas être dans le futur.",
     "EMAIL_NOT_VERIFIED": "Cette adresse e-mail n’est pas encore confirmée. Nous venons de vous envoyer un nouveau lien.",

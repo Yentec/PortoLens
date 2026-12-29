@@ -42,6 +42,23 @@ page that was asked for.
 - There is no total of the accounts (0041), and the page says that the balance of an investment account is what
   was paid in, not its value (0007).
 
+### Changes
+
+- **`useApiPut` changes an entity** with the version that is on the screen; `useApiPost` takes a version too, for the
+  commands (`/archive`). `ApiForm` sends a `PUT` when it has a `version`, a `POST` otherwise. Both send a lost request
+  again once (0027): the API answers 200 to a `PUT` that is already made (0038).
+- **After any write in a workspace, what is on the screen is read again before the write counts as done**
+  (`refreshWorkspace`), refusals included. One operation changes several balances, and a forgotten list would show
+  a wrong one. No page does it itself.
+- **After a conflict (412), what was typed stays.** The form shows the current state of the entity; sending it
+  again replaces this state, with its new version. Until then the form keeps the version that it opened with, even
+  when the list has been read again behind it: a newer version sent without a word would replace the change of
+  someone else.
+- A short form opens in a dialog, over its list. Escape and "Cancel" leave it without a question.
+- **What can be undone is not confirmed**: a category is archived with one press, and restored with another.
+- **A message says what has just been done** (`useOutcome`). It takes the focus when the button that was pressed has
+  gone with the change.
+
 ### Amounts
 
 - **`formatMoney` writes them with `Intl`, from the text of the API**: `Intl` accepts a decimal text, whatever its
@@ -51,6 +68,9 @@ page that was asked for.
 
 - **A parameter of the address** (`/sign-in?next=…`): survives a copied address, but anyone can write it: each
   value must be checked, and an omission is a security hole.
+- **Asking to reload the page after a 412**: what was typed is lost.
+- **Changing the list in the cache from the answer**: the order of the names is the one of the database (0040), and
+  the balances come from several operations.
 - **The dashboard as the first page now**: it would be empty until lot 9.
 - **`sessionStorage`**: one more place to empty at the right time, shared by all the entries of the tab.
 
