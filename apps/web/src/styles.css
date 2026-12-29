@@ -28,6 +28,10 @@
   --color-input: var(--input);
   /* Around what has the focus. */
   --color-ring: var(--ring);
+  /* The menu of a workspace, and the page that is open. */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-current: var(--sidebar-current);
+  --color-sidebar-current-foreground: var(--sidebar-current-foreground);
   /* Over the page, behind a dialog. */
   --color-backdrop: rgb(0 0 0 / 0.4);
 
@@ -35,7 +39,7 @@
 }
 
 /*
- * The theme: orange first, blue second. White cannot be read on this orange, nor this orange on white: its text
+ * The Yentec theme: orange first, blue second. White cannot be read on this orange, nor this orange on white: its text
  * is blue, and it is never the colour of a text on a light page.
  */
 :root {
@@ -53,6 +57,9 @@
   --border: light-dark(#e3e1d9, #18384f);
   --input: light-dark(#7f8b95, #6b8296);
   --ring: light-dark(#011627, #d68800);
+  --sidebar: #011627;
+  --sidebar-current: #d68800;
+  --sidebar-current-foreground: #011627;
 }
 
 :root[data-theme='neutral'] {
@@ -70,6 +77,9 @@
   --border: light-dark(#e2e2e2, #303030);
   --input: light-dark(#8a8a8a, #787878);
   --ring: light-dark(#171717, #f2f2f2);
+  --sidebar: light-dark(#ffffff, #1a1a1a);
+  --sidebar-current: light-dark(#ececec, #2e2e2e);
+  --sidebar-current-foreground: light-dark(#171717, #f2f2f2);
 }
 
 @layer base {
@@ -90,6 +100,11 @@
     @apply bg-background text-foreground;
   }
 
+  /* Dialogs are rendered beside it: they are above everything that is in it, whatever its order. */
+  #root {
+    isolation: isolate;
+  }
+
   a {
     @apply text-link underline underline-offset-4;
   }
@@ -102,5 +117,17 @@
   /* The button that Edge adds to password fields: `PasswordField` has its own, for every browser. */
   ::-ms-reveal {
     display: none;
+  }
+}
+
+/*
+ * The menu. In the Yentec theme it is blue beside a light page too: everything in it then takes its dark
+ * version, fields and focus included.
+ */
+@utility sidebar {
+  @apply bg-sidebar text-foreground;
+
+  :root:not([data-theme='neutral']) & {
+    color-scheme: dark;
   }
 }

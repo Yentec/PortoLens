@@ -21,21 +21,23 @@ function AppearanceSelect({ name }: { readonly name: AppearanceName }) {
   );
 
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex items-center justify-between gap-2 text-sm">
       {t(`appearance.${name}`)}
-      <NativeSelect
-        value={chosen}
-        onChange={(event) => {
-          chooseAppearance(name, event.target.value);
-          setChosen(chosenAppearance(name));
-        }}
-      >
-        {APPEARANCE[name].map((option) => (
-          <option key={option} value={option}>
-            {t(`appearance.options.${option}`)}
-          </option>
-        ))}
-      </NativeSelect>
+      <span className="w-32">
+        <NativeSelect
+          value={chosen}
+          onChange={(event) => {
+            chooseAppearance(name, event.target.value);
+            setChosen(chosenAppearance(name));
+          }}
+        >
+          {APPEARANCE[name].map((option) => (
+            <option key={option} value={option}>
+              {t(`appearance.options.${option}`)}
+            </option>
+          ))}
+        </NativeSelect>
+      </span>
     </label>
   );
 }

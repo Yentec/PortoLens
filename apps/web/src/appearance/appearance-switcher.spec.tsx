@@ -23,12 +23,12 @@ describe('AppearanceSwitcher (ADR 0044)', () => {
     delete page.dataset['mode'];
   });
 
-  it('starts in orange and blue, light or dark like the device', () => {
+  it('starts with the Yentec theme, light or dark like the device', () => {
     openPage();
     render(<AppearanceSwitcher />);
 
     expect({ ...page.dataset }).toEqual({});
-    expect(select('Theme').selectedOptions[0]?.text).toBe('Orange and blue');
+    expect(select('Theme').selectedOptions[0]?.text).toBe('Yentec');
     expect(select('Display').selectedOptions[0]?.text).toBe('System');
   });
 
@@ -56,7 +56,7 @@ describe('AppearanceSwitcher (ADR 0044)', () => {
     openPage();
     render(<AppearanceSwitcher />);
 
-    expect(select('Theme').value).toBe('colour');
+    expect(select('Theme').value).toBe('yentec');
   });
 
   it('works without the storage of the browser', () => {

@@ -149,7 +149,7 @@ function Form<Body extends object, Answer>({
           {send}
         </DialogActions>
       ) : (
-        <div>{send}</div>
+        send
       )}
     </form>
   );

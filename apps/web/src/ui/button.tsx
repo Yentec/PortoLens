@@ -10,6 +10,9 @@ interface ButtonProps extends Pick<ComponentProps<'button'>, 'onClick' | 'childr
   readonly variant?: keyof typeof LOOKS;
   /** Says what a repeated button acts on. It starts with the text of the button. */
   readonly 'aria-label'?: string;
+  /** For a button that shows something, named by its identifier. */
+  readonly 'aria-expanded'?: boolean;
+  readonly 'aria-controls'?: string;
   /** While its request is pending. Not `disabled`, which would lose the focus. */
   readonly isPending?: boolean;
 }
@@ -31,7 +34,7 @@ export function Button({
       {...props}
       type={type}
       aria-disabled={isPending}
-      className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-medium transition-colors aria-disabled:cursor-default aria-disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:text-base ${LOOKS[variant]}`}
+      className={`group/button inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-medium transition-colors aria-disabled:cursor-default aria-disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:text-base ${LOOKS[variant]}`}
     />
   );
 }

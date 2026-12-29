@@ -43,6 +43,9 @@ paths:
   `secondary` otherwise, `ghost` on the lines of a list; `isPending` during its request. The buttons of a dialog are in
   `DialogActions`, "Cancel" first. An icon without a text needs a name. A colour is never the only sign of
   something.
+- Frames (ADR 0044): `RootLayout` is the card of the pages outside of a workspace, `WorkspaceLayout` the menu; a new
+  page of a workspace joins its `PAGES`, with an icon. What is common to both is in `Settings`. The class `sidebar`
+  makes a region dark in the Yentec theme. Nothing outside of a dialog needs a `z-index`: `#root` is isolated.
 - Themes (ADR 0044): `AppearanceSwitcher` changes `data-theme` and `data-mode` on `<html>`. A new colour is added to
   every theme, and its contrasts to `src/styles.spec.ts`.
 - Accessibility (ADR 0042): a new page joins `PAGES` in `src/accessibility.spec.tsx`. A state that changes much

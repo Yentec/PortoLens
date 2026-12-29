@@ -13,7 +13,7 @@ function coloursOf(selector: string): Map<string, readonly [string, string]> {
 }
 
 const THEMES = {
-  'orange and blue': coloursOf(':root'),
+  Yentec: coloursOf(':root'),
   neutral: coloursOf(":root[data-theme='neutral']"),
 };
 
@@ -35,6 +35,18 @@ const CONTRASTS = [
   ['ring', 'background', 3],
   ['ring', 'card', 3],
   ['ring', 'muted', 3],
+  ['sidebar-current-foreground', 'sidebar-current', 4.5],
+] as const;
+
+/** In the menu, which takes the dark colours in the Yentec theme. */
+const SIDEBAR_CONTRASTS = [
+  ['foreground', 'sidebar', 4.5],
+  ['muted-foreground', 'sidebar', 4.5],
+  ['link', 'sidebar', 4.5],
+  ['destructive', 'sidebar', 4.5],
+  ['primary', 'sidebar', 3],
+  ['input', 'sidebar', 3],
+  ['ring', 'sidebar', 3],
 ] as const;
 
 describe('colours (ADR 0044)', () => {
@@ -51,14 +63,19 @@ describe('colours (ADR 0044)', () => {
     Object.entries(THEMES).flatMap(([theme, colours]) =>
       (['light', 'dark'] as const).map((mode, index) => ({ theme, mode, index, colours })),
     ),
-  )('can be read in the $theme theme, $mode', ({ colours, index }) => {
-    const valueOf = (name: string) => colours.get(name)?.[index] ?? expect.fail(name);
+  )('can be read in the $theme theme, $mode', ({ theme, colours, index }) => {
+    const tooPale = (
+      contrasts: readonly (readonly [string, string, number])[],
+      version: number,
+    ) => {
+      const valueOf = (name: string) => colours.get(name)?.[version] ?? expect.fail(name);
+      return contrasts.filter(
+        ([front, back, minimum]) => contrast(valueOf(front), valueOf(back)) < minimum,
+      );
+    };
 
-    const tooPale = CONTRASTS.filter(
-      ([front, back, minimum]) => contrast(valueOf(front), valueOf(back)) < minimum,
-    );
-
-    expect(tooPale).toEqual([]);
+    expect(tooPale(CONTRASTS, index)).toEqual([]);
+    expect(tooPale(SIDEBAR_CONTRASTS, theme === 'Yentec' ? 1 : index)).toEqual([]);
   });
 });
 

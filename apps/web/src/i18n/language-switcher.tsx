@@ -14,18 +14,20 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex items-center justify-between gap-2 text-sm">
       {t('language.label')}
-      <NativeSelect
-        value={i18n.resolvedLanguage}
-        onChange={(event) => void change(event.target.value as Language)}
-      >
-        {LANGUAGES.map((language) => (
-          <option key={language} value={language}>
-            {t(`language.${language}`)}
-          </option>
-        ))}
-      </NativeSelect>
+      <span className="w-32">
+        <NativeSelect
+          value={i18n.resolvedLanguage}
+          onChange={(event) => void change(event.target.value as Language)}
+        >
+          {LANGUAGES.map((language) => (
+            <option key={language} value={language}>
+              {t(`language.${language}`)}
+            </option>
+          ))}
+        </NativeSelect>
+      </span>
     </label>
   );
 }

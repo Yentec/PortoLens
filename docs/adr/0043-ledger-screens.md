@@ -33,8 +33,7 @@ page that was asked for.
 - Under `/workspaces/:workspaceId`, one address per page: `/accounts`, `/accounts/:accountId`,
   `/categories`. The workspace itself leads
   to the accounts, until there is a dashboard (lot 9).
-- **A menu with the name of the workspace is above every page.** Who is signed in and the way out are in the
-  header.
+- **A menu with the name of the workspace is beside every page**, with who is signed in and the way out (0044).
 - **The parent route checks the identifier and loads the workspace before the pages load anything**
   (`beforeLoad`): the loaders of nested routes run together, and would call the API with an unchecked value.
 - **Pages read their lists in the cache of TanStack Query** (`useSuspenseQuery`), which their loader fills. The

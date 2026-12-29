@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Portolens"
+    "title": "Portolens",
+    "tagline": "A clear view of your accounts."
   },
   "page": {
     "failed": "This page could not be displayed",
@@ -77,7 +78,8 @@
     "submit": "Create my workspace"
   },
   "workspace": {
-    "timezone": "Time zone"
+    "timezone": "Time zone",
+    "settings": "Settings"
   },
   "form": {
     "save": "Save",
@@ -159,7 +161,7 @@
     "theme": "Theme",
     "mode": "Display",
     "options": {
-      "colour": "Orange and blue",
+      "yentec": "Yentec",
       "neutral": "Neutral",
       "system": "System",
       "light": "Light",

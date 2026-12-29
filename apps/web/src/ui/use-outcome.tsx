@@ -26,7 +26,7 @@ export function useOutcome(): Outcome {
         ref={element}
         role="status"
         tabIndex={-1}
-        className="sticky bottom-0 bg-background py-3 outline-none empty:hidden"
+        className="sticky bottom-16 bg-background py-3 outline-none empty:hidden md:bottom-0"
       >
         {message.text}
       </p>

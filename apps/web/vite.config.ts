@@ -13,6 +13,9 @@ export default defineConfig({
     conditions: ['@portolens/source', ...defaultClientConditions],
   },
   build: {
+    // The first versions with `light-dark()` (ADR 0042). For older ones, it would be translated in a way that
+    // gives one version to the whole page, while the menu may be dark beside a light page (ADR 0044).
+    cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'],
     rolldownOptions: {
       output: {
         // The libraries change less often than the application: browsers keep their files after an update.

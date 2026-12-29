@@ -1,6 +1,6 @@
 /** The looks to choose from, the default ones first (ADR 0044). Their colours are in `styles.css`. */
 export const APPEARANCE = {
-  theme: ['colour', 'neutral'],
+  theme: ['yentec', 'neutral'],
   /** `system`: the one of the device. */
   mode: ['system', 'light', 'dark'],
 } as const;

@@ -1,33 +1,37 @@
 import { Outlet, useMatch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { AppearanceSwitcher } from '../appearance/appearance-switcher';
-import { SessionBar } from '../features/session/session-bar';
-import { LanguageSwitcher } from '../i18n/language-switcher';
+import { Logo } from './logo';
+import { Settings } from './settings';
 
-/** What every page has around it. */
+/**
+ * The frame of the pages outside of a workspace: one card, in the middle. Those of a workspace have the one
+ * of `WorkspaceLayout`, once the workspace is known.
+ */
 export function RootLayout() {
   const { t } = useTranslation();
-  // Only the pages that need a session know who is signed in, once the API has said it.
-  const email = useMatch({
-    from: '/signed-in',
+  const isInWorkspace = useMatch({
+    from: '/signed-in/workspaces/$workspaceId',
     shouldThrow: false,
-    select: ({ status, context }) => (status === 'success' ? context.me.user.email : undefined),
+    select: ({ status }) => status === 'success',
   });
 
+  if (isInWorkspace) {
+    return <Outlet />;
+  }
+
   return (
-    <>
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <p className="me-auto text-lg font-semibold">{t('app.title')}</p>
-          <LanguageSwitcher />
-          <AppearanceSwitcher />
-          {email !== undefined && <SessionBar email={email} />}
-        </div>
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-8">
+      <header className="grid justify-items-center gap-1">
+        <Logo />
+        <p className="text-sm text-muted-foreground">{t('app.tagline')}</p>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6">
+      <main className="rounded-xl border border-border bg-card p-6 text-sm shadow-xs">
         <Outlet />
       </main>
-    </>
+      <footer className="grid gap-2 px-6">
+        <Settings />
+      </footer>
+    </div>
   );
 }

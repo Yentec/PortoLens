@@ -159,6 +159,42 @@ describe('pages of a workspace (ADR 0043)', () => {
     expect(currentLink()).toBe('Categories');
   });
 
+  it('have the settings folded on a phone, until they are asked for', async () => {
+    mockApi({ [ME]: signedInWithWorkspace, ...ledger });
+    renderApp(ACCOUNTS);
+    await heading('Accounts');
+    const button = screen.getByRole('button', { name: 'Settings' });
+    const settings = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    const isFolded = () => {
+      // jsdom reads no style: the class is what hides them, on a narrow window only.
+      expect(settings?.classList.contains('hidden')).toBe(
+        button.getAttribute('aria-expanded') === 'false',
+      );
+      return button.getAttribute('aria-expanded') === 'false';
+    };
+    expect(settings?.contains(field('Language'))).toBe(true);
+    expect(settings?.contains(screen.getByRole('button', { name: 'Sign out' }))).toBe(true);
+    expect(isFolded()).toBe(true);
+
+    press('Settings');
+    expect(isFolded()).toBe(false);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Categories' }));
+    await heading('Categories');
+    expect(isFolded()).toBe(true);
+  });
+
+  it('are the only ones with the menu', async () => {
+    mockApi({ [ME]: signedIn });
+    await openCreation();
+
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('main').contains(field('Name'))).toBe(true);
+    // Whoever has no workspace yet can leave, and choose the language.
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
+    expect(field('Language')).toBeDefined();
+  });
+
   it('are not found when the API does not know the workspace', async () => {
     const { sentTo } = mockApi({
       [ME]: signedInWithWorkspace,

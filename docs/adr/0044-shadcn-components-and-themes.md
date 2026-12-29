@@ -32,7 +32,7 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 
 ### Themes
 
-- **Two themes: "Orange and blue", the first one seen, and "Neutral"**, black, white and grey. Each has a light and a
+- **Two themes: "Yentec", orange and blue, the first one seen, and "Neutral"**, black, white and grey. Each has a light and a
   dark version. The user chooses the theme, and "System", "Light" or "Dark".
 - **Orange (`#d68800`) is for the important action** of a page or of a form, once at most. **Blue is for the other
   actions**, as a soft background: the full `#011627`, almost black, would stand out more than the orange.
@@ -47,6 +47,19 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
   the sign-in page needs it before anyone is known.
 - **`public/appearance.js` applies it before the first paint**: the page would otherwise be white for a moment in front
   of someone who has chosen dark. It is a file because the CSP will refuse a script inside of the page.
+
+### Frames of the pages
+
+- **In a workspace, a menu**: a column on the left of a wide window; on a phone, the name of the workspace above, the
+  pages in a bar at the bottom, under the thumb, and the settings folded behind a button. These are the same
+  elements, moved by CSS: two versions, one of them hidden, would have to agree.
+- **Outside of a workspace** (sign-in, emailed links, creation of the workspace, page not found), one card in the
+  middle.
+- The language, the theme, the light or dark version and the sign-out are together (`Settings`), in both frames.
+- **In the Yentec theme, the menu is blue beside a light page too.** Its element has `color-scheme: dark`: everything
+  in it takes its dark version, fields and focus included, without other colours to write.
+- The style sheet is built for the browsers that have `light-dark()` (`cssTarget`). For older ones, Vite translates
+  it in a way that gives one version to the whole page: right in development, and unreadable once built.
 
 ### Font
 
