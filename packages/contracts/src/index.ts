@@ -17,6 +17,18 @@ export type {
   VerifyEmailRequest,
 } from './auth.js';
 export { calendarDateSchema } from './calendar-date.js';
+export {
+  categoriesResponseSchema,
+  CATEGORY_KINDS,
+  categoryResponseSchema,
+  createCategoryRequestSchema,
+} from './category.js';
+export type {
+  CategoriesResponse,
+  CategoryKind,
+  CategoryResponse,
+  CreateCategoryRequest,
+} from './category.js';
 export { EMAIL_LINK_PATHS } from './email-links.js';
 export { emptyResponseSchema } from './empty-response.js';
 export { ERROR_CODES } from './error-codes.js';

@@ -1,11 +1,9 @@
-/** The kind carries the budget meaning of a category, not the sign of its amounts (ADR 0006). */
-export type CategoryKind = 'INCOME' | 'EXPENSE';
+import type { Category } from '../domain/category.js';
 
-export interface Category {
+/** The category that has a name already. */
+export interface NameHolder {
   readonly id: string;
-  /** Unique in the workspace, whatever the case. */
-  readonly name: string;
-  readonly kind: CategoryKind;
+  readonly isArchived: boolean;
 }
 
 /**
@@ -13,5 +11,15 @@ export interface Category {
  * inside a unit of work. Never `import type` it: decorator metadata needs the runtime class.
  */
 export abstract class CategoryRepository {
+  /** All of them, archived ones included, in the order of their names. */
+  abstract findAll(): Promise<Category[]>;
+
+  /** The category with this name, whatever its case, archived or not (K1). */
+  abstract findNameHolder(name: string): Promise<NameHolder | undefined>;
+
+  /**
+   * @throws CategoryNameTakenError when a simultaneous request has just taken the name: look for its
+   * holder first, which also tells whether it is archived.
+   */
   abstract create(category: Category): Promise<void>;
 }

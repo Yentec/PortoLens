@@ -54,6 +54,9 @@ paths:
 - Amounts and dates (ADR 0039): requests use `amountSchema` and `calendarDateSchema`, answers `moneySchema`
   and `calendarDateSchema` (`@portolens/contracts`). They stay strings: the controller calls `Money.of` and
   `CalendarDate.parse`. A date in the future is a business rule (422), not a matter of shape.
+- Names and lists (ADR 0040): a name is a `nameSchema`. Its use case looks for the name before it writes, to tell
+  an archived holder (409, two codes), and the repository turns the violation of the index
+  (`violatedIndexOf`) into the same error, for simultaneous requests. A list answers `{ items }`.
 - Errors (ADR 0019): business rules throw a `DomainError` subclass (422), or a `ConflictError` one
   (409, ADR 0035) for a unique constraint that users can run into; anything the filter does
   not recognise, bare `HttpException`s included, is a bug (500, logged). A new code joins
@@ -132,4 +135,4 @@ password)` only: a link alone would confirm the account of someone else. Never a
   (`RateLimitGuard`), and needs a key of its own.
 - Better Auth swallows some failures and answers a success (`signOut`, emails): check the result.
 - Requests sent together do not overlap for sure: a test of a row lock passed without the lock. Hold the
-  row from the test until every request waits for it (`pg_stat_activity`), as `versions.int.spec.ts` does.
+  row from the test until every request waits for it: `waitForLocks` (`test/integration/support`).

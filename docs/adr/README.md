@@ -11,7 +11,7 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0003](0003-dependency-policy.md)                      | Dependency policy                          | Accepted                                       |
 | [0004](0004-ledger-model.md)                           | Ledger model                               | Accepted, openings never voided added by 0037  |
 | [0005](0005-money-currencies-dates-and-ids.md)         | Money, currencies, dates and identifiers   | Accepted, amounts of a request added by 0039   |
-| [0006](0006-categories-refunds-and-fixed-charges.md)   | Categories, refunds and fixed charges      | Accepted                                       |
+| [0006](0006-categories-refunds-and-fixed-charges.md)   | Categories, refunds and fixed charges      | Accepted, API and names added by 0040          |
 | [0007](0007-transfers-and-investment-accounts.md)      | Transfers and investment accounts          | Accepted                                       |
 | [0008](0008-dashboard-metrics.md)                      | Dashboard metrics                          | Accepted                                       |
 | [0009](0009-tenancy-and-data-isolation.md)             | Tenancy and data isolation                 | Accepted, tenant of a creation amended by 0035 |
@@ -45,5 +45,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0037](0037-invariant-identifiers.md)                  | Invariant identifiers                      | Accepted                                       |
 | [0038](0038-entity-versions.md)                        | Entity versions                            | Accepted                                       |
 | [0039](0039-amounts-and-dates-in-contracts.md)         | Amounts and dates in the contracts         | Accepted                                       |
+| [0040](0040-categories.md)                             | Categories                                 | Accepted                                       |
 
 New ADRs start from [template.md](template.md).

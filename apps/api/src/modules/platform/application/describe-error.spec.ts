@@ -3,7 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { describe, expect, it } from 'vitest';
 
 import { PrismaClient } from '../../../generated/prisma/client.js';
-import { describeError, sqlStateOf } from './describe-error.js';
+import { describeError, sqlStateOf, violatedIndexOf } from './describe-error.js';
 
 /** The error thrown by `action`. */
 async function errorOf(action: () => unknown): Promise<unknown> {
@@ -122,5 +122,19 @@ describe('sqlStateOf', () => {
     expect(sqlStateOf(new Error('x'))).toBeUndefined();
     expect(sqlStateOf({ cause: { originalCode: 'not a SQLSTATE' } })).toBeUndefined();
     expect(sqlStateOf(undefined)).toBeUndefined();
+  });
+});
+
+describe('violatedIndexOf', () => {
+  it('finds the unique index that a write violated', () => {
+    const cause = { originalCode: '23505', constraint: { index: 'account_name_key' } };
+
+    expect(violatedIndexOf({ meta: { driverAdapterError: { cause } } })).toBe('account_name_key');
+  });
+
+  it('gives nothing for another error', () => {
+    expect(violatedIndexOf(new Error('x'))).toBeUndefined();
+    expect(violatedIndexOf({ cause: { originalCode: '23503' } })).toBeUndefined();
+    expect(violatedIndexOf(undefined)).toBeUndefined();
   });
 });

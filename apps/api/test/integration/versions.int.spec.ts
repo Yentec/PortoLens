@@ -11,6 +11,7 @@ import { testConfig } from '../support/test-config.js';
 import type { Item } from '../support/versioned-probe.controller.js';
 import { type SignedInUser, signInNewUser } from './support/signed-in-user.js';
 import { useTestDatabase } from './support/test-database.js';
+import { waitForLocks } from './support/wait-for-locks.js';
 
 interface Sent {
   readonly body?: object;
@@ -60,17 +61,6 @@ describe('versions of the entities (ADR 0038)', () => {
   /** An item of its own for each test, at version 1. */
   async function createItem(): Promise<Item> {
     return itemOf(await send('post', '', { body: { name: `Item ${uuidv4()}` } }));
-  }
-
-  /** How many requests wait for a row that another transaction holds. */
-  async function waitingForLock(): Promise<number | undefined> {
-    const { rows } = await database.asRuntime({}, (client) =>
-      client.query<{ count: number }>(
-        `SELECT count(*)::int AS count FROM pg_stat_activity
-          WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-      ),
-    );
-    return rows[0]?.count;
   }
 
   const readItem = async ({ id }: Item) => itemOf(await send('get', `/${id}`));
@@ -168,12 +158,7 @@ describe('versions of the entities (ADR 0038)', () => {
         const sent = names.map((name) =>
           send('put', `/${item.id}`, { body: { name }, ifMatch: '"1"' }),
         );
-        await vi.waitFor(
-          async () => {
-            expect(await waitingForLock()).toBe(names.length);
-          },
-          { timeout: 4_000, interval: 20 },
-        );
+        await waitForLocks(database, names.length);
         // In an object: a promise returned as is would be waited for, with the item still held.
         return { responses: Promise.all(sent) };
       });

@@ -89,7 +89,9 @@
     "fr": "Français"
   },
   "errors": {
+    "ARCHIVED_CATEGORY_NAME_TAKEN": "An archived category already has this name. Restore it or choose another name.",
     "CALENDAR_DATE_INVALID": "The date is not valid.",
+    "CATEGORY_NAME_TAKEN": "Another category already has this name.",
     "CONCURRENT_MODIFICATION": "This item has been changed in the meantime. Please reload the page to see its current state.",
     "CURRENCY_UNSUPPORTED": "This currency is not supported.",
     "EMAIL_NOT_VERIFIED": "This email address is not confirmed yet. We have just sent you a new link.",
