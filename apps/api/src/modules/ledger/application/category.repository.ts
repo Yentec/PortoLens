@@ -14,6 +14,17 @@ export abstract class CategoryRepository {
   /** All of them, archived ones included, in the order of their names. */
   abstract findAll(): Promise<Category[]>;
 
+  /**
+   * The category to change, held until the end of the transaction: another change of it, or a line that
+   * starts to use it, waits.
+   *
+   * @throws NotFoundError
+   */
+  abstract load(id: string): Promise<Category>;
+
+  /** Whether a line uses it, the ones of voided operations included (K2). */
+  abstract isUsed(id: string): Promise<boolean>;
+
   /** The category with this name, whatever its case, archived or not (K1). */
   abstract findNameHolder(name: string): Promise<NameHolder | undefined>;
 
@@ -22,4 +33,7 @@ export abstract class CategoryRepository {
    * holder first, which also tells whether it is archived.
    */
   abstract create(category: Category): Promise<void>;
+
+  /** Saves the change of a category that was loaded. Same error as `create`. */
+  abstract save(category: Category): Promise<void>;
 }

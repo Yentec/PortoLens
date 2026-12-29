@@ -20,14 +20,14 @@ export { calendarDateSchema } from './calendar-date.js';
 export {
   categoriesResponseSchema,
   CATEGORY_KINDS,
+  categoryRequestSchema,
   categoryResponseSchema,
-  createCategoryRequestSchema,
 } from './category.js';
 export type {
   CategoriesResponse,
   CategoryKind,
+  CategoryRequest,
   CategoryResponse,
-  CreateCategoryRequest,
 } from './category.js';
 export { EMAIL_LINK_PATHS } from './email-links.js';
 export { emptyResponseSchema } from './empty-response.js';

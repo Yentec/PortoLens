@@ -14,13 +14,16 @@ const categoryKindSchema = z.enum(CATEGORY_KINDS);
 /**
  * `POST /api/v1/workspaces/:workspaceId/categories` (ADR 0040): 201 and the category. 409
  * CATEGORY_NAME_TAKEN or ARCHIVED_CATEGORY_NAME_TAKEN when another one has this name, whatever its case.
+ *
+ * `PUT …/categories/:categoryId`, with `If-Match`: 200 and the category. The same 409, and 422
+ * CATEGORY_KIND_LOCKED when the kind changes although the category is used.
  */
-export const createCategoryRequestSchema = z.strictObject({
+export const categoryRequestSchema = z.strictObject({
   name: nameSchema,
   kind: categoryKindSchema,
 });
 
-export type CreateCategoryRequest = z.infer<typeof createCategoryRequestSchema>;
+export type CategoryRequest = z.infer<typeof categoryRequestSchema>;
 
 export const categoryResponseSchema = z.object({
   id: idSchema,

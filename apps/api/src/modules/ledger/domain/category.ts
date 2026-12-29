@@ -15,3 +15,18 @@ export interface Category {
 export function newCategory({ id, name, kind }: Pick<Category, 'id' | 'name' | 'kind'>): Category {
   return { id, name, kind, archivedAt: null, version: 1 };
 }
+
+export function changeCategory(
+  category: Category,
+  { name, kind }: Pick<Category, 'name' | 'kind'>,
+): Category {
+  return { ...category, name, kind, version: category.version + 1 };
+}
+
+export function archiveCategory(category: Category, archivedAt: Date): Category {
+  return { ...category, archivedAt, version: category.version + 1 };
+}
+
+export function unarchiveCategory(category: Category): Category {
+  return { ...category, archivedAt: null, version: category.version + 1 };
+}

@@ -91,6 +91,7 @@
   "errors": {
     "ARCHIVED_CATEGORY_NAME_TAKEN": "Une catégorie archivée porte déjà ce nom. Désarchivez-la ou choisissez un autre nom.",
     "CALENDAR_DATE_INVALID": "La date n’est pas valide.",
+    "CATEGORY_KIND_LOCKED": "Le type de cette catégorie ne peut plus changer : des opérations l’utilisent.",
     "CATEGORY_NAME_TAKEN": "Une autre catégorie porte déjà ce nom.",
     "CONCURRENT_MODIFICATION": "Cet élément a été modifié entre-temps. Veuillez recharger la page pour voir son état actuel.",
     "CURRENCY_UNSUPPORTED": "Cette devise n’est pas prise en charge.",

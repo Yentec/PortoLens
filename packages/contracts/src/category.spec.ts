@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   categoriesResponseSchema,
+  categoryRequestSchema,
   categoryResponseSchema,
-  createCategoryRequestSchema,
 } from './category.js';
 
 const REQUEST = { name: 'Groceries', kind: 'EXPENSE' };
@@ -16,9 +16,9 @@ const CATEGORY = {
   version: 1,
 };
 
-describe('createCategoryRequestSchema (ADR 0040)', () => {
+describe('categoryRequestSchema (ADR 0040)', () => {
   it.each(['INCOME', 'EXPENSE'])('accepts a category of kind %s', (kind) => {
-    expect(createCategoryRequestSchema.parse({ ...REQUEST, kind })).toEqual({ ...REQUEST, kind });
+    expect(categoryRequestSchema.parse({ ...REQUEST, kind })).toEqual({ ...REQUEST, kind });
   });
 
   it.each([
@@ -27,7 +27,7 @@ describe('createCategoryRequestSchema (ADR 0040)', () => {
     ['an unknown kind', { kind: 'TRANSFER' }, ['kind'], 'invalid_value'],
     ['a version, which the API decides', { version: 3 }, [], 'unrecognized_keys'],
   ])('refuses %s', (_label, change, path, code) => {
-    const { error } = createCategoryRequestSchema.safeParse({ ...REQUEST, ...change });
+    const { error } = categoryRequestSchema.safeParse({ ...REQUEST, ...change });
 
     expect(error?.issues).toMatchObject([{ path, code }]);
   });

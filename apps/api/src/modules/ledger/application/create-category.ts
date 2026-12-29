@@ -4,10 +4,7 @@ import { AuditLog } from '../../platform/application/audit-log.js';
 import { IdGenerator } from '../../platform/application/id-generator.js';
 import { type Category, newCategory } from '../domain/category.js';
 import { CategoryRepository } from './category.repository.js';
-import {
-  ArchivedCategoryNameTakenError,
-  CategoryNameTakenError,
-} from './category-name-taken.error.js';
+import { expectCategoryNameFree } from './expect-category-name-free.js';
 
 @Injectable()
 export class CreateCategory {
@@ -19,10 +16,7 @@ export class CreateCategory {
 
   /** @throws CategoryNameTakenError, ArchivedCategoryNameTakenError (K1) */
   async execute({ name, kind }: Pick<Category, 'name' | 'kind'>): Promise<Category> {
-    const holder = await this.categories.findNameHolder(name);
-    if (holder !== undefined) {
-      throw holder.isArchived ? new ArchivedCategoryNameTakenError() : new CategoryNameTakenError();
-    }
+    await expectCategoryNameFree(this.categories, name);
 
     const category = newCategory({ id: this.ids.next(), name, kind });
     await this.categories.create(category);

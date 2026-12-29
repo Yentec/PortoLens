@@ -8,14 +8,9 @@ import { expectProblem } from '../support/expect-problem.js';
 import { fromWebApp } from '../support/from-web-app.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
-import { type SignedInUser, signInNewUser } from './support/signed-in-user.js';
+import { signInNewOwner, type WorkspaceOwner } from './support/signed-in-user.js';
 import { useTestDatabase } from './support/test-database.js';
 import { waitForLocks } from './support/wait-for-locks.js';
-
-/** Someone with a workspace, which starts with the categories "Expenses" and "Income". */
-interface Owner extends SignedInUser {
-  readonly workspaceId: string;
-}
 
 describe('categories (ADR 0040)', () => {
   const database = useTestDatabase();
@@ -29,33 +24,27 @@ describe('categories (ADR 0040)', () => {
     await app.close();
   });
 
-  async function newOwner(): Promise<Owner> {
-    const user = await signInNewUser(app, database);
-    const response = await fromWebApp(app)
-      .post('/api/v1/workspaces')
-      .set('Cookie', user.cookie)
-      .send({ name: 'Household', timezone: 'Europe/Paris', language: 'en' });
-    return { ...user, workspaceId: idOf(response) };
-  }
+  const newOwner = () => signInNewOwner(app, database);
 
   const idOf = (response: Response) => (response.body as { id: string }).id;
 
-  const urlOf = ({ workspaceId }: Owner) => `/api/v1/workspaces/${workspaceId}/categories`;
+  const urlOf = ({ workspaceId }: WorkspaceOwner) => `/api/v1/workspaces/${workspaceId}/categories`;
 
-  const list = (owner: Owner) => fromWebApp(app).get(urlOf(owner)).set('Cookie', owner.cookie);
+  const list = (owner: WorkspaceOwner) =>
+    fromWebApp(app).get(urlOf(owner)).set('Cookie', owner.cookie);
 
-  const create = (owner: Owner, body: object, key: string = uuidv4()) =>
+  const create = (owner: WorkspaceOwner, body: object, key: string = uuidv4()) =>
     fromWebApp(app)
       .post(urlOf(owner))
       .set('Cookie', owner.cookie)
       .set('Idempotency-Key', `"${key}"`)
       .send(body);
 
-  const namesOf = async (owner: Owner) =>
+  const namesOf = async (owner: WorkspaceOwner) =>
     categoriesResponseSchema.parse((await list(owner)).body).items.map(({ name }) => name);
 
   /** The last events of the workspace, the newest first. */
-  const eventsOf = async ({ workspaceId }: Owner) => {
+  const eventsOf = async ({ workspaceId }: WorkspaceOwner) => {
     const { rows } = await database.asRuntime({ workspaceId }, (client) =>
       client.query(
         `SELECT actor_user_id, action, entity_type, entity_id, before, after, request_id
@@ -232,7 +221,7 @@ describe('categories (ADR 0040)', () => {
     expect(await namesOf(owner)).toEqual(['Expenses', 'Groceries', 'Income']);
   });
 
-  async function archive({ workspaceId }: Owner, id: string): Promise<void> {
+  async function archive({ workspaceId }: WorkspaceOwner, id: string): Promise<void> {
     await database.asRuntime({ workspaceId }, (client) =>
       client.query(`UPDATE category SET archived_at = '2026-12-01T08:00:00Z' WHERE id = $1`, [id]),
     );
