@@ -13,8 +13,10 @@ import { ResetPasswordPage } from './features/account/reset-password-page';
 import { SignUpPage } from './features/account/sign-up-page';
 import { VerifyEmailPage } from './features/account/verify-email-page';
 import { fetchMe, meQuery } from './features/session/me-query';
+import { AccountPage } from './features/accounts/account-page';
 import { AccountsPage } from './features/accounts/accounts-page';
 import { accountsQuery } from './features/accounts/accounts-query';
+import { loadAccount } from './features/accounts/load-account';
 import { CategoriesPage } from './features/categories/categories-page';
 import { categoriesQuery } from './features/categories/categories-query';
 import { pageAfterSignIn } from './features/session/requested-page';
@@ -156,6 +158,14 @@ const accountsRoute = createRoute({
   component: AccountsPage,
 });
 
+const accountRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: '/accounts/$accountId',
+  loader: ({ context, params }) =>
+    loadAccount(context.queryClient, params.workspaceId, params.accountId),
+  component: AccountPage,
+});
+
 const categoriesRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/categories',
@@ -173,7 +183,7 @@ const routeTree = rootRoute.addChildren([
   signedInRoute.addChildren([
     homeRoute,
     newWorkspaceRoute,
-    workspaceRoute.addChildren([workspaceHomeRoute, accountsRoute, categoriesRoute]),
+    workspaceRoute.addChildren([workspaceHomeRoute, accountsRoute, accountRoute, categoriesRoute]),
   ]),
 ]);
 

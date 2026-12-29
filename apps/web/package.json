@@ -1,10 +1,11 @@
 {
   "name": "@portolens/web",
-  "version": "0.6.10",
+  "version": "0.6.11",
   "private": true,
   "type": "module",
   "dependencies": {
     "@portolens/contracts": "*",
+    "@portolens/primitives": "*",
     "@tanstack/react-query": "5.108.9",
     "@tanstack/react-router": "1.171.0",
     "i18next": "27.2.16",

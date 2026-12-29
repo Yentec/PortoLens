@@ -1,16 +1,19 @@
 import type { AccountResponse } from '@portolens/contracts';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { formatMoney } from '../../i18n/format-money';
 import { useLanguage } from '../../i18n/use-language';
+import { AccountKindText } from './account-kind-text';
 
 interface AccountsTableProps {
+  readonly workspaceId: string;
   readonly label: string;
   readonly accounts: readonly AccountResponse[];
 }
 
 /** Without a total: cash and the contributions to an investment do not add up (ADR 0007). */
-export function AccountsTable({ label, accounts }: AccountsTableProps) {
+export function AccountsTable({ workspaceId, label, accounts }: AccountsTableProps) {
   const { t } = useTranslation();
   const language = useLanguage();
 
@@ -30,10 +33,15 @@ export function AccountsTable({ label, accounts }: AccountsTableProps) {
         {accounts.map(({ id, name, kind, balance }) => (
           <tr key={id} className="border-b border-line align-top">
             <th scope="row" className="py-3 pe-4 text-start font-normal">
-              <span className="wrap-anywhere">{name}</span>
+              <Link
+                to="/workspaces/$workspaceId/accounts/$accountId"
+                params={{ workspaceId, accountId: id }}
+                className="wrap-anywhere"
+              >
+                {name}
+              </Link>
               <span className="block text-sm text-muted">
-                {t(`accounts.kind.${kind}`)}
-                {kind === 'INVESTMENT' && ` – ${t('accounts.netContributions')}`}
+                <AccountKindText kind={kind} />
               </span>
             </th>
             <td className="py-3 text-end whitespace-nowrap tabular-nums">

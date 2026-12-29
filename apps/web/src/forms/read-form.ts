@@ -22,13 +22,24 @@ export function readForm<Body>(
   form: HTMLFormElement,
   added: object = {},
 ): FormValues<Body> {
-  const parsed = schema.safeParse({ ...Object.fromEntries(new FormData(form)), ...added });
+  const parsed = schema.safeParse({ ...requestOf(new FormData(form)), ...added });
   return parsed.success
     ? { isValid: true, body: parsed.data }
     : { isValid: false, invalidFields: fieldsOf(parsed.error.issues) };
 }
 
+/** `opening.date` fills the property `date` of the property `opening`: one level is all that requests have. */
+function requestOf(fields: FormData): object {
+  const request: Record<string, unknown> = {};
+  for (const [name, value] of fields) {
+    const [property = '', inside] = name.split('.');
+    request[property] =
+      inside === undefined ? value : { ...(request[property] as object), [inside]: value };
+  }
+  return request;
+}
+
 /** The names of the fields to correct: a field has the name of the property it fills. */
 export function fieldsOf(issues: readonly Issue[]): ReadonlySet<string> {
-  return new Set(issues.map(({ path }) => String(path[0] ?? '')));
+  return new Set(issues.map(({ path }) => path.join('.')));
 }

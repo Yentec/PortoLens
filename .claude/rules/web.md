@@ -25,7 +25,8 @@ paths:
   `/sign-in` for every call. That page remembers the one that was asked for, in the state of the history
   entry (ADR 0043), never in a parameter of the address.
 - Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`,
-  `SelectField` and `PasswordField` (`src/forms`), each named after a property of the request. Never a form `action`:
+  `SelectField`, `PasswordField` and `AmountField` (`src/forms`), each named after a property of the request
+  (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
 - Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`, rendered only while it is open. `useOutcome` says what was done. When a
   success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of `mutate` are not called.
@@ -44,7 +45,8 @@ paths:
   contrasts in a browser, in both themes, when a colour changes.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
 - Amounts are written with `formatMoney` (`src/i18n`), never through a `number`.
-- Business dates are `YYYY-MM-DD` strings formatted without a local `Date`; numbers and currencies
+- Business dates are `YYYY-MM-DD` strings, written with `formatDate` (`src/i18n`), without a local `Date`. "Today" is
+  `useToday()` (`features/workspace`), in the time zone of the workspace; numbers and currencies
   are formatted with `Intl`.
 - Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
   application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls,
@@ -61,3 +63,6 @@ paths:
   idempotency key) changes between attempts.
 - Browsers offer `crypto.randomUUID` only over HTTPS or on `localhost`: opening the development
   server by its IP address breaks every `POST`.
+- TanStack Query gives the new options of a component to its request in progress. When the path of a command
+  depends on what the page reads (`/archive`, `/unarchive`), give the component a `key` that changes with it
+  (`ArchiveAccount`), or a lost request sent again does the opposite.

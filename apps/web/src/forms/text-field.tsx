@@ -3,13 +3,25 @@ import type { ComponentProps } from 'react';
 import { Field, type FieldProps } from './field';
 
 type TextFieldProps = FieldProps &
-  Pick<ComponentProps<'input'>, 'autoComplete' | 'defaultValue' | 'type'>;
+  Pick<ComponentProps<'input'>, 'autoComplete' | 'defaultValue' | 'max' | 'type'>;
 
-export function TextField({ type = 'text', autoComplete, defaultValue, ...field }: TextFieldProps) {
+export function TextField({
+  type = 'text',
+  autoComplete,
+  defaultValue,
+  max,
+  ...field
+}: TextFieldProps) {
   return (
     <Field {...field}>
       {(control) => (
-        <input {...control} type={type} autoComplete={autoComplete} defaultValue={defaultValue} />
+        <input
+          {...control}
+          type={type}
+          autoComplete={autoComplete}
+          defaultValue={defaultValue}
+          max={max}
+        />
       )}
     </Field>
   );

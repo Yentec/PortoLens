@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createApp } from './create-app';
 import { accessibilityProblems } from './test/accessibility';
-import { ledger } from './test/ledger';
+import { account, ledger } from './test/ledger';
 import { mockApi } from './test/mock-api';
 import { renderApp } from './test/render-app';
 import { heading, press } from './test/screen';
@@ -31,6 +31,12 @@ const PAGES = [
     route: '/workspaces/$workspaceId/accounts',
     path: `/workspaces/${WORKSPACE.id}/accounts`,
     title: 'Accounts',
+    me: signedInWithWorkspace,
+  },
+  {
+    route: '/workspaces/$workspaceId/accounts/$accountId',
+    path: `/workspaces/${WORKSPACE.id}/accounts/${account().id}`,
+    title: 'Everyday',
     me: signedInWithWorkspace,
   },
   {

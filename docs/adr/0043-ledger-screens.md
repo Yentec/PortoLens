@@ -30,7 +30,8 @@ page that was asked for.
 
 ### Pages of a workspace
 
-- Under `/workspaces/:workspaceId`, one address per page: `/accounts`, `/categories`. The workspace itself leads
+- Under `/workspaces/:workspaceId`, one address per page: `/accounts`, `/accounts/:accountId`,
+  `/categories`. The workspace itself leads
   to the accounts, until there is a dashboard (lot 9).
 - **A menu with the name of the workspace is above every page.** Who is signed in and the way out are in the
   header.
@@ -56,6 +57,13 @@ page that was asked for.
   someone else.
 - A short form opens in a dialog, over its list. Escape and "Cancel" leave it without a question.
 - **What can be undone is not confirmed**: a category is archived with one press, and restored with another.
+  An account asks first when its balance is not zero (0041): it leaves the list with its money.
+- **The name, the opening and the archiving of an account are three buttons of its page**, as they are three routes
+  (0041). The page finds the account in the list: when it is not there, the list is read again before the page says
+  "not found".
+- A component whose command changes with the state of the entity (`/archive`, then `/unarchive`) has a `key` that
+  changes with it. TanStack Query gives the new options of a component to its request in progress: a lost archiving,
+  sent again, would restore the account.
 - **A message says what has just been done** (`useOutcome`). It takes the focus when the button that was pressed has
   gone with the change.
 
@@ -63,6 +71,22 @@ page that was asked for.
 
 - **`formatMoney` writes them with `Intl`, from the text of the API**: `Intl` accepts a decimal text, whatever its
   length, and is exact. A number would round the largest amounts.
+- **They are typed the way their user writes them**, and `readAmount` turns the text into the one of the API (0039):
+  `1234,56`, `1234.56`, `1 234,56 €` and `1,234.56` are the same amount, whatever the language, pasted text
+  included.
+- **What could be read in two ways is refused**: `1,234` is one euro and something for some, more than a thousand
+  for others. The form says how to write it.
+- The field has no numeric keyboard on phones: the one of an iPhone has no minus sign (WebKit bug 193825).
+
+### Dates
+
+- **`<input type="date">`**: the calendar, the order of the parts and the keyboard are those of the browser, whose
+  language may differ from the one of the application. It starts today, in the time zone of the workspace (0005),
+  and its calendar stops there. The API remains the judge (`O6`).
+
+### Forms
+
+- **A field may fill a property inside of another**, as `opening.date` does, one level deep. This completes 0036.
 
 ## Alternatives considered
 
@@ -71,6 +95,9 @@ page that was asked for.
 - **Asking to reload the page after a 412**: what was typed is lost.
 - **Changing the list in the cache from the answer**: the order of the names is the one of the database (0040), and
   the balances come from several operations.
+- **Reading the amounts in the language of the interface only**: a French user on the English interface would type
+  `1.234,56` or `12,50` and get another amount, or a refusal.
+- **`<input type="number">`**: it refuses pasted text without a word, and the wheel of the mouse can change the amount.
 - **The dashboard as the first page now**: it would be empty until lot 9.
 - **`sessionStorage`**: one more place to empty at the right time, shared by all the entries of the tab.
 

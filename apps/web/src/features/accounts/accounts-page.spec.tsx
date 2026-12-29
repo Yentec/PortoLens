@@ -80,7 +80,7 @@ describe('accounts page (ADR 0043)', () => {
   it('says that there is no account, even when some are archived', async () => {
     await openAccounts(account({ archivedAt: ARCHIVED_AT }));
 
-    expect(screen.getByText('No account yet.')).toBeDefined();
+    expect(screen.getByText(/^No account yet\. Add the first one/)).toBeDefined();
     expect(rowsOf('Archived accounts (1)')).toHaveLength(1);
   });
 });

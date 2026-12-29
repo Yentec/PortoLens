@@ -3,7 +3,7 @@ import { type ReactNode, useId } from 'react';
 import { useIsInvalid } from './invalid-fields';
 
 export interface FieldProps {
-  /** Property of the request that this field fills. */
+  /** Property of the request that this field fills. `opening.date` for one that is inside of another. */
   readonly name: string;
   readonly label: string;
   /** What is expected, shown when the value is refused. */
