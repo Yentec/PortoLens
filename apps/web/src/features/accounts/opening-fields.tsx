@@ -2,7 +2,7 @@ import type { AccountResponse } from '@portolens/contracts';
 import { useTranslation } from 'react-i18next';
 
 import { AmountField } from '../../forms/amount-field';
-import { TextField } from '../../forms/text-field';
+import { DateField } from '../../forms/date-field';
 import { formatAmount } from '../../i18n/format-money';
 import { useLanguage } from '../../i18n/use-language';
 import { useToday } from '../workspace/use-today';
@@ -23,10 +23,9 @@ export function OpeningFields({ within, opening }: OpeningFieldsProps) {
 
   return (
     <>
-      <TextField
+      <DateField
         name={`${prefix}date`}
-        type="date"
-        max={today}
+        today={today}
         defaultValue={opening?.date ?? today}
         label={t('accounts.openingDate')}
         expected={t('accounts.openingDateExpected')}

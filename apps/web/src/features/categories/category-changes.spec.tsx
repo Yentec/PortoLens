@@ -1,13 +1,13 @@
 import type { CategoryResponse } from '@portolens/contracts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { accessibilityProblems } from '../../test/accessibility';
 import { categoriesAnswer, category, ledger, READ_CATEGORIES } from '../../test/ledger';
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
-import { alertText, field, heading, press, type } from '../../test/screen';
+import { alertText, choose, field, heading, press, type } from '../../test/screen';
 import { signedInWithWorkspace, WORKSPACE } from '../../test/session';
 
 const PATH = `/api/v1/workspaces/${WORKSPACE.id}/categories` as const;
@@ -74,11 +74,11 @@ describe('changes of the categories (ADR 0043)', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(field('Name'));
     });
-    expect(field('Kind').value).toBe('EXPENSE');
+    expect(field('Kind').textContent).toBe('Expenses');
     expect(await accessibilityProblems()).toEqual([]);
 
     type('Name', ' Salary ');
-    type('Kind', 'INCOME');
+    choose('Kind', 'Income');
     press('Save');
 
     await outcome('“Salary” has been added.');
@@ -122,7 +122,7 @@ describe('changes of the categories (ADR 0043)', () => {
     screen.getByRole('button', { name: 'Change Groceries' }).focus();
     press('Change Groceries');
     expect(field('Name').value).toBe('Groceries');
-    expect(field('Kind').value).toBe('EXPENSE');
+    expect(field('Kind').textContent).toBe('Expenses');
 
     type('Name', 'Food');
     press('Save');
@@ -144,7 +144,7 @@ describe('changes of the categories (ADR 0043)', () => {
     screen.getByRole('button', { name: 'Change Groceries' }).focus();
     press('Change Groceries');
 
-    type('Kind', 'INCOME');
+    choose('Kind', 'Income');
     press('Save');
 
     const message = await outcome('“Groceries” has been saved.');
@@ -153,6 +153,8 @@ describe('changes of the categories (ADR 0043)', () => {
   });
 
   it('keeps what was typed after a conflict, and shows the current state', async () => {
+    // Base UI complains about a list whose first value changes while it is open.
+    const error = vi.spyOn(console, 'error');
     const { answers, sentTo, store, versionsSentTo } = await openPage(GROCERIES);
     answers[CHANGE] = () => {
       store({ ...GROCERIES, name: 'Shopping', kind: 'INCOME', version: 4 });
@@ -170,7 +172,8 @@ describe('changes of the categories (ADR 0043)', () => {
       screen.getByText('It is now: Shopping – Income. Save again to replace it.'),
     ).toBeDefined();
     expect(field('Name').value).toBe('Food');
-    expect(field('Kind').value).toBe('EXPENSE');
+    expect(field('Kind').textContent).toBe('Expenses');
+    expect(error).not.toHaveBeenCalled();
 
     const food = { ...GROCERIES, name: 'Food', version: 5 };
     answers[CHANGE] = () => {

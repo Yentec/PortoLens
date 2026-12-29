@@ -6,9 +6,22 @@ import axe from 'axe-core';
  */
 export async function accessibilityProblems(): Promise<string[]> {
   const { violations } = await axe.run(document, {
-    rules: { 'color-contrast': { enabled: false } },
+    elementRef: true,
+    // Both have to draw: a real browser checks them.
+    rules: {
+      'color-contrast': { enabled: false },
+      'label-content-name-mismatch': { enabled: false },
+    },
   });
-  return violations.map(
-    ({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html.slice(0, 120)).join(', ')}`,
-  );
+  return violations.flatMap(({ id, nodes }) => {
+    const wrong = nodes.filter(({ element }) => id !== 'region' || !isInOpenList(element));
+    return wrong.length === 0
+      ? []
+      : `${id}: ${wrong.map(({ html }) => html.slice(0, 120)).join(', ')}`;
+  });
+}
+
+/** Base UI puts an open list at the end of the document, outside of the parts of the page: `region` refuses it. */
+function isInOpenList(element: HTMLElement | undefined): boolean {
+  return element?.closest('[role="listbox"]') instanceof HTMLElement;
 }

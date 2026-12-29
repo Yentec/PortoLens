@@ -87,6 +87,13 @@
     "change": "Change",
     "namedAction": "{{action}} {{name}}"
   },
+  "calendar": {
+    "title": "Choose a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "month": "Month",
+    "year": "Year"
+  },
   "accounts": {
     "title": "Accounts",
     "name": "Account",
@@ -105,7 +112,7 @@
     "kindLabel": "Kind",
     "kindExpected": "It cannot be changed afterwards.",
     "openingDate": "Tracked from",
-    "openingDateExpected": "Enter a complete date, today at the latest.",
+    "openingDateExpected": "Choose a date, today at the latest.",
     "openingBalance": "Balance on that day, in euros",
     "openingBalanceExpected": "An amount such as 1234.56, below zero for an overdraft. For an investment account: what was paid in, not its market value.",
     "added": "“{{name}}” has been added.",

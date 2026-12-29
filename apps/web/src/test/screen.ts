@@ -16,6 +16,16 @@ export function type(label: string, value: string): void {
   fireEvent.change(input, { target: { value } });
 }
 
+/** Opens a list and chooses the option that has this text. */
+export function choose(label: string, option: string): void {
+  field(label).focus();
+  fireEvent.click(field(label));
+  const item = screen.getByRole('option', { name: option });
+  // Base UI ignores a click that did not start on the option.
+  fireEvent.pointerDown(item);
+  fireEvent.click(item);
+}
+
 export function press(name: string): void {
   fireEvent.click(screen.getByRole('button', { name }));
 }

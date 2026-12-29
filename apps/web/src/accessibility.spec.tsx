@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { createApp } from './create-app';
@@ -6,7 +6,7 @@ import { accessibilityProblems } from './test/accessibility';
 import { account, ledger } from './test/ledger';
 import { mockApi } from './test/mock-api';
 import { renderApp } from './test/render-app';
-import { heading, press } from './test/screen';
+import { field, heading, press } from './test/screen';
 import { noSession, signedIn, signedInWithWorkspace, WORKSPACE } from './test/session';
 
 /** Every page of the application: its route, its heading, and an address that opens it. */
@@ -68,6 +68,23 @@ describe('accessibility (ADR 0042)', () => {
     press('Create my account');
     await screen.findByRole('alert');
 
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in an open list, nor in the calendar', async () => {
+    mockApi({ 'GET /api/v1/me': signedInWithWorkspace, ...ledger });
+    renderApp(`/workspaces/${WORKSPACE.id}/accounts`);
+    await heading('Accounts');
+
+    fireEvent.click(field('Theme'));
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(await accessibilityProblems()).toEqual([]);
+    // Closes it.
+    fireEvent.click(field('Theme'));
+
+    press('Add an account');
+    fireEvent.click(field('Tracked from'));
+    await screen.findByRole('grid');
     expect(await accessibilityProblems()).toEqual([]);
   });
 

@@ -79,9 +79,8 @@ page that was asked for.
 
 ### Dates
 
-- **`<input type="date">`**: the calendar, the order of the parts and the keyboard are those of the browser, whose
-  language may differ from the one of the application. It starts today, in the time zone of the workspace (0005),
-  and its calendar stops there. The API remains the judge (`O6`).
+- **A date is chosen in a calendar** (0044), in the language of the application. It starts today, in the time zone of
+  the workspace (0005), and stops there. The API remains the judge (`O6`).
 
 ### Forms
 

@@ -13,7 +13,7 @@ export interface FieldProps {
   readonly isRule?: boolean;
 }
 
-/** What ties an `input` or a `select` to its label and to what is expected. */
+/** What ties an `input`, a list or a calendar to its label and to what is expected. */
 interface ControlProps {
   readonly id: string;
   readonly name: string;
@@ -33,7 +33,7 @@ export function Field({ name, label, expected, isRule = false, children }: Field
 
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       {children({

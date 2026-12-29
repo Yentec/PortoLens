@@ -154,9 +154,11 @@ describe('account page (ADR 0043)', () => {
     };
     press('Correct the opening balance');
     expect(await accessibilityProblems()).toEqual([]);
-    expect(field('Tracked from').value).toBe('2026-12-01');
+    expect(field('Tracked from').textContent).toBe('December 1, 2026');
     expect(field('Balance on that day, in euros').value).toBe('1000.00');
-    type('Tracked from', '2026-11-30');
+    press('Tracked from December 1, 2026');
+    press('Previous month');
+    press('Monday, November 30, 2026');
     type('Balance on that day, in euros', '-20,5');
 
     press('Save');

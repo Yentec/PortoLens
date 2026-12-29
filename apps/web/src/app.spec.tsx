@@ -5,7 +5,7 @@ import { apiFetch } from './api/api-fetch';
 import { mockApi } from './test/mock-api';
 import { problemResponse } from './test/problem-response';
 import { renderApp } from './test/render-app';
-import { heading } from './test/screen';
+import { choose, field, heading } from './test/screen';
 import { noSession, signedIn } from './test/session';
 
 /** What the router writes, in development only, when a page cannot be loaded. */
@@ -64,11 +64,21 @@ describe('application (ADR 0036)', () => {
     const title = await heading('Create your workspace');
     expect(document.activeElement).toBe(title);
     expect(document.title).toBe('Create your workspace – Portolens');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), {
-      target: { value: 'fr' },
-    });
+    choose('Language', 'Français');
     expect(await heading('Créez votre espace de travail')).toBeDefined();
     expect(document.title).toBe('Créez votre espace de travail – Portolens');
+  });
+
+  it('adds no style to the page when a list opens: the CSP will refuse it (ADR 0044)', async () => {
+    mockApi({ 'GET /api/v1/me': signedIn });
+    renderApp('/');
+    await heading('Create your workspace');
+
+    fireEvent.click(field('Language'));
+
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    // React leaves such a style in the head: one from an earlier test counts too.
+    expect(document.querySelector('style[data-precedence^="base-ui"]')).toBeNull();
   });
 
   it('shows an outage without signing the user out, and tries again on demand', async () => {

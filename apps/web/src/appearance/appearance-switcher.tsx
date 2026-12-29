@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NativeSelect } from '../ui/native-select';
+import { Select } from '../ui/select';
 import { APPEARANCE, type AppearanceName, chooseAppearance, chosenAppearance } from './appearance';
 
 /** The theme, and its light or dark version. */
@@ -16,28 +16,28 @@ export function AppearanceSwitcher() {
 
 function AppearanceSelect({ name }: { readonly name: AppearanceName }) {
   const { t } = useTranslation();
+  const id = useId();
   const [chosen, setChosen] = useState<(typeof APPEARANCE)[AppearanceName][number]>(() =>
     chosenAppearance(name),
   );
 
   return (
-    <label className="flex items-center justify-between gap-2 text-sm">
-      {t(`appearance.${name}`)}
+    <div className="flex items-center justify-between gap-2 text-sm">
+      <label htmlFor={id}>{t(`appearance.${name}`)}</label>
       <span className="w-32">
-        <NativeSelect
+        <Select
+          id={id}
+          options={APPEARANCE[name].map((option) => ({
+            value: option,
+            label: t(`appearance.options.${option}`),
+          }))}
           value={chosen}
-          onChange={(event) => {
-            chooseAppearance(name, event.target.value);
+          onChange={(option) => {
+            chooseAppearance(name, option);
             setChosen(chosenAppearance(name));
           }}
-        >
-          {APPEARANCE[name].map((option) => (
-            <option key={option} value={option}>
-              {t(`appearance.options.${option}`)}
-            </option>
-          ))}
-        </NativeSelect>
+        />
       </span>
-    </label>
+    </div>
   );
 }

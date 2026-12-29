@@ -26,7 +26,7 @@ times, then used with the keyboard in Edge, under a strict CSP, in both themes:
 
 ### Components
 
-- **The elements of the browser first**: `<dialog>`, `<select>`, `<input type="date">`. They bring the
+- **The elements of the browser first** (replaced by 0044): `<dialog>`, `<select>`, `<input type="date">`. They bring the
   keyboard, the focus and screen readers without a dependency.
 - **No component library for now.** One is chosen with the first need that they do not cover, probably a
   list with a search for the categories (lot 6). Base UI respects the CSP; React Aria is easier to test.

@@ -8,7 +8,7 @@ import { account, accountsAnswer, ledger, READ_ACCOUNTS } from '../../test/ledge
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
-import { alertText, descriptionOf, field, heading, press, type } from '../../test/screen';
+import { alertText, choose, descriptionOf, field, heading, press, type } from '../../test/screen';
 import { signedInWithWorkspace, WORKSPACE } from '../../test/session';
 
 const CREATE = `POST /api/v1/workspaces/${WORKSPACE.id}/accounts` as const;
@@ -37,12 +37,14 @@ describe('new account (ADR 0043)', () => {
   });
 
   it('sends its opening, with the amount as the API expects it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00Z') });
     const { sentTo } = await openDialog();
     expect(screen.getByRole('dialog', { name: 'Add an account' })).toBeDefined();
     expect(await accessibilityProblems()).toEqual([]);
     type('Name', 'Savings');
-    type('Kind', 'SAVINGS');
-    type('Tracked from', '2026-12-01');
+    choose('Kind', 'Savings account');
+    press('Tracked from December 15, 2026');
+    press('Tuesday, December 1, 2026');
     type('Balance on that day, in euros', '1 234,56 €');
 
     press('Save');
@@ -63,8 +65,12 @@ describe('new account (ADR 0043)', () => {
 
     await openDialog();
 
-    expect(field('Tracked from').value).toBe('2026-12-30');
-    expect(field('Tracked from').max).toBe('2026-12-30');
+    expect(field('Tracked from').textContent).toBe('December 30, 2026');
+    press('Tracked from December 30, 2026');
+    const isDisabled = (name: string) =>
+      screen.getByRole<HTMLButtonElement>('button', { name }).disabled;
+    expect(isDisabled('Wednesday, December 30, 2026')).toBe(false);
+    expect(isDisabled('Thursday, December 31, 2026')).toBe(true);
   });
 
   it.each([
@@ -88,21 +94,6 @@ describe('new account (ADR 0043)', () => {
     expect(sentTo(CREATE)).toEqual([]);
   });
 
-  it('asks again for a date that is not complete', async () => {
-    const { sentTo } = await openDialog();
-    type('Name', 'Savings');
-    type('Balance on that day, in euros', '0');
-    // What the browser gives for a date that is not typed to its end.
-    type('Tracked from', '');
-
-    press('Save');
-
-    expect(await alertText()).toBe('Some of the information entered is not valid.');
-    expect(document.activeElement).toBe(field('Tracked from'));
-    expect(descriptionOf('Tracked from')).toBe('Enter a complete date, today at the latest.');
-    expect(sentTo(CREATE)).toEqual([]);
-  });
-
   it('points at a field that only the API refuses', async () => {
     const { answers } = await openDialog();
     answers[CREATE] = () =>
@@ -116,6 +107,9 @@ describe('new account (ADR 0043)', () => {
 
     await alertText();
     expect(field('Tracked from').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(field('Tracked from'));
+    expect(descriptionOf('Tracked from')).toBe('Choose a date, today at the latest.');
+    expect(await accessibilityProblems()).toEqual([]);
   });
 
   it('keeps what was typed when the name is taken', async () => {

@@ -13,6 +13,8 @@ interface ButtonProps extends Pick<ComponentProps<'button'>, 'onClick' | 'childr
   /** For a button that shows something, named by its identifier. */
   readonly 'aria-expanded'?: boolean;
   readonly 'aria-controls'?: string;
+  /** When it has nothing to do for now. It keeps the focus, and `onClick` must do nothing. */
+  readonly 'aria-disabled'?: boolean;
   /** While its request is pending. Not `disabled`, which would lose the focus. */
   readonly isPending?: boolean;
 }
@@ -27,14 +29,15 @@ export function Button({
   type = 'button',
   variant = type === 'submit' ? 'primary' : 'secondary',
   isPending = false,
+  'aria-disabled': isDisabled = false,
   ...props
 }: ButtonProps) {
   return (
     <button
       {...props}
       type={type}
-      aria-disabled={isPending}
-      className={`group/button inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-medium transition-colors aria-disabled:cursor-default aria-disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:text-base ${LOOKS[variant]}`}
+      aria-disabled={isPending || isDisabled}
+      className={`group/button inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-medium transition-colors aria-disabled:cursor-default aria-disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:text-base ${LOOKS[variant]}`}
     />
   );
 }

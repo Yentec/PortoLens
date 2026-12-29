@@ -43,23 +43,23 @@
  * is blue, and it is never the colour of a text on a light page.
  */
 :root {
-  --background: light-dark(#faf9f6, #011627);
-  --foreground: light-dark(#011627, #eef3f7);
-  --card: light-dark(#ffffff, #06223a);
-  --primary: #d68800;
-  --primary-foreground: #011627;
-  --secondary: light-dark(#d6e4f0, #1b4464);
-  --secondary-foreground: light-dark(#011627, #ffffff);
-  --link: light-dark(#0b4a78, #f0a93a);
-  --muted: light-dark(#f2f1ec, #0d2d48);
-  --muted-foreground: light-dark(#4f5f6d, #a9b8c5);
+  --background: light-dark(#faf9f6, #0c2438);
+  --foreground: light-dark(#0a2136, #eef3f7);
+  --card: light-dark(#ffffff, #13314b);
+  --primary: #e8940c;
+  --primary-foreground: #0a2136;
+  --secondary: light-dark(#d9e7f3, #26557c);
+  --secondary-foreground: light-dark(#0a2136, #ffffff);
+  --link: light-dark(#14507f, #f4ae42);
+  --muted: light-dark(#f2f1ec, #1b3f5e);
+  --muted-foreground: light-dark(#4f5f6d, #b4c4d2);
   --destructive: light-dark(#b3261e, #ff9d94);
-  --border: light-dark(#e3e1d9, #18384f);
-  --input: light-dark(#7f8b95, #6b8296);
-  --ring: light-dark(#011627, #d68800);
-  --sidebar: #011627;
-  --sidebar-current: #d68800;
-  --sidebar-current-foreground: #011627;
+  --border: light-dark(#e3e1d9, #28496a);
+  --input: light-dark(#7f8b95, #7d96ab);
+  --ring: light-dark(#0a2136, #e8940c);
+  --sidebar: #103a5e;
+  --sidebar-current: #e8940c;
+  --sidebar-current-foreground: #0a2136;
 }
 
 :root[data-theme='neutral'] {

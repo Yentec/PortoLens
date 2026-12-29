@@ -1,13 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import startScript from '../../public/appearance.js?raw';
+import { choose, field } from '../test/screen';
 import { AppearanceSwitcher } from './appearance-switcher';
 
 const page = document.documentElement;
-const select = (name: string) => screen.getByRole<HTMLSelectElement>('combobox', { name });
-const choose = (name: string, option: string) =>
-  fireEvent.change(select(name), { target: { value: option } });
 
 /** What index.html runs before the application. */
 function openPage(): void {
@@ -28,15 +26,15 @@ describe('AppearanceSwitcher (ADR 0044)', () => {
     render(<AppearanceSwitcher />);
 
     expect({ ...page.dataset }).toEqual({});
-    expect(select('Theme').selectedOptions[0]?.text).toBe('Yentec');
-    expect(select('Display').selectedOptions[0]?.text).toBe('System');
+    expect(field('Theme').textContent).toBe('Yentec');
+    expect(field('Display').textContent).toBe('System');
   });
 
   it('changes the page at once, and the next visits', () => {
     const { unmount } = render(<AppearanceSwitcher />);
 
-    choose('Theme', 'neutral');
-    choose('Display', 'dark');
+    choose('Theme', 'Neutral');
+    choose('Display', 'Dark');
 
     expect({ ...page.dataset }).toEqual({ theme: 'neutral', mode: 'dark' });
 
@@ -47,8 +45,8 @@ describe('AppearanceSwitcher (ADR 0044)', () => {
     render(<AppearanceSwitcher />);
 
     expect({ ...page.dataset }).toEqual({ theme: 'neutral', mode: 'dark' });
-    expect(select('Theme').value).toBe('neutral');
-    expect(select('Display').value).toBe('dark');
+    expect(field('Theme').textContent).toBe('Neutral');
+    expect(field('Display').textContent).toBe('Dark');
   });
 
   it('ignores a stored value that does not exist', () => {
@@ -56,7 +54,7 @@ describe('AppearanceSwitcher (ADR 0044)', () => {
     openPage();
     render(<AppearanceSwitcher />);
 
-    expect(select('Theme').value).toBe('yentec');
+    expect(field('Theme').textContent).toBe('Yentec');
   });
 
   it('works without the storage of the browser', () => {
@@ -69,9 +67,9 @@ describe('AppearanceSwitcher (ADR 0044)', () => {
     openPage();
     render(<AppearanceSwitcher />);
 
-    choose('Display', 'light');
+    choose('Display', 'Light');
 
     expect(page.dataset['mode']).toBe('light');
-    expect(select('Display').value).toBe('light');
+    expect(field('Display').textContent).toBe('Light');
   });
 });

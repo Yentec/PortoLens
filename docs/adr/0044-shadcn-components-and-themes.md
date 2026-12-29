@@ -20,10 +20,17 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 - **The look and the behaviour are those of shadcn/ui.** Its components are code to copy, not a package: the ones
   that we use are written in `src/ui`, one at a time, with our names and our rules. Its command line is not
   installed. A later improvement of shadcn/ui does not come by itself.
-- **Base UI is under the components that need a behaviour**: the dialog now, the menus and the list with a search
-  later. `lucide-react` gives the icons.
-- **A button or a field remains an element of the browser with a look.** `<select>` and `<input type="date">` too: a
-  phone shows its own list and its own calendar.
+- **Base UI is under the components that need a behaviour**: the dialog, the lists and the calendar now, the menus and
+  the list with a search later. `lucide-react` gives the icons.
+- **A button or a text field remains an element of the browser with a look.**
+- **`<select>` and `<input type="date">` are replaced everywhere**, on a phone too. They were kept at first; but what
+  they open is drawn by the browser, with its font and its colours, and nothing can change it. `Select` keeps what
+  the one of the browser did best: the first letters typed go to the right option, among 445 time zones too.
+- **The calendar is ours** (`Calendar`, in a popover of Base UI): the days of a month, a list for the month and one for
+  the year, and the keyboard of the "grid" pattern of the WAI. It computes on `YYYY-MM-DD` days, in UTC (0005), and
+  stops today. Weeks start on Monday in both languages. On a phone, it is at the bottom of the window, in full.
+- **A date is chosen, not typed**: enough for the opening of an account. To look at again in lot 6, where many
+  operations are entered one after the other.
 - **Our components take no `className`.** They need neither `cn` nor `class-variance-authority`, which shadcn/ui
   uses to merge classes, and a page cannot give a button a look of its own.
 - An animation is only an entrance, in CSS (`starting:`), without the package of shadcn/ui. The scale does not
@@ -34,10 +41,11 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 
 - **Two themes: "Yentec", orange and blue, the first one seen, and "Neutral"**, black, white and grey. Each has a light and a
   dark version. The user chooses the theme, and "System", "Light" or "Dark".
-- **Orange (`#d68800`) is for the important action** of a page or of a form, once at most. **Blue is for the other
-  actions**, as a soft background: the full `#011627`, almost black, would stand out more than the orange.
-- **White cannot be read on this orange (2.9 for 4.5), nor this orange on white.** The text of the important buttons is
-  blue (6.4), and orange is never the colour of a text on a light page.
+- **Orange (`#e8940c`) is for the important action** of a page or of a form, once at most. **Blue is for the other
+  actions**, as a soft background: the full `#103a5e` of the menu would stand out more than the orange.
+- The first blue, `#011627`, was almost black: nobody saw a blue. Both colours are lighter since then.
+- **White cannot be read on this orange (2.4 for 4.5), nor this orange on white.** The text of the important buttons is
+  dark blue (6.8), and orange is never the colour of a text on a light page.
 - Each colour is written once for both versions with `light-dark()`, in `src/styles.css`. `data-theme` and `data-mode` on
   `<html>` choose. A component never writes `dark:`.
 - **The colours have the names of shadcn/ui** (`background`, `primary`, `muted-foreground`…), with `link` in
@@ -75,15 +83,22 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 - **Radix or React Aria under shadcn/ui**: each adds a style that a strict CSP refuses (0042).
 - **Installing the command line of shadcn/ui**: it writes files that must be corrected anyway (colours, `dark:`,
   English texts), and adds packages that we do not need.
+- **The elements of the browser for lists and dates**: nothing to load nor to maintain, and the list of the phone
+  that its user knows; but two looks that do not belong to the application, different in each browser.
+- **`react-day-picker`**, the calendar of shadcn/ui: 20 kB more than ours, two packages, days that are local `Date`s,
+  and the list of the browser for the month and the year.
 - **The components as they are copied**: 33 kB for the button and the dialog, instead of 20.
 - **`className="dark"` and the `dark:` classes of shadcn/ui**: each component would have to think of the dark version.
 - **A theme stored with the account**: the same on every device, but unknown before the sign-in.
 
 ## Consequences
 
-- This replaces what 0042 says of the component library, of the names of the colours, of the choice of the theme and
-  of the font. The rest of 0042 stays: accessibility, one look for the focus, no colour as the only sign.
-- JavaScript grows from 177 to 197 kB, compressed.
-- The CSP of the web application (lot 11) needs `font-src 'self'`. Some components of Base UI that we do not use
-  (`Select`, `ScrollArea`) write a `<style>`: `CSPProvider` can prevent it.
+- This replaces what 0042 says of the elements of the browser, of the component library, of the names of the
+  colours, of the choice of the theme and of the font. The rest of 0042 stays: accessibility, one look for the focus, no colour as the only sign.
+- JavaScript grows from 177 to 197 kB, compressed, then to 233 with the lists and the calendar. The menus will share
+  most of this last part.
+- The calendar is code to maintain here: its computations (`calendar-days.ts`) and its keyboard have their tests.
+- In jsdom, Base UI ignores a click on an option that did not start on it: the tests use `choose` (`src/test`).
+- The CSP of the web application (lot 11) needs `font-src 'self'`. `Select` would write a `<style>`, which the CSP
+  would refuse, for a layout that we do not use: `CSPProvider` prevents it, for the whole application.
 - A new theme is a block of colours in `src/styles.css`, an entry in `src/appearance`, and its name in both languages.
