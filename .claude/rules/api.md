@@ -34,6 +34,13 @@ paths:
   declare nothing. Tests send `Idempotency-Key: "<uuid>"`, quotes included. Every response
   whose transaction commits is stored, whatever its status: report a failure by throwing. It is
   stored as JSON: a `POST` handler returns plain data, never a stream.
+- Versions (ADR 0038): in a workspace, a `PUT`, `PATCH` or `DELETE` route, and a `POST` whose path names an
+  entity (`/accounts/:accountId/archive`), has an `@IfMatch() version: number` parameter
+  (`platform/http/if-match.ts`): without one, it answers 500. The use case loads the entity with
+  `FOR UPDATE`, returns it as it is when what is asked for is already in place (no new version, no
+  audit event), then calls `expectVersion(entity, version)` (`platform/application`) before changing
+  it. Each one tests a stale version (412) and a change already made (200). The answer has the
+  `version`: `VersionInterceptor` makes the `ETag` from it, except for a `PUT`.
 - Validation (ADR 0022): every `@Body()`, `@Query()` and `@Param()` parameter is typed with a class
   `extends createZodDto(schema)` (`platform/http/zod-dto.ts`), taken whole: without one, the global
   `ZodValidationPipe` answers 500. Request schemas use `z.strictObject` at every level, and
@@ -56,7 +63,7 @@ paths:
   pass `testConfig({ DATABASE_URL: database.runtimeUrl })` in integration tests).
   Only JSON bodies are read, up to 100 kB.
 - Security headers (ADR 0025): `setSecurityHeaders` covers every response, `Cache-Control: no-store`
-  included. Express sends no automatic `ETag`: the only one is the version of an entity.
+  included. Express sends no automatic `ETag`: the only one is the version of an entity (ADR 0038).
 - Rate limit (ADR 0026, 0033): one counter per IP address for all routes, `RATE_LIMIT_PER_MINUTE`;
   429 `RATE_LIMITED` with `Retry-After`. A route is excluded with `@SkipThrottle()`, for probes only.
   A route that tries a password or an emailed link has `@LimitAuthentication()` too
@@ -121,3 +128,5 @@ password)` only: a link alone would confirm the account of someone else. Never a
   counter per route. A named limit adds its name to every header, `Retry-After` included
   (`RateLimitGuard`), and needs a key of its own.
 - Better Auth swallows some failures and answers a success (`signOut`, emails): check the result.
+- Requests sent together do not overlap for sure: a test of a row lock passed without the lock. Hold the
+  row from the test until every request waits for it (`pg_stat_activity`), as `versions.int.spec.ts` does.

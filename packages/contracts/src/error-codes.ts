@@ -5,13 +5,15 @@ import { PRIMITIVE_ERROR_CODES } from '@portolens/primitives';
  * The web app translates each one as `errors.<CODE>` and checks that none is missing.
  *
  * A code joins this list together with the code that raises it, never in advance: modules add
- * theirs (CONCURRENT_MODIFICATION…) when they need them.
+ * theirs (WORKSPACE_ALREADY_EXISTS…) when they need them.
  */
 export const ERROR_CODES = [
   // Raised by the HTTP layer of the API, whatever the endpoint.
+  'CONCURRENT_MODIFICATION',
   'IDEMPOTENCY_KEY_IN_USE',
   'IDEMPOTENCY_KEY_INVALID',
   'IDEMPOTENCY_KEY_REUSED',
+  'IF_MATCH_REQUIRED',
   'INTERNAL_ERROR',
   'MALFORMED_REQUEST',
   'NOT_FOUND',

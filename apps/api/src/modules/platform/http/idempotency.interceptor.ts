@@ -46,7 +46,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
   ): Promise<unknown> {
     const key = parseIdempotencyKey(request.headers[IDEMPOTENCY_KEY_HEADER]);
     const { originalUrl: url, body: requestBody } = request;
-    const requestHash = fingerprintOf({ method: 'POST', url, userId, body: requestBody });
+    const requestHash = fingerprintOf({
+      method: 'POST',
+      url,
+      userId,
+      body: requestBody,
+      ifMatch: request.headers['if-match'],
+    });
 
     if (!(await this.store.lock(key))) {
       throw new IdempotencyKeyError('IDEMPOTENCY_KEY_IN_USE');

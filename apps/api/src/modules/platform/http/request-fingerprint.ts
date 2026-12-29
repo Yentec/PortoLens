@@ -8,12 +8,19 @@ export interface FingerprintedRequest {
   readonly userId: string;
   /** Parsed JSON, undefined when the request has no body. */
   readonly body: unknown;
+  /**
+   * The version that the client has read, undefined for a creation. The same command from another
+   * version is another request: the entity has changed in between (ADR 0038).
+   */
+  readonly ifMatch?: string | undefined;
 }
 
 /** Tells whether two requests under one idempotency key are the same one (ADR 0023). */
-export function fingerprintOf({ method, url, userId, body }: FingerprintedRequest): string {
+export function fingerprintOf(request: FingerprintedRequest): string {
+  const { method, url, userId, body, ifMatch } = request;
+  const parts = [method, url, userId, body ?? null];
   return createHash('sha256')
-    .update(canonicalJson([method, url, userId, body ?? null]))
+    .update(canonicalJson(ifMatch === undefined ? parts : [...parts, ifMatch]))
     .digest('hex');
 }
 

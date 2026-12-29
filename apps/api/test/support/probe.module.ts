@@ -26,6 +26,7 @@ import { Public } from '../../src/modules/platform/http/public.js';
 import { createZodDto } from '../../src/modules/platform/http/zod-dto.js';
 import { PlatformModule } from '../../src/modules/platform/platform.module.js';
 import { PROBE_TENANT_HEADER, TenantProbeController } from './tenant-probe.controller.js';
+import { VersionedProbeController } from './versioned-probe.controller.js';
 
 class UnlistedRuleError extends DomainError {}
 
@@ -192,6 +193,7 @@ class WorkspaceProbeController {
     ProbeController,
     SessionProbeController,
     TenantProbeController,
+    VersionedProbeController,
     WorkspaceProbeController,
   ],
 })

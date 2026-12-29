@@ -14,6 +14,7 @@ import { ProblemDetailsFilter } from './modules/platform/http/problem-details.fi
 import { RateLimitGuard } from './modules/platform/http/rate-limit.guard.js';
 import { setSecurityHeaders } from './modules/platform/http/set-security-headers.js';
 import { UnitOfWorkInterceptor } from './modules/platform/http/unit-of-work.interceptor.js';
+import { VersionInterceptor } from './modules/platform/http/version.interceptor.js';
 import { ZodValidationPipe } from './modules/platform/http/zod-validation.pipe.js';
 import { IdempotencyStore } from './modules/platform/infrastructure/idempotency-store.js';
 import { RequestLogger } from './modules/platform/infrastructure/request-logger.js';
@@ -65,9 +66,11 @@ export function configureApp<T extends NestExpressApplication>(app: T): T {
   // workspace need a member of it (ADR 0034).
   app.useGlobalGuards(app.get(RateLimitGuard), app.get(AuthGuard), app.get(WorkspaceMemberGuard));
 
+  // First, so that a replayed answer has its ETag too (ADR 0038).
   // A request that acts for a tenant is one transaction, committed before its response (ADR 0021).
   // Inside it, a POST runs once per idempotency key: the key is committed with the writes (ADR 0023).
   app.useGlobalInterceptors(
+    new VersionInterceptor(),
     new UnitOfWorkInterceptor(app.get(UnitOfWork), requestContext),
     new IdempotencyInterceptor(app.get(IdempotencyStore), requestContext),
   );

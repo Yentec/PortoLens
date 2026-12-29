@@ -1,6 +1,7 @@
 # 0023. Idempotency keys
 
-- Status: Accepted, requests without a workspace amended by [0035](0035-workspace-creation.md)
+- Status: Accepted, requests without a workspace amended by [0035](0035-workspace-creation.md),
+  `ETag` and `If-Match` by [0038](0038-entity-versions.md)
 - Date: 2026-12-18
 
 ## Context

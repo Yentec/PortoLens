@@ -51,7 +51,20 @@ describe('fingerprintOf', () => {
       { body: { ...REQUEST.body, lines: REQUEST.body.lines.toReversed() } },
     ],
     ['the presence of a body', { body: undefined }],
+    ['the presence of a version', { ifMatch: '"1"' }],
   ])('changes with %s', (_label, change) => {
     expect(fingerprintOf({ ...REQUEST, ...change })).not.toBe(fingerprintOf(REQUEST));
+  });
+
+  it('changes with the version', () => {
+    expect(fingerprintOf({ ...REQUEST, ifMatch: '"1"' })).not.toBe(
+      fingerprintOf({ ...REQUEST, ifMatch: '"2"' }),
+    );
+  });
+
+  it('stays the one of the keys already stored when there is no version', () => {
+    expect(fingerprintOf({ ...REQUEST, body: {}, ifMatch: undefined })).toBe(
+      '60fcdfc6121f25f95cd68ec293abb937e734c75187ca056a0cf5fc9f1293b60b',
+    );
   });
 });

@@ -11,14 +11,17 @@ import { problemDetailsSchema } from '@portolens/contracts';
 import { DomainError, PrimitiveError } from '@portolens/primitives';
 import { describe, expect, it } from 'vitest';
 
+import { ConcurrentModificationError } from '../application/concurrent-modification.error.js';
 import { ConflictError } from '../application/conflict.error.js';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { NotFoundError } from '../application/not-found.error.js';
 import { UnauthenticatedError } from '../application/unauthenticated.error.js';
 import { OriginNotAllowedError } from './check-origin.js';
 import { IdempotencyKeyError } from './idempotency-key.js';
+import { IfMatchRequiredError } from './if-match.js';
 import { toProblem } from './problem.js';
 import { ValidationFailedError } from './validation-failed.error.js';
+import { UncheckedVersionError } from './version.interceptor.js';
 import { UnvalidatedInputError } from './zod-validation.pipe.js';
 
 class UnlistedRuleError extends DomainError {}
@@ -69,6 +72,8 @@ describe('toProblem', () => {
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_INVALID'), 400, 'IDEMPOTENCY_KEY_INVALID'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_IN_USE'), 409, 'IDEMPOTENCY_KEY_IN_USE'],
     [new IdempotencyKeyError('IDEMPOTENCY_KEY_REUSED'), 422, 'IDEMPOTENCY_KEY_REUSED'],
+    [new IfMatchRequiredError(), 428, 'IF_MATCH_REQUIRED'],
+    [new ConcurrentModificationError(), 412, 'CONCURRENT_MODIFICATION'],
   ])('maps %s to its status and code, without logging it', (exception, status, code) => {
     const problem = toProblem(exception);
 
@@ -95,6 +100,7 @@ describe('toProblem', () => {
 
   it.each([
     ['an input without a Zod DTO, which no request can fix', new UnvalidatedInputError('body')],
+    ['a route that does not check the version', new UncheckedVersionError()],
     ['an HttpException without an error code', new ForbiddenException()],
     ['a 5xx HttpException', new InternalServerErrorException()],
     ['any other error', new Error('unexpected')],

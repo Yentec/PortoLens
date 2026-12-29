@@ -4,12 +4,14 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 import { ERROR_CODES, type ErrorCode, type ProblemDetails } from '@portolens/contracts';
 import { DomainError } from '@portolens/primitives';
 
+import { ConcurrentModificationError } from '../application/concurrent-modification.error.js';
 import { ConflictError } from '../application/conflict.error.js';
 import { DatabaseUnavailableError } from '../application/database-unavailable.error.js';
 import { NotFoundError } from '../application/not-found.error.js';
 import { UnauthenticatedError } from '../application/unauthenticated.error.js';
 import { OriginNotAllowedError } from './check-origin.js';
 import { IdempotencyKeyError, type IdempotencyKeyErrorCode } from './idempotency-key.js';
+import { IfMatchRequiredError } from './if-match.js';
 import { ValidationFailedError } from './validation-failed.error.js';
 
 /** The response body, without the request identifier that the filter adds. */
@@ -80,6 +82,14 @@ export function toProblem(exception: unknown): Problem {
   if (exception instanceof IdempotencyKeyError) {
     const { code } = exception;
     return { body: problemDetails(IDEMPOTENCY_KEY_STATUSES[code], code) };
+  }
+
+  // The version of an entity (ADR 0038).
+  if (exception instanceof IfMatchRequiredError) {
+    return { body: problemDetails(HttpStatus.PRECONDITION_REQUIRED, 'IF_MATCH_REQUIRED') };
+  }
+  if (exception instanceof ConcurrentModificationError) {
+    return { body: problemDetails(HttpStatus.PRECONDITION_FAILED, 'CONCURRENT_MODIFICATION') };
   }
 
   // Not a bug: an outage, logged where it is detected.
