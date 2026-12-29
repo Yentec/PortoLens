@@ -16,9 +16,12 @@ export function SessionBar({ email }: { readonly email: string }) {
   return (
     <section aria-label={t('session.label')} className="w-full space-y-2 text-sm sm:w-auto">
       <div className="flex items-center justify-between gap-4">
-        <span className="wrap-anywhere text-muted">{t('session.signedInAs', { email })}</span>
+        <span className="wrap-anywhere text-muted-foreground">
+          {t('session.signedInAs', { email })}
+        </span>
         <span className="shrink-0">
           <Button
+            variant="ghost"
             isPending={signOut.isPending}
             onClick={() => {
               signOut.mutate(

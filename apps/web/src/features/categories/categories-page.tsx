@@ -51,6 +51,7 @@ export function CategoriesPage() {
   return (
     <Page title={t('categories.title')}>
       <Button
+        variant="primary"
         onClick={() => {
           setOpened({});
         }}
@@ -61,11 +62,11 @@ export function CategoriesPage() {
         const categories = current.filter((category) => category.kind === kind);
         return (
           <section key={kind}>
-            <h2 className="border-b border-line py-2 font-semibold">
+            <h2 className="border-b border-border py-2 font-semibold">
               {t(`categories.kind.${kind}`)}
             </h2>
             {categories.length === 0 ? (
-              <p className="py-3 text-muted">{t('categories.empty')}</p>
+              <p className="py-3 text-muted-foreground">{t('categories.empty')}</p>
             ) : (
               <ul>{categories.map(rowOf)}</ul>
             )}

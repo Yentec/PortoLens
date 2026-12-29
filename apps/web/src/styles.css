@@ -1,49 +1,102 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/geist';
 
 /*
- * The design system (ADR 0042). Each colour is written once, for the light and the dark theme of the
- * device. Those of Tailwind are removed: they have no dark version.
+ * The design system (ADR 0044). The colours have the names of shadcn/ui. Those of Tailwind are removed: they
+ * have no dark version.
  */
-@theme {
+@theme inline {
   --color-*: initial;
-  --color-page: light-dark(#ffffff, #14171c);
-  --color-ink: light-dark(#1b1f24, #e8eaed);
-  /* Secondary text, and the border of what can be filled in. */
-  --color-muted: light-dark(#59616b, #a5adb8);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* What lies on the page: a dialog, a field. */
+  --color-card: var(--card);
+  /* What the page is for. */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  /* The other actions. */
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-link: var(--link);
+  --color-muted: var(--muted);
+  /* Secondary text. */
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
   /* Separations only: too pale to be the only sign of something. */
-  --color-line: light-dark(#d5d9de, #363c45);
-  --color-accent: light-dark(#1f5fbf, #8ab8ff);
-  /* Text on the accent colour. */
-  --color-on-accent: light-dark(#ffffff, #10151c);
+  --color-border: var(--border);
+  /* The border of what can be filled in. */
+  --color-input: var(--input);
+  /* Around what has the focus. */
+  --color-ring: var(--ring);
   /* Over the page, behind a dialog. */
-  --color-backdrop: rgb(0 0 0 / 0.5);
-  --color-danger: light-dark(#b3261e, #ff9d94);
+  --color-backdrop: rgb(0 0 0 / 0.4);
 
-  --font-sans: system-ui, sans-serif;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+}
+
+/*
+ * The theme: orange first, blue second. White cannot be read on this orange, nor this orange on white: its text
+ * is blue, and it is never the colour of a text on a light page.
+ */
+:root {
+  --background: light-dark(#faf9f6, #011627);
+  --foreground: light-dark(#011627, #eef3f7);
+  --card: light-dark(#ffffff, #06223a);
+  --primary: #d68800;
+  --primary-foreground: #011627;
+  --secondary: light-dark(#d6e4f0, #1b4464);
+  --secondary-foreground: light-dark(#011627, #ffffff);
+  --link: light-dark(#0b4a78, #f0a93a);
+  --muted: light-dark(#f2f1ec, #0d2d48);
+  --muted-foreground: light-dark(#4f5f6d, #a9b8c5);
+  --destructive: light-dark(#b3261e, #ff9d94);
+  --border: light-dark(#e3e1d9, #18384f);
+  --input: light-dark(#7f8b95, #6b8296);
+  --ring: light-dark(#011627, #d68800);
+}
+
+:root[data-theme='neutral'] {
+  --background: light-dark(#fafafa, #111111);
+  --foreground: light-dark(#171717, #f2f2f2);
+  --card: light-dark(#ffffff, #1a1a1a);
+  --primary: light-dark(#171717, #f2f2f2);
+  --primary-foreground: light-dark(#fafafa, #171717);
+  --secondary: light-dark(#e6e6e6, #333333);
+  --secondary-foreground: light-dark(#171717, #f2f2f2);
+  --link: light-dark(#171717, #f2f2f2);
+  --muted: light-dark(#f2f2f2, #262626);
+  --muted-foreground: light-dark(#636363, #a8a8a8);
+  --destructive: light-dark(#b91c1c, #f98080);
+  --border: light-dark(#e2e2e2, #303030);
+  --input: light-dark(#8a8a8a, #787878);
+  --ring: light-dark(#171717, #f2f2f2);
 }
 
 @layer base {
+  /* `light-dark()` follows it: the device decides, unless the user has chosen. */
   :root {
     color-scheme: light dark;
   }
 
+  :root[data-mode='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-mode='dark'] {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-page text-ink;
+    @apply bg-background text-foreground;
   }
 
   a {
-    @apply text-accent underline;
-  }
-
-  /* Here rather than in a component: every field looks the same, whatever its type. */
-  input:not([type='checkbox']),
-  select {
-    @apply rounded-md border border-muted bg-page px-3 py-2 aria-invalid:border-danger;
+    @apply text-link underline underline-offset-4;
   }
 
   /* The same for everything that the keyboard reaches. */
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent;
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 
   /* The button that Edge adds to password fields: `PasswordField` has its own, for every browser. */

@@ -1,10 +1,13 @@
 import type { ComponentProps } from 'react';
 
 interface ButtonProps extends Pick<ComponentProps<'button'>, 'onClick' | 'children'> {
-  /** `submit` sends the form around it, and stands out: it is what the page is for. */
+  /** `submit` sends the form around it. */
   readonly type?: 'button' | 'submit';
-  /** Without a border: for the actions that a list repeats on each line. */
-  readonly isQuiet?: boolean;
+  /**
+   * `primary`: what the page is for, once at most, and what sends a form. `secondary`: everything else.
+   * `ghost`: the actions that a list repeats on each line.
+   */
+  readonly variant?: keyof typeof LOOKS;
   /** Says what a repeated button acts on. It starts with the text of the button. */
   readonly 'aria-label'?: string;
   /** While its request is pending. Not `disabled`, which would lose the focus. */
@@ -12,14 +15,14 @@ interface ButtonProps extends Pick<ComponentProps<'button'>, 'onClick' | 'childr
 }
 
 const LOOKS = {
-  quiet: 'border-transparent px-2 text-accent hover:bg-line/50',
-  button: 'border-muted px-4 hover:bg-line/50',
-  submit: 'border-accent px-4 bg-accent font-medium text-on-accent hover:bg-accent/90',
+  primary: 'bg-primary px-4 text-primary-foreground hover:bg-primary/90',
+  secondary: 'bg-secondary px-4 text-secondary-foreground hover:bg-secondary/80',
+  ghost: 'px-2 text-link hover:bg-secondary/60',
 };
 
 export function Button({
   type = 'button',
-  isQuiet = false,
+  variant = type === 'submit' ? 'primary' : 'secondary',
   isPending = false,
   ...props
 }: ButtonProps) {
@@ -28,7 +31,7 @@ export function Button({
       {...props}
       type={type}
       aria-disabled={isPending}
-      className={`cursor-pointer rounded-md border py-2 aria-disabled:cursor-default aria-disabled:opacity-60 ${LOOKS[isQuiet ? 'quiet' : type]}`}
+      className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-medium transition-colors aria-disabled:cursor-default aria-disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:text-base ${LOOKS[variant]}`}
     />
   );
 }

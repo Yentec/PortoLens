@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Input } from '../ui/input';
 import { Field, type FieldProps } from './field';
 import { readAmount } from './read-amount';
 
@@ -20,7 +21,7 @@ export function AmountField({ name, defaultValue = '', ...field }: AmountFieldPr
     <Field name={name} {...field}>
       {(control) => (
         <>
-          <input
+          <Input
             {...control}
             name={undefined}
             autoComplete="off"

@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 
+import { Input } from '../ui/input';
 import { Field, type FieldProps } from './field';
 
 type TextFieldProps = FieldProps &
@@ -15,7 +16,7 @@ export function TextField({
   return (
     <Field {...field}>
       {(control) => (
-        <input
+        <Input
           {...control}
           type={type}
           autoComplete={autoComplete}

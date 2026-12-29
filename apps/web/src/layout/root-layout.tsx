@@ -1,6 +1,7 @@
 import { Outlet, useMatch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+import { AppearanceSwitcher } from '../appearance/appearance-switcher';
 import { SessionBar } from '../features/session/session-bar';
 import { LanguageSwitcher } from '../i18n/language-switcher';
 
@@ -16,10 +17,11 @@ export function RootLayout() {
 
   return (
     <>
-      <header className="border-b border-line">
+      <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <p className="me-auto text-lg font-semibold">{t('app.title')}</p>
           <LanguageSwitcher />
+          <AppearanceSwitcher />
           {email !== undefined && <SessionBar email={email} />}
         </div>
       </header>

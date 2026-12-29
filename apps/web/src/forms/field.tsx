@@ -1,3 +1,4 @@
+import { CircleAlertIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
 import { useIsInvalid } from './invalid-fields';
@@ -31,8 +32,10 @@ export function Field({ name, label, expected, isRule = false, children }: Field
   const isExplained = isInvalid || isRule;
 
   return (
-    <div className="grid gap-1 justify-self-stretch">
-      <label htmlFor={id}>{label}</label>
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
       {children({
         id,
         name,
@@ -42,9 +45,10 @@ export function Field({ name, label, expected, isRule = false, children }: Field
       {isExplained && (
         <p
           id={`${id}-expected`}
-          className={isInvalid ? 'border-s-4 border-danger ps-3 text-sm' : 'text-sm text-muted'}
+          className={`flex gap-2 text-sm ${isInvalid ? 'text-destructive' : 'text-muted-foreground'}`}
         >
-          {expected}
+          {isInvalid && <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />}
+          <span>{expected}</span>
         </p>
       )}
     </div>

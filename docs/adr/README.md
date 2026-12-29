@@ -47,7 +47,8 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0039](0039-amounts-and-dates-in-contracts.md)         | Amounts and dates in the contracts         | Accepted, earliest date added by 0041          |
 | [0040](0040-categories.md)                             | Categories                                 | Accepted                                       |
 | [0041](0041-accounts.md)                               | Accounts                                   | Accepted                                       |
-| [0042](0042-design-system.md)                          | Design system                              | Accepted                                       |
+| [0042](0042-design-system.md)                          | Design system                              | Accepted, amended by 0044                      |
 | [0043](0043-ledger-screens.md)                         | Screens of the ledger                      | Accepted                                       |
+| [0044](0044-shadcn-components-and-themes.md)           | Components of shadcn/ui, and themes        | Accepted                                       |
 
 New ADRs start from [template.md](template.md).

@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
+import type { ReactNode } from 'react';
 
 interface DialogProps {
   readonly title: string;
@@ -8,38 +9,38 @@ interface DialogProps {
 }
 
 /**
- * Open for as long as it is rendered. The browser keeps the keyboard inside, then gives the focus back to
- * the button that opened it.
+ * Open for as long as it is rendered. It keeps the keyboard inside, then gives the focus back to the button
+ * that opened it. A press outside does nothing: it would lose what was typed.
  */
 export function Dialog({ title, onClose, children }: DialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  // Before React removes the element: the browser gives the focus back only when it closes the dialog.
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => {
-      element?.close();
-    };
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={titleId}
-      onClose={() => {
-        // In development, React runs the effect twice: the dialog is open again when this event arrives.
-        if (dialog.current?.open === false) {
+    <BaseDialog.Root
+      open
+      disablePointerDismissal
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
           onClose();
         }
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md space-y-4 rounded-lg border border-line bg-page p-6 text-ink backdrop:bg-backdrop"
     >
-      <h2 id={titleId} className="text-xl font-semibold">
-        {title}
-      </h2>
+      <BaseDialog.Portal>
+        <BaseDialog.Backdrop className="fixed inset-0 bg-backdrop backdrop-blur-xs transition-opacity starting:opacity-0" />
+        <BaseDialog.Popup className="fixed top-1/2 left-1/2 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-1/2 space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-lg transition starting:opacity-0 motion-safe:starting:scale-95">
+          <BaseDialog.Title className="text-lg font-semibold tracking-tight">
+            {title}
+          </BaseDialog.Title>
+          {children}
+        </BaseDialog.Popup>
+      </BaseDialog.Portal>
+    </BaseDialog.Root>
+  );
+}
+
+/** The buttons at the end of a dialog: the way out first, then what it is for. */
+export function DialogActions({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="-mx-6 -mb-6 flex flex-wrap justify-end gap-3 border-t border-border bg-muted px-6 py-4">
       {children}
-    </dialog>
+    </div>
   );
 }

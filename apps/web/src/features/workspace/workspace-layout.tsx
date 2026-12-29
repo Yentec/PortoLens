@@ -18,16 +18,16 @@ export function WorkspaceLayout() {
 
   return (
     <>
-      <p id={nameId} className="text-sm wrap-anywhere text-muted">
+      <p id={nameId} className="text-sm wrap-anywhere text-muted-foreground">
         {name}
       </p>
-      <nav aria-labelledby={nameId} className="mb-6 flex flex-wrap gap-x-6 border-b border-line">
+      <nav aria-labelledby={nameId} className="mb-6 flex flex-wrap gap-x-6 border-b border-border">
         {PAGES.map(({ to, label }) => (
           <Link
             key={to}
             to={to}
             params={{ workspaceId }}
-            className="border-b-2 border-transparent py-2 no-underline aria-[current=page]:border-accent aria-[current=page]:font-semibold"
+            className="border-b-2 border-transparent py-2 no-underline aria-[current=page]:border-primary aria-[current=page]:font-semibold"
           >
             {t(label)}
           </Link>

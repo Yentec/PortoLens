@@ -19,7 +19,7 @@ export function AccountsTable({ workspaceId, label, accounts }: AccountsTablePro
 
   return (
     <table aria-label={label} className="w-full">
-      <thead className="border-b border-line text-sm text-muted">
+      <thead className="border-b border-border text-sm text-muted-foreground">
         <tr>
           <th scope="col" className="py-2 text-start font-normal">
             {t('accounts.name')}
@@ -31,7 +31,7 @@ export function AccountsTable({ workspaceId, label, accounts }: AccountsTablePro
       </thead>
       <tbody>
         {accounts.map(({ id, name, kind, balance }) => (
-          <tr key={id} className="border-b border-line align-top">
+          <tr key={id} className="border-b border-border align-top">
             <th scope="row" className="py-3 pe-4 text-start font-normal">
               <Link
                 to="/workspaces/$workspaceId/accounts/$accountId"
@@ -40,7 +40,7 @@ export function AccountsTable({ workspaceId, label, accounts }: AccountsTablePro
               >
                 {name}
               </Link>
-              <span className="block text-sm text-muted">
+              <span className="block text-sm text-muted-foreground">
                 <AccountKindText kind={kind} />
               </span>
             </th>

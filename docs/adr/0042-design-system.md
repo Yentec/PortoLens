@@ -1,6 +1,7 @@
 # 0042. Design system
 
-- Status: Accepted
+- Status: Accepted, component library, colours, themes and font replaced by
+  [0044](0044-shadcn-components-and-themes.md)
 - Date: 2026-12-29
 
 ## Context

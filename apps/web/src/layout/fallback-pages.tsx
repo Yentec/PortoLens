@@ -14,7 +14,9 @@ export function ErrorPage({ error }: ErrorComponentProps) {
   return (
     <Page title={t('page.failed')}>
       <Alert>{errorMessage(error, t)}</Alert>
-      <Button onClick={() => void router.invalidate()}>{t('page.retry')}</Button>
+      <Button variant="primary" onClick={() => void router.invalidate()}>
+        {t('page.retry')}
+      </Button>
     </Page>
   );
 }
@@ -34,7 +36,7 @@ export function PendingPage() {
   const { t } = useTranslation();
 
   return (
-    <p role="status" className="text-muted">
+    <p role="status" className="text-muted-foreground">
       {t('page.loading')}
     </p>
   );

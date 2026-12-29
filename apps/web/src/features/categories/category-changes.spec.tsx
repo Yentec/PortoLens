@@ -1,5 +1,5 @@
 import type { CategoryResponse } from '@portolens/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { accessibilityProblems } from '../../test/accessibility';
@@ -48,9 +48,14 @@ const outcome = (text: string) =>
     return status;
   });
 const namesIn = (title: string) => {
-  const section = screen.getByRole('heading', { level: 2, name: title }).parentElement;
+  // Hidden: also behind a dialog.
+  const section = screen.getByRole('heading', {
+    level: 2,
+    name: title,
+    hidden: true,
+  }).parentElement;
   return within(section ?? expect.fail())
-    .queryAllByRole('listitem')
+    .queryAllByRole('listitem', { hidden: true })
     .map((item) => item.querySelector('span')?.textContent);
 };
 
@@ -66,7 +71,9 @@ describe('changes of the categories (ADR 0043)', () => {
     button.focus();
     press('Add a category');
     expect(screen.getByRole('dialog', { name: 'Add a category' })).toBeDefined();
-    expect(document.activeElement).toBe(field('Name'));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field('Name'));
+    });
     expect(field('Kind').value).toBe('EXPENSE');
     expect(await accessibilityProblems()).toEqual([]);
 
@@ -214,8 +221,7 @@ describe('changes of the categories (ADR 0043)', () => {
     [
       'Escape',
       () => {
-        // What the browser does then.
-        screen.getByRole<HTMLDialogElement>('dialog').close();
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
       },
     ],
   ])('changes nothing when the dialog is left with %s', async (_label, leave) => {

@@ -155,6 +155,17 @@
     "en": "English",
     "fr": "Français"
   },
+  "appearance": {
+    "theme": "Theme",
+    "mode": "Display",
+    "options": {
+      "colour": "Orange and blue",
+      "neutral": "Neutral",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
   "errors": {
     "ACCOUNT_ARCHIVED": "This account is archived: its balance can no longer change. Restore it first.",
     "ACCOUNT_NAME_TAKEN": "Another account already has this name.",

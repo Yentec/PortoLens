@@ -1,6 +1,7 @@
 import { type Language, LANGUAGES } from '@portolens/contracts';
 import { useTranslation } from 'react-i18next';
 
+import { NativeSelect } from '../ui/native-select';
 import { rememberLanguage } from './init-i18n';
 
 export function LanguageSwitcher() {
@@ -13,9 +14,9 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <label className="flex items-center gap-2">
+    <label className="flex items-center gap-2 text-sm">
       {t('language.label')}
-      <select
+      <NativeSelect
         value={i18n.resolvedLanguage}
         onChange={(event) => void change(event.target.value as Language)}
       >
@@ -24,7 +25,7 @@ export function LanguageSwitcher() {
             {t(`language.${language}`)}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

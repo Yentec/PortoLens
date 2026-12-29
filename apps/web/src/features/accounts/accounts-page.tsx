@@ -31,6 +31,7 @@ export function AccountsPage() {
   return (
     <Page title={t('accounts.title')}>
       <Button
+        variant="primary"
         onClick={() => {
           setIsAdding(true);
         }}
@@ -38,7 +39,7 @@ export function AccountsPage() {
         {t('accounts.add')}
       </Button>
       {current.length === 0 ? (
-        <p className="text-muted">{t('accounts.empty')}</p>
+        <p className="text-muted-foreground">{t('accounts.empty')}</p>
       ) : (
         <AccountsTable workspaceId={workspaceId} label={t('accounts.title')} accounts={current} />
       )}

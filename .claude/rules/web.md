@@ -3,7 +3,7 @@ paths:
   - 'apps/web/**'
 ---
 
-# Web app rules (ADR 0012, 0014, 0027, 0036, 0042, 0043)
+# Web app rules (ADR 0012, 0014, 0027, 0036, 0042, 0043, 0044)
 
 - Server state goes through TanStack Query; API calls use relative URLs (`/api/…`), never an
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
@@ -34,15 +34,20 @@ paths:
   then opens a page, or stays on the current one without an argument.
 - A page opened by an email (`EMAIL_LINK_PATHS`) reads its token with `useEmailedToken`, never from the
   address itself, and works with or without a session.
-- Styles (ADR 0042): Tailwind classes, with the colours of `src/styles.css` only (`text-muted`, never
-  `text-gray-500`, which gives no style and no error). Elements of the browser first (`<dialog>`,
-  `<select>`); what several pages share is a component of `src/ui`, created with its first use: `Button`
-  (`type="submit"` stands out, `isPending` during its request) and `Alert`, never a bare `<button>` nor
-  `role="alert"`. A colour is
-  never the only sign of something. Never write a `style` attribute in HTML nor add a `<style>`: the CSP will refuse them.
+- Styles (ADR 0042, 0044): Tailwind classes, with the colours of `src/styles.css` only (`text-muted-foreground`, never
+  `text-gray-500`, which gives no style and no error). Never `dark:`: each colour has its two versions there.
+  Never write a `style` attribute in HTML nor add a `<style>`: the CSP will refuse them.
+- Components (ADR 0044): what several pages share is in `src/ui`, copied from shadcn/ui (Base UI version) with its first
+  use, then adapted: no `className` prop, no `cn`, no `dark:`, texts from i18next. Never a bare `<button>`, `<select>`,
+  `<input>` nor `role="alert"` in a page. `Button`: `primary` for what the page is for (once at most) and for `submit`,
+  `secondary` otherwise, `ghost` on the lines of a list; `isPending` during its request. The buttons of a dialog are in
+  `DialogActions`, "Cancel" first. An icon without a text needs a name. A colour is never the only sign of
+  something.
+- Themes (ADR 0044): `AppearanceSwitcher` changes `data-theme` and `data-mode` on `<html>`. A new colour is added to
+  every theme, and its contrasts to `src/styles.spec.ts`.
 - Accessibility (ADR 0042): a new page joins `PAGES` in `src/accessibility.spec.tsx`. A state that changes much
-  of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Check the
-  contrasts in a browser, in both themes, when a colour changes.
+  of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Look
+  at a new component in a browser, in both themes, light and dark: jsdom draws nothing.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
 - Amounts are written with `formatMoney` (`src/i18n`), never through a `number`.
 - Business dates are `YYYY-MM-DD` strings, written with `formatDate` (`src/i18n`), without a local `Date`. "Today" is
@@ -66,3 +71,6 @@ paths:
 - TanStack Query gives the new options of a component to its request in progress. When the path of a command
   depends on what the page reads (`/archive`, `/unarchive`), give the component a `key` that changes with it
   (`ArchiveAccount`), or a lost request sent again does the opposite.
+- Base UI moves the focus into a dialog a moment after it opens: a test waits for it (`waitFor`). Behind an open
+  dialog, the page is hidden from `getByRole`, as it is from a screen reader (`hidden: true` to look there).
+- Vitest empties the style sheets, `?raw` included, unless `css.include` names them (`vitest.config.ts`).

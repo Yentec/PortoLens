@@ -10,7 +10,7 @@ interface ArchivedProps {
 export function Archived({ label, children }: ArchivedProps) {
   return (
     <details>
-      <summary className="cursor-pointer py-2 text-muted">{label}</summary>
+      <summary className="cursor-pointer py-2 text-muted-foreground">{label}</summary>
       {children}
     </details>
   );

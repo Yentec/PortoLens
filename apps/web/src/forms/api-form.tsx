@@ -9,6 +9,7 @@ import { useApiPost } from '../api/use-api-post';
 import { useApiPut } from '../api/use-api-put';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
+import { DialogActions } from '../ui/dialog';
 import { InvalidFields } from './invalid-fields';
 import { fieldsOf, readForm, type RequestSchema } from './read-form';
 
@@ -18,7 +19,7 @@ interface FormProps<Body extends object, Answer> {
   /** Properties of the request that are not typed in a field. */
   readonly added?: object;
   readonly submitLabel: string;
-  /** For a form that can be left without sending it. */
+  /** For a form in a dialog: leaves it without sending the form. */
   readonly onCancel?: () => void;
   readonly onSuccess: (answer: Answer, sent: Body) => void;
   /** When the API says no, after the reason is shown: the page may have something better to do. */
@@ -130,23 +131,26 @@ function Form<Body extends object, Answer>({
     });
   }
 
+  const send = (
+    <Button type="submit" isPending={sending.isPending}>
+      {submitLabel}
+    </Button>
+  );
+
   return (
     // noValidate: the browser would answer first, in its own language.
-    <form
-      ref={form}
-      noValidate
-      onSubmit={submit}
-      className="grid max-w-md justify-items-start gap-4"
-    >
+    <form ref={form} noValidate onSubmit={submit} className="grid max-w-md gap-4">
       <InvalidFields value={invalidFields}>{children}</InvalidFields>
       {problem !== undefined && <Alert>{problem}</Alert>}
       {isConflict(sending.error) && currentState !== undefined && <p>{currentState}</p>}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" isPending={sending.isPending}>
-          {submitLabel}
-        </Button>
-        {onCancel && <Button onClick={onCancel}>{t('form.cancel')}</Button>}
-      </div>
+      {onCancel ? (
+        <DialogActions>
+          <Button onClick={onCancel}>{t('form.cancel')}</Button>
+          {send}
+        </DialogActions>
+      ) : (
+        <div>{send}</div>
+      )}
     </form>
   );
 }

@@ -47,17 +47,17 @@ export function AccountPage() {
 
   return (
     <Page title={name}>
-      <p className="text-muted">
+      <p className="text-muted-foreground">
         <AccountKindText kind={kind} />
       </p>
       {isArchived && <p>{t('accounts.isArchived')}</p>}
       <dl className="grid gap-4">
         <div>
-          <dt className="text-sm text-muted">{t('accounts.balanceToday')}</dt>
+          <dt className="text-sm text-muted-foreground">{t('accounts.balanceToday')}</dt>
           <dd className="text-2xl font-semibold tabular-nums">{formatMoney(balance, language)}</dd>
         </div>
         <div>
-          <dt className="text-sm text-muted">
+          <dt className="text-sm text-muted-foreground">
             {t('accounts.openingOn', { date: formatDate(opening.date, language) })}
           </dt>
           <dd className="tabular-nums">{formatMoney(opening.balance, language)}</dd>

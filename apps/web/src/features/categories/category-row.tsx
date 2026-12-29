@@ -27,23 +27,25 @@ export function CategoryRow({ workspaceId, category, onChange, onMoved }: Catego
   const commandLabel = isArchived ? t('categories.unarchive') : t('categories.archive');
 
   return (
-    <li className="border-b border-line py-1">
+    <li className="border-b border-border py-1">
       <div className="flex flex-wrap items-center gap-x-2">
         <span className="me-auto py-2 wrap-anywhere">
           {name}
           {isArchived && (
-            <span className="block text-sm text-muted">{t(`categories.kind.${kind}`)}</span>
+            <span className="block text-sm text-muted-foreground">
+              {t(`categories.kind.${kind}`)}
+            </span>
           )}
         </span>
         <Button
-          isQuiet
+          variant="ghost"
           aria-label={t('form.namedAction', { action: t('form.change'), name })}
           onClick={onChange}
         >
           {t('form.change')}
         </Button>
         <Button
-          isQuiet
+          variant="ghost"
           aria-label={t('form.namedAction', { action: commandLabel, name })}
           isPending={command.isPending}
           onClick={() => {

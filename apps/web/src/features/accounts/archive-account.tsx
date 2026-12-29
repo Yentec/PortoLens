@@ -9,7 +9,7 @@ import { formatMoney } from '../../i18n/format-money';
 import { useLanguage } from '../../i18n/use-language';
 import { Alert } from '../../ui/alert';
 import { Button } from '../../ui/button';
-import { Dialog } from '../../ui/dialog';
+import { Dialog, DialogActions } from '../../ui/dialog';
 
 interface ArchiveAccountProps {
   readonly workspaceId: string;
@@ -73,16 +73,17 @@ export function ArchiveAccount({ workspaceId, account, onMoved }: ArchiveAccount
           <p>{t('accounts.archiveWarning', { balance: formatMoney(balance, language) })}</p>
           {problem}
           <form
-            className="flex flex-wrap gap-3"
             onSubmit={(event: SubmitEvent) => {
               event.preventDefault();
               send();
             }}
           >
-            <Button type="submit" isPending={command.isPending}>
-              {label}
-            </Button>
-            <Button onClick={close}>{t('form.cancel')}</Button>
+            <DialogActions>
+              <Button onClick={close}>{t('form.cancel')}</Button>
+              <Button type="submit" isPending={command.isPending}>
+                {label}
+              </Button>
+            </DialogActions>
           </form>
         </Dialog>
       ) : (

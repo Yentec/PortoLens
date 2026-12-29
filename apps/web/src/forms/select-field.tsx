@@ -1,3 +1,4 @@
+import { NativeSelect } from '../ui/native-select';
 import { Field, type FieldProps } from './field';
 
 interface SelectFieldProps extends FieldProps {
@@ -12,13 +13,13 @@ export function SelectField({ options, labelOf, defaultValue, ...field }: Select
   return (
     <Field {...field}>
       {(control) => (
-        <select {...control} defaultValue={defaultValue}>
+        <NativeSelect {...control} defaultValue={defaultValue}>
           {options.map((option) => (
             <option key={option} value={option}>
               {labelOf?.(option) ?? option}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       )}
     </Field>
   );
