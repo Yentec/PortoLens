@@ -6,15 +6,14 @@ import { formatDate } from '../../i18n/format-date';
 import { formatMoney } from '../../i18n/format-money';
 import { useLanguage } from '../../i18n/use-language';
 import { Page } from '../../layout/page';
-import { Button } from '../../ui/button';
+import { Card } from '../../ui/card';
 import { useOutcome } from '../../ui/use-outcome';
+import { AccountActions } from './account-actions';
 import {
   type AccountDialogProps,
   CorrectOpeningDialog,
   RenameAccountDialog,
 } from './account-dialogs';
-import { AccountKindText } from './account-kind-text';
-import { ArchiveAccount } from './archive-account';
 import { useAccount } from './load-account';
 
 const route = getRouteApi('/signed-in/workspaces/$workspaceId/accounts/$accountId');
@@ -46,45 +45,19 @@ export function AccountPage() {
   });
 
   return (
-    <Page title={name}>
-      <p className="text-muted-foreground">
-        <AccountKindText kind={kind} />
-      </p>
-      {isArchived && <p>{t('accounts.isArchived')}</p>}
-      <dl className="grid gap-4">
-        <div>
-          <dt className="text-sm text-muted-foreground">{t('accounts.balanceToday')}</dt>
-          <dd className="text-2xl font-semibold tabular-nums">{formatMoney(balance, language)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">
-            {t('accounts.openingOn', { date: formatDate(opening.date, language) })}
-          </dt>
-          <dd className="tabular-nums">{formatMoney(opening.balance, language)}</dd>
-        </div>
-      </dl>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          onClick={() => {
-            setOpened('name');
-          }}
-        >
-          {t('accounts.rename')}
-        </Button>
-        {/* The API refuses it for an archived account (A5): its balance would change. */}
-        {!isArchived && (
-          <Button
-            onClick={() => {
-              setOpened('opening');
-            }}
-          >
-            {t('accounts.correctOpening')}
-          </Button>
-        )}
-        <ArchiveAccount
+    <Page
+      title={name}
+      action={
+        <AccountActions
           key={String(isArchived)}
           workspaceId={workspaceId}
           account={account}
+          onRename={() => {
+            setOpened('name');
+          }}
+          onCorrectOpening={() => {
+            setOpened('opening');
+          }}
           onMoved={(moved) => {
             tell(
               moved.archivedAt === null
@@ -93,7 +66,38 @@ export function AccountPage() {
             );
           }}
         />
-      </div>
+      }
+    >
+      {isArchived && <p>{t('accounts.isArchived')}</p>}
+      <Card>
+        <dl className="p-6">
+          <div>
+            <dt className="text-sm text-muted-foreground">{t('accounts.balanceToday')}</dt>
+            <dd className="text-4xl font-semibold tracking-tight wrap-anywhere tabular-nums">
+              {formatMoney(balance, language)}
+            </dd>
+          </div>
+          <div className="mt-2">
+            <dt className="sr-only">{t('accounts.kindLabel')}</dt>
+            <dd className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                {t(`accounts.kind.${kind}`)}
+              </span>
+              {kind === 'INVESTMENT' && (
+                <span className="block first-letter:uppercase">
+                  {t('accounts.netContributions')}
+                </span>
+              )}
+            </dd>
+          </div>
+          <div className="mt-6 flex flex-wrap justify-between gap-x-4 border-t border-border pt-4 text-sm">
+            <dt className="text-muted-foreground">
+              {t('accounts.openingOn', { date: formatDate(opening.date, language) })}
+            </dt>
+            <dd className="font-medium tabular-nums">{formatMoney(opening.balance, language)}</dd>
+          </div>
+        </dl>
+      </Card>
       {opened === 'name' && <RenameAccountDialog {...dialogFor('accounts.changed')} />}
       {opened === 'opening' && <CorrectOpeningDialog {...dialogFor('accounts.openingChanged')} />}
       {outcome}

@@ -51,8 +51,8 @@ export function Select({
           onChange?.(chosen);
         }
       }}
-      // The page can still be scrolled, as with the list of the browser.
-      modal={false}
+      // A press outside closes the list only, not the dialog around it.
+      modal
     >
       <BaseSelect.Trigger
         {...trigger}

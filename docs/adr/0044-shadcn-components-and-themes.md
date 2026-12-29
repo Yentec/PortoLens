@@ -20,7 +20,7 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 - **The look and the behaviour are those of shadcn/ui.** Its components are code to copy, not a package: the ones
   that we use are written in `src/ui`, one at a time, with our names and our rules. Its command line is not
   installed. A later improvement of shadcn/ui does not come by itself.
-- **Base UI is under the components that need a behaviour**: the dialog, the lists and the calendar now, the menus and
+- **Base UI is under the components that need a behaviour**: the dialog, the lists, the calendar and the menus now,
   the list with a search later. `lucide-react` gives the icons.
 - **A button or a text field remains an element of the browser with a look.**
 - **`<select>` and `<input type="date">` are replaced everywhere**, on a phone too. They were kept at first; but what
@@ -35,7 +35,13 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
   uses to merge classes, and a page cannot give a button a look of its own.
 - An animation is only an entrance, in CSS (`starting:`), without the package of shadcn/ui. The scale does not
   move for those who asked their device for less motion.
-- A press outside of a dialog does not close it: what was typed would be lost.
+- **A press outside of a dialog closes it**, as "Cancel" and Escape do, without a question. It did not at first, to keep
+  what was typed; but this is what everyone tries, and the forms are short.
+- **A press closes one thing at a time.** The lists and the calendar are modal: beside one that is open in a dialog, the
+  press closes it and leaves the dialog. Text selected with the mouse past the edge of a dialog closes nothing.
+- **`Card` frames the parts of a page**, and the button for what the page is for is beside its heading.
+- **`ActionMenu` holds what can be done with something**: "Actions" on its page, three dots on each line of a list, with
+  the name of the line for screen readers. Two buttons on each line were most of what one saw.
 
 ### Themes
 
@@ -95,8 +101,8 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 
 - This replaces what 0042 says of the elements of the browser, of the component library, of the names of the
   colours, of the choice of the theme and of the font. The rest of 0042 stays: accessibility, one look for the focus, no colour as the only sign.
-- JavaScript grows from 177 to 197 kB, compressed, then to 233 with the lists and the calendar. The menus will share
-  most of this last part.
+- JavaScript grows from 177 to 197 kB, compressed, then to 233 with the lists and the calendar, and to 242
+  with the menus.
 - The calendar is code to maintain here: its computations (`calendar-days.ts`) and its keyboard have their tests.
 - In jsdom, Base UI ignores a click on an option that did not start on it: the tests use `choose` (`src/test`).
 - The CSP of the web application (lot 11) needs `font-src 'self'`. `Select` would write a `<style>`, which the CSP

@@ -20,15 +20,21 @@ async function openAccounts(...accounts: ReturnType<typeof account>[]) {
   await heading('Accounts');
 }
 
-/** The text of each row of a table, below its header. */
-const rowsOf = (table: string) =>
-  within(screen.getByRole('table', { name: table, hidden: true }))
-    .getAllByRole('row', { hidden: true })
-    .slice(1)
-    .map((row) => [...row.children].map(({ textContent }) => textContent));
+/** The text of each line of a list. */
+const linesOf = (part: HTMLElement) =>
+  within(part)
+    .getAllByRole('link', { hidden: true })
+    .map(({ textContent }) => textContent);
+
+/** What each card has: its title, then its lines. */
+const cards = () =>
+  screen.getAllByRole('heading', { level: 2 }).map((title) => {
+    const card = title.closest('section') ?? expect.fail();
+    return [title.textContent, ...linesOf(card)];
+  });
 
 describe('accounts page (ADR 0043)', () => {
-  it('shows each account with its balance, in the order of the API', async () => {
+  it('shows each account with its balance, by kind, then in the order of the API', async () => {
     await openAccounts(
       account({ id: '01a28e7a-fabf-772f-92bb-ad9e43230301', name: 'Épargne', kind: 'SAVINGS' }),
       account({
@@ -36,11 +42,16 @@ describe('accounts page (ADR 0043)', () => {
         name: 'Everyday',
         balance: { amount: '-93.84', currency: 'EUR' },
       }),
+      account({ id: '01a28e7a-fabf-772f-92bb-ad9e43230303', name: 'Joint' }),
     );
 
-    expect(rowsOf('Accounts')).toEqual([
-      ['ÉpargneSavings account', '€1,250.40'],
-      ['EverydayChecking account', '-€93.84'],
+    expect(cards()).toEqual([
+      [
+        'Checking accounts',
+        'Everyday Tracked since December 1, 2026 -€93.84',
+        'Joint Tracked since December 1, 2026 €1,250.40',
+      ],
+      ['Savings', 'Épargne Tracked since December 1, 2026 €1,250.40'],
     ]);
     expect(screen.queryByRole('group')).toBeNull();
   });
@@ -51,15 +62,16 @@ describe('accounts page (ADR 0043)', () => {
     await i18next.changeLanguage('fr');
 
     await heading('Comptes');
-    expect(rowsOf('Comptes')).toEqual([['EverydayCompte courant', '1\u202f250,40\u00a0€']]);
+    expect(cards()).toEqual([
+      ['Comptes courants', 'Everyday Suivi depuis le 1 décembre 2026 1\u202f250,40\u00a0€'],
+    ]);
   });
 
   it('says that the balance of an investment is not its value (ADR 0007)', async () => {
     await openAccounts(account({ name: 'Broker', kind: 'INVESTMENT' }));
 
-    expect(rowsOf('Accounts')).toEqual([
-      ['BrokerInvestment account – what was paid in, not its market value', '€1,250.40'],
-    ]);
+    const title = screen.getByRole('heading', { level: 2, name: 'Investments' });
+    expect(title.parentElement?.textContent).toContain('what was paid in, not the market value');
   });
 
   it('folds the archived accounts, with their number', async () => {
@@ -68,19 +80,28 @@ describe('accounts page (ADR 0043)', () => {
       account({
         id: '01a28e7a-fabf-772f-92bb-ad9e43230302',
         name: 'Closed',
+        kind: 'INVESTMENT',
         archivedAt: ARCHIVED_AT,
       }),
     );
 
-    expect(rowsOf('Accounts')).toEqual([['EverydayChecking account', '€1,250.40']]);
-    expect(rowsOf('Archived accounts (1)')).toEqual([['ClosedChecking account', '€1,250.40']]);
-    expect(screen.getByRole<HTMLDetailsElement>('group').open).toBe(false);
+    expect(cards()).toEqual([
+      ['Checking accounts', 'Everyday Tracked since December 1, 2026 €1,250.40'],
+    ]);
+    const archived = screen.getByRole<HTMLDetailsElement>('group');
+    expect(archived.open).toBe(false);
+    expect(screen.getByText('Archived accounts (1)')).toBeDefined();
+    // Nothing above the line says its kind.
+    expect(linesOf(archived)).toEqual([
+      'Closed Investment account – what was paid in, not the market value €1,250.40',
+    ]);
   });
 
   it('says that there is no account, even when some are archived', async () => {
     await openAccounts(account({ archivedAt: ARCHIVED_AT }));
 
     expect(screen.getByText(/^No account yet\. Add the first one/)).toBeDefined();
-    expect(rowsOf('Archived accounts (1)')).toHaveLength(1);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(linesOf(screen.getByRole('group'))).toHaveLength(1);
   });
 });

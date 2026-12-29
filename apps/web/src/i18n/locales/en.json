@@ -85,7 +85,8 @@
     "save": "Save",
     "cancel": "Cancel",
     "change": "Change",
-    "namedAction": "{{action}} {{name}}"
+    "actions": "Actions",
+    "actionsFor": "Actions for {{name}}"
   },
   "calendar": {
     "title": "Choose a date",
@@ -96,15 +97,18 @@
   },
   "accounts": {
     "title": "Accounts",
-    "name": "Account",
-    "balance": "Balance",
     "empty": "No account yet. Add the first one, with its balance on the day when you start to track it.",
     "archived": "Archived accounts ({{number}})",
-    "netContributions": "what was paid in, not its market value",
+    "netContributions": "what was paid in, not the market value",
     "kind": {
       "CHECKING": "Checking account",
       "SAVINGS": "Savings account",
       "INVESTMENT": "Investment account"
+    },
+    "group": {
+      "CHECKING": "Checking accounts",
+      "SAVINGS": "Savings",
+      "INVESTMENT": "Investments"
     },
     "add": "Add an account",
     "nameLabel": "Name",
@@ -120,6 +124,7 @@
     "openingChanged": "The opening balance of “{{name}}” has been saved.",
     "balanceToday": "Balance today",
     "openingOn": "Opening balance, on {{date}}",
+    "trackedSince": "Tracked since {{date}}",
     "rename": "Rename",
     "renameTitle": "Rename the account",
     "correctOpening": "Correct the opening balance",

@@ -85,7 +85,8 @@
     "save": "Enregistrer",
     "cancel": "Annuler",
     "change": "Modifier",
-    "namedAction": "{{action}} {{name}}"
+    "actions": "Actions",
+    "actionsFor": "Actions pour {{name}}"
   },
   "calendar": {
     "title": "Choisir une date",
@@ -96,15 +97,18 @@
   },
   "accounts": {
     "title": "Comptes",
-    "name": "Compte",
-    "balance": "Solde",
     "empty": "Aucun compte pour l’instant. Ajoutez le premier, avec son solde du jour où vous commencez à le suivre.",
     "archived": "Comptes archivés ({{number}})",
-    "netContributions": "cumul des apports, pas sa valeur de marché",
+    "netContributions": "cumul des apports, pas la valeur de marché",
     "kind": {
       "CHECKING": "Compte courant",
       "SAVINGS": "Compte d’épargne",
       "INVESTMENT": "Compte d’investissement"
+    },
+    "group": {
+      "CHECKING": "Comptes courants",
+      "SAVINGS": "Épargne",
+      "INVESTMENT": "Investissement"
     },
     "add": "Ajouter un compte",
     "nameLabel": "Nom",
@@ -120,6 +124,7 @@
     "openingChanged": "Le solde de départ de « {{name}} » est enregistré.",
     "balanceToday": "Solde aujourd’hui",
     "openingOn": "Solde de départ, le {{date}}",
+    "trackedSince": "Suivi depuis le {{date}}",
     "rename": "Renommer",
     "renameTitle": "Renommer le compte",
     "correctOpening": "Corriger le solde de départ",

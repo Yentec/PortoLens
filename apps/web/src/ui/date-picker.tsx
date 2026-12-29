@@ -33,7 +33,8 @@ export function DatePicker({ labelId, name, defaultValue, today, ...trigger }: D
   const reachedDay = useRef<HTMLButtonElement>(null);
 
   return (
-    <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
+    // Modal: a press outside closes the calendar only, not the dialog around it.
+    <Popover.Root modal open={isOpen} onOpenChange={setIsOpen}>
       <input type="hidden" name={name} value={value} />
       <Popover.Trigger
         {...trigger}

@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DateField } from '../forms/date-field';
-import { choose, field, press } from '../test/screen';
+import { choose, field, press, pressOutside } from '../test/screen';
 import { Dialog } from './dialog';
 
 const TODAY = '2026-12-29';
@@ -120,10 +120,13 @@ describe('DatePicker (ADR 0044)', () => {
     expect(sent()).toBe('2024-01-28');
   });
 
-  it('closes with Escape, without the dialog around it', async () => {
+  it.each([
+    ['Escape', () => typeKey('Escape')],
+    ['a press outside', pressOutside],
+  ])('closes with %s, without the dialog around it', async (_label, leave) => {
     const onClose = await openCalendar('2026-12-15');
 
-    typeKey('Escape');
+    leave();
 
     await waitFor(() => {
       expect(screen.queryByRole('grid')).toBeNull();

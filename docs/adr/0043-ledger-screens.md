@@ -39,6 +39,8 @@ page that was asked for.
 - **Pages read their lists in the cache of TanStack Query** (`useSuspenseQuery`), which their loader fills. The
   loader returns nothing: the router would keep a copy of the amounts after a sign-out.
 - Archived items are folded at the end of the page, with their number.
+- **The accounts are in one card for each kind**, because their balances do not mean the same thing. A kind without an
+  account has no card. The line of an account is a link as a whole.
 - There is no total of the accounts (0041), and the page says that the balance of an investment account is what
   was paid in, not its value (0007).
 
@@ -54,10 +56,10 @@ page that was asked for.
   again replaces this state, with its new version. Until then the form keeps the version that it opened with, even
   when the list has been read again behind it: a newer version sent without a word would replace the change of
   someone else.
-- A short form opens in a dialog, over its list. Escape and "Cancel" leave it without a question.
-- **What can be undone is not confirmed**: a category is archived with one press, and restored with another.
+- A short form opens in a dialog, over its list. Escape, "Cancel" and a press outside leave it without a question.
+- **What can be undone is not confirmed**: a category is archived from its menu, and restored the same way.
   An account asks first when its balance is not zero (0041): it leaves the list with its money.
-- **The name, the opening and the archiving of an account are three buttons of its page**, as they are three routes
+- **The name, the opening and the archiving of an account are three actions in the menu of its page**, as they are three routes
   (0041). The page finds the account in the list: when it is not there, the list is read again before the page says
   "not found".
 - A component whose command changes with the state of the entity (`/archive`, then `/unarchive`) has a `key` that

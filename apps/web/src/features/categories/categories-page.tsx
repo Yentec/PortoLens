@@ -1,12 +1,14 @@
 import { CATEGORY_KINDS, type CategoryResponse } from '@portolens/contracts';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Page } from '../../layout/page';
 import { Archived } from '../../ui/archived';
 import { Button } from '../../ui/button';
+import { Card } from '../../ui/card';
 import { useOutcome } from '../../ui/use-outcome';
 import { separateArchived } from '../workspace/separate-archived';
 import { categoriesQuery } from './categories-query';
@@ -49,33 +51,37 @@ export function CategoriesPage() {
   );
 
   return (
-    <Page title={t('categories.title')}>
-      <Button
-        variant="primary"
-        onClick={() => {
-          setOpened({});
-        }}
-      >
-        {t('categories.add')}
-      </Button>
-      {KINDS.map((kind) => {
-        const categories = current.filter((category) => category.kind === kind);
-        return (
-          <section key={kind}>
-            <h2 className="border-b border-border py-2 font-semibold">
-              {t(`categories.kind.${kind}`)}
-            </h2>
-            {categories.length === 0 ? (
-              <p className="py-3 text-muted-foreground">{t('categories.empty')}</p>
-            ) : (
-              <ul>{categories.map(rowOf)}</ul>
-            )}
-          </section>
-        );
-      })}
+    <Page
+      title={t('categories.title')}
+      action={
+        <Button
+          variant="primary"
+          onClick={() => {
+            setOpened({});
+          }}
+        >
+          <PlusIcon aria-hidden className="size-4" />
+          {t('categories.add')}
+        </Button>
+      }
+    >
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        {KINDS.map((kind) => {
+          const categories = current.filter((category) => category.kind === kind);
+          return (
+            <Card key={kind} title={t(`categories.kind.${kind}`)}>
+              {categories.length === 0 ? (
+                <p className="px-4 py-3 text-muted-foreground">{t('categories.empty')}</p>
+              ) : (
+                <ul className="divide-y divide-border">{categories.map(rowOf)}</ul>
+              )}
+            </Card>
+          );
+        })}
+      </div>
       {archived.length > 0 && (
         <Archived label={t('categories.archived', { number: archived.length })}>
-          <ul>{archived.map(rowOf)}</ul>
+          <ul className="divide-y divide-border">{archived.map(rowOf)}</ul>
         </Archived>
       )}
       {opened !== undefined && (

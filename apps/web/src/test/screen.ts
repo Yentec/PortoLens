@@ -26,6 +26,23 @@ export function choose(label: string, option: string): void {
   fireEvent.click(item);
 }
 
+/** Opens a menu, with the focus on its button as a mouse gives it, and chooses one of its actions. */
+export function chooseAction(menu: string, action: string): void {
+  screen.getByRole('button', { name: menu }).focus();
+  press(menu);
+  fireEvent.click(screen.getByRole('menuitem', { name: action }));
+}
+
+/** Presses beside what is open: on the last invisible layer that Base UI puts over the page. */
+export function pressOutside(): void {
+  const layers = document.querySelectorAll('[role="presentation"][style*="inset: 0px"]');
+  const target = [...layers].at(-1) ?? document.body;
+  fireEvent.pointerDown(target);
+  fireEvent.mouseDown(target);
+  fireEvent.mouseUp(target);
+  fireEvent.click(target);
+}
+
 export function press(name: string): void {
   fireEvent.click(screen.getByRole('button', { name }));
 }

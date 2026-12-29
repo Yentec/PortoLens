@@ -14,14 +14,14 @@ export async function accessibilityProblems(): Promise<string[]> {
     },
   });
   return violations.flatMap(({ id, nodes }) => {
-    const wrong = nodes.filter(({ element }) => id !== 'region' || !isInOpenList(element));
+    const wrong = nodes.filter(({ element }) => id !== 'region' || !isInPopup(element));
     return wrong.length === 0
       ? []
       : `${id}: ${wrong.map(({ html }) => html.slice(0, 120)).join(', ')}`;
   });
 }
 
-/** Base UI puts an open list at the end of the document, outside of the parts of the page: `region` refuses it. */
-function isInOpenList(element: HTMLElement | undefined): boolean {
-  return element?.closest('[role="listbox"]') instanceof HTMLElement;
+/** Base UI puts an open list or menu at the end of the document, outside of the parts of the page: `region` refuses it. */
+function isInPopup(element: HTMLElement | undefined): boolean {
+  return element?.closest('[role="listbox"], [role="menu"]') instanceof HTMLElement;
 }

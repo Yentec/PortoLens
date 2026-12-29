@@ -1,3 +1,4 @@
+import { CircleCheckIcon } from 'lucide-react';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 
 interface Outcome {
@@ -26,9 +27,14 @@ export function useOutcome(): Outcome {
         ref={element}
         role="status"
         tabIndex={-1}
-        className="sticky bottom-16 bg-background py-3 outline-none empty:hidden md:bottom-0"
+        className="sticky bottom-20 mx-auto flex w-fit gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm shadow-lg outline-none empty:hidden md:bottom-6"
       >
-        {message.text}
+        {message.text !== '' && (
+          <>
+            <CircleCheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-link" />
+            <span>{message.text}</span>
+          </>
+        )}
       </p>
     ),
     tell: (text) => {

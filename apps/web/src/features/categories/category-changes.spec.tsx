@@ -7,7 +7,16 @@ import { categoriesAnswer, category, ledger, READ_CATEGORIES } from '../../test/
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
-import { alertText, choose, field, heading, press, type } from '../../test/screen';
+import {
+  alertText,
+  choose,
+  chooseAction,
+  field,
+  heading,
+  press,
+  pressOutside,
+  type,
+} from '../../test/screen';
 import { signedInWithWorkspace, WORKSPACE } from '../../test/session';
 
 const PATH = `/api/v1/workspaces/${WORKSPACE.id}/categories` as const;
@@ -49,11 +58,13 @@ const outcome = (text: string) =>
   });
 const namesIn = (title: string) => {
   // Hidden: also behind a dialog.
-  const section = screen.getByRole('heading', {
-    level: 2,
-    name: title,
-    hidden: true,
-  }).parentElement;
+  const section = screen
+    .getByRole('heading', {
+      level: 2,
+      name: title,
+      hidden: true,
+    })
+    .closest('section');
   return within(section ?? expect.fail())
     .queryAllByRole('listitem', { hidden: true })
     .map((item) => item.querySelector('span')?.textContent);
@@ -119,8 +130,7 @@ describe('changes of the categories (ADR 0043)', () => {
       store(food);
       return Response.json(food);
     };
-    screen.getByRole('button', { name: 'Change Groceries' }).focus();
-    press('Change Groceries');
+    chooseAction('Actions for Groceries', 'Change');
     expect(field('Name').value).toBe('Groceries');
     expect(field('Kind').textContent).toBe('Expenses');
 
@@ -131,7 +141,9 @@ describe('changes of the categories (ADR 0043)', () => {
     expect(sentTo(CHANGE)).toEqual([{ name: 'Food', kind: 'EXPENSE' }]);
     expect(versionsSentTo(CHANGE)).toEqual(['"3"']);
     expect(namesIn('Expenses')).toEqual(['Food']);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Change Food' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Actions for Food' }));
+    });
   });
 
   it('gives the focus to the message when a new kind moves the category', async () => {
@@ -141,8 +153,7 @@ describe('changes of the categories (ADR 0043)', () => {
       store(income);
       return Response.json(income);
     };
-    screen.getByRole('button', { name: 'Change Groceries' }).focus();
-    press('Change Groceries');
+    chooseAction('Actions for Groceries', 'Change');
 
     choose('Kind', 'Income');
     press('Save');
@@ -160,7 +171,7 @@ describe('changes of the categories (ADR 0043)', () => {
       store({ ...GROCERIES, name: 'Shopping', kind: 'INCOME', version: 4 });
       return problemResponse(412, 'CONCURRENT_MODIFICATION');
     };
-    press('Change Groceries');
+    chooseAction('Actions for Groceries', 'Change');
     type('Name', 'Food');
 
     press('Save');
@@ -190,7 +201,7 @@ describe('changes of the categories (ADR 0043)', () => {
   it('does not replace a change that arrives while the user types, before showing it', async () => {
     const { answers, readAgain, store, versionsSentTo } = await openPage(GROCERIES);
     answers[CHANGE] = () => problemResponse(412, 'CONCURRENT_MODIFICATION');
-    press('Change Groceries');
+    chooseAction('Actions for Groceries', 'Change');
     store({ ...GROCERIES, name: 'Shopping', version: 4 });
     readAgain();
     await waitFor(() => {
@@ -227,9 +238,10 @@ describe('changes of the categories (ADR 0043)', () => {
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
       },
     ],
+    ['a press outside', pressOutside],
   ])('changes nothing when the dialog is left with %s', async (_label, leave) => {
     const { sentTo } = await openPage(GROCERIES);
-    press('Change Groceries');
+    chooseAction('Actions for Groceries', 'Change');
     type('Name', 'Food');
 
     leave();
@@ -238,7 +250,7 @@ describe('changes of the categories (ADR 0043)', () => {
       expect(dialog()).toBeNull();
     });
     expect(sentTo(CHANGE)).toEqual([]);
-    press('Change Groceries');
+    chooseAction('Actions for Groceries', 'Change');
     expect(field('Name').value).toBe('Groceries');
   });
 
@@ -248,9 +260,7 @@ describe('changes of the categories (ADR 0043)', () => {
       store(ARCHIVED);
       return Response.json(ARCHIVED);
     };
-    screen.getByRole('button', { name: 'Archive Groceries' }).focus();
-
-    press('Archive Groceries');
+    chooseAction('Actions for Groceries', 'Archive');
 
     const message = await outcome('“Groceries” is archived.');
     expect(document.activeElement).toBe(message);
@@ -264,7 +274,7 @@ describe('changes of the categories (ADR 0043)', () => {
       return Response.json(restored);
     };
     screen.getByRole<HTMLDetailsElement>('group').open = true;
-    press('Restore Groceries');
+    chooseAction('Actions for Groceries', 'Restore');
 
     await outcome('“Groceries” can be used again.');
     expect(versionsSentTo(UNARCHIVE)).toEqual(['"4"']);
@@ -275,10 +285,13 @@ describe('changes of the categories (ADR 0043)', () => {
     const { answers, readAgain, sentTo, store } = await openPage(GROCERIES);
     const answer = Promise.withResolvers<Response>();
     answers[ARCHIVE] = () => answer.promise;
-    press('Archive Groceries');
+    chooseAction('Actions for Groceries', 'Archive');
     await waitFor(() => {
       expect(sentTo(ARCHIVE)).toHaveLength(1);
     });
+    // Again, before the answer: `useApiPost` shares the one that is on its way.
+    chooseAction('Actions for Groceries', 'Archive');
+    expect(sentTo(ARCHIVE)).toHaveLength(1);
     store(ARCHIVED);
     readAgain();
     await waitFor(() => {
@@ -288,6 +301,7 @@ describe('changes of the categories (ADR 0043)', () => {
     answer.resolve(Response.json(ARCHIVED));
 
     await outcome('“Groceries” is archived.');
+    expect(sentTo(ARCHIVE)).toHaveLength(1);
   });
 
   it('shows the current state when an archiving comes too late', async () => {
@@ -297,7 +311,7 @@ describe('changes of the categories (ADR 0043)', () => {
       return problemResponse(412, 'CONCURRENT_MODIFICATION');
     };
 
-    press('Archive Groceries');
+    chooseAction('Actions for Groceries', 'Archive');
 
     expect(await alertText()).toBe(
       'This item has been changed in the meantime. Check its current state, then try again.',
@@ -308,7 +322,7 @@ describe('changes of the categories (ADR 0043)', () => {
       store(ARCHIVED);
       return Response.json(ARCHIVED);
     };
-    press('Archive Food');
+    chooseAction('Actions for Food', 'Archive');
     await outcome('“Groceries” is archived.');
     expect(versionsSentTo(ARCHIVE)).toEqual(['"3"', '"4"']);
   });

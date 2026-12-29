@@ -41,7 +41,9 @@ paths:
   use, then adapted: no `className` prop, no `cn`, no `dark:`, texts from i18next. Never a bare `<button>`, `<select>`,
   `<input>` nor `role="alert"` in a page. `Button`: `primary` for what the page is for (once at most) and for `submit`,
   `secondary` otherwise, `ghost` on the lines of a list; `isPending` during its request. The buttons of a dialog are in
-  `DialogActions`, "Cancel" first. An icon without a text needs a name. A colour is never the only sign of
+  `DialogActions`, "Cancel" first. `Card` frames a part of a page; `<Page action={…}>` is the button beside the heading. Actions on
+  something are in an `ActionMenu`, never a row of buttons; its items leave the page when it closes, so the request belongs to the
+  component around it. An icon without a text needs a name. A colour is never the only sign of
   something.
 - Frames (ADR 0044): `RootLayout` is the card of the pages outside of a workspace, `WorkspaceLayout` the menu; a new
   page of a workspace joins its `PAGES`, with an icon. What is common to both is in `Settings`. The class `sidebar`
@@ -60,7 +62,8 @@ paths:
   are formatted with `Intl`.
 - Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
   application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls,
-  `ledger` (`test/ledger.ts`) holds those of the pages of a workspace, `heading`, `type`, `choose` (an option of a list), `press`…
+  `ledger` (`test/ledger.ts`) holds those of the pages of a workspace, `heading`, `type`, `choose` (an option of a list),
+  `chooseAction` (of a menu), `pressOutside`, `press`…
   (`test/screen.ts`) do what a user does.
 - Organise code by feature under `src/features/<feature>/`.
 
@@ -75,7 +78,8 @@ paths:
   server by its IP address breaks every `POST`.
 - TanStack Query gives the new options of a component to its request in progress. When the path of a command
   depends on what the page reads (`/archive`, `/unarchive`), give the component a `key` that changes with it
-  (`ArchiveAccount`), or a lost request sent again does the opposite.
+  (`AccountActions`), or a lost request sent again does the opposite.
+- What opens inside a dialog must be `modal`: otherwise a press outside closes the dialog with it, and what was typed is lost.
 - Base UI moves the focus into a dialog a moment after it opens: a test waits for it (`waitFor`). Behind an open
   dialog, the page is hidden from `getByRole`, as it is from a screen reader (`hidden: true` to look there).
 - Vitest empties the style sheets, `?raw` included, unless `css.include` names them (`vitest.config.ts`).

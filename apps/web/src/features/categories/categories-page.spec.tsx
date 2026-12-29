@@ -23,7 +23,7 @@ const itemsOf = (container: HTMLElement) =>
     .map((item) => item.querySelector('span')?.textContent);
 
 const sectionOf = (title: string) => {
-  const section = screen.getByRole('heading', { level: 2, name: title }).parentElement;
+  const section = screen.getByRole('heading', { level: 2, name: title }).closest('section');
   return section ?? expect.fail(`No section around "${title}".`);
 };
 

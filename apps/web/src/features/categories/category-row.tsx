@@ -1,10 +1,11 @@
 import { type CategoryResponse, categoryResponseSchema } from '@portolens/contracts';
+import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { errorMessage } from '../../api/error-message';
 import { useApiPost } from '../../api/use-api-post';
+import { ActionMenu } from '../../ui/action-menu';
 import { Alert } from '../../ui/alert';
-import { Button } from '../../ui/button';
 
 interface CategoryRowProps {
   readonly workspaceId: string;
@@ -24,11 +25,10 @@ export function CategoryRow({ workspaceId, category, onChange, onMoved }: Catego
     `/api/v1/workspaces/${workspaceId}/categories/${id}/${isArchived ? 'unarchive' : 'archive'}`,
     version,
   );
-  const commandLabel = isArchived ? t('categories.unarchive') : t('categories.archive');
 
   return (
-    <li className="border-b border-border py-1">
-      <div className="flex flex-wrap items-center gap-x-2">
+    <li className="py-1 ps-4 pe-2">
+      <div className="flex items-center gap-2">
         <span className="me-auto py-2 wrap-anywhere">
           {name}
           {isArchived && (
@@ -37,26 +37,28 @@ export function CategoryRow({ workspaceId, category, onChange, onMoved }: Catego
             </span>
           )}
         </span>
-        <Button
-          variant="ghost"
-          aria-label={t('form.namedAction', { action: t('form.change'), name })}
-          onClick={onChange}
-        >
-          {t('form.change')}
-        </Button>
-        <Button
-          variant="ghost"
-          aria-label={t('form.namedAction', { action: commandLabel, name })}
+        <ActionMenu
+          label={t('form.actionsFor', { name })}
+          isInList
           isPending={command.isPending}
-          onClick={() => {
-            // Not the callbacks of `mutate`: they are not called once this line has gone.
-            command.mutateAsync({}).then(onMoved, () => undefined);
-          }}
-        >
-          {commandLabel}
-        </Button>
+          actions={[
+            { label: t('form.change'), Icon: PencilIcon, onChoose: onChange },
+            {
+              label: isArchived ? t('categories.unarchive') : t('categories.archive'),
+              Icon: isArchived ? ArchiveRestoreIcon : ArchiveIcon,
+              onChoose: () => {
+                // Not the callbacks of `mutate`: they are not called once this line has gone.
+                command.mutateAsync({}).then(onMoved, () => undefined);
+              },
+            },
+          ]}
+        />
       </div>
-      {command.isError && <Alert>{errorMessage(command.error, t)}</Alert>}
+      {command.isError && (
+        <div className="pe-2 pb-2">
+          <Alert>{errorMessage(command.error, t)}</Alert>
+        </div>
+      )}
     </li>
   );
 }

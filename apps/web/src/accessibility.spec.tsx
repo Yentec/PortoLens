@@ -71,6 +71,17 @@ describe('accessibility (ADR 0042)', () => {
     expect(await accessibilityProblems()).toEqual([]);
   });
 
+  it('finds nothing wrong in an open menu', async () => {
+    mockApi({ 'GET /api/v1/me': signedInWithWorkspace, ...ledger });
+    renderApp(`/workspaces/${WORKSPACE.id}/categories`);
+    await heading('Categories');
+
+    press('Actions for Groceries');
+
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
   it('finds nothing wrong in an open list, nor in the calendar', async () => {
     mockApi({ 'GET /api/v1/me': signedInWithWorkspace, ...ledger });
     renderApp(`/workspaces/${WORKSPACE.id}/accounts`);

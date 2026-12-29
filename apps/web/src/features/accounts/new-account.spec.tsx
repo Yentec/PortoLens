@@ -55,7 +55,7 @@ describe('new account (ADR 0043)', () => {
     expect(sentTo(CREATE)).toEqual([
       { name: 'Savings', kind: 'SAVINGS', opening: { date: '2026-12-01', balance: '1234.56' } },
     ]);
-    expect(screen.getByRole('link', { name: 'Savings' })).toBeDefined();
+    expect(screen.getByRole('link', { name: /^Savings/ })).toBeDefined();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add an account' }));
   });
 

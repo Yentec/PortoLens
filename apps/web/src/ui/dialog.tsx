@@ -3,20 +3,19 @@ import type { ReactNode } from 'react';
 
 interface DialogProps {
   readonly title: string;
-  /** The user leaves with Escape: stop rendering the dialog. */
+  /** The user leaves with Escape, or a press outside: stop rendering the dialog. */
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
 
 /**
  * Open for as long as it is rendered. It keeps the keyboard inside, then gives the focus back to the button
- * that opened it. A press outside does nothing: it would lose what was typed.
+ * that opened it.
  */
 export function Dialog({ title, onClose, children }: DialogProps) {
   return (
     <BaseDialog.Root
       open
-      disablePointerDismissal
       onOpenChange={(isOpen) => {
         if (!isOpen) {
           onClose();
