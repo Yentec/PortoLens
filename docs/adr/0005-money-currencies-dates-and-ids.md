@@ -1,6 +1,7 @@
 # 0005. Money, currencies, dates and identifiers
 
-- Status: Accepted
+- Status: Accepted, schemas and largest amount of a request added by
+  [0039](0039-amounts-and-dates-in-contracts.md)
 - Date: 2026-11-07
 
 ## Decision

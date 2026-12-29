@@ -16,6 +16,7 @@ export type {
   SignUpRequest,
   VerifyEmailRequest,
 } from './auth.js';
+export { calendarDateSchema } from './calendar-date.js';
 export { EMAIL_LINK_PATHS } from './email-links.js';
 export { emptyResponseSchema } from './empty-response.js';
 export { ERROR_CODES } from './error-codes.js';
@@ -28,6 +29,7 @@ export { LANGUAGES, languageSchema } from './language.js';
 export type { Language } from './language.js';
 export { MEMBER_ROLES, meResponseSchema } from './me.js';
 export type { MemberRole, MeResponse } from './me.js';
+export { amountSchema, moneySchema } from './money.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
 export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';

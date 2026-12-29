@@ -51,6 +51,9 @@ paths:
   (`@portolens/contracts`), and a guard that reads one before the pipe checks it with it. An
   unknown resource, or one of another workspace, throws `NotFoundError` (`platform/application`).
   The HTTP layer of a module may import `platform/http` only.
+- Amounts and dates (ADR 0039): requests use `amountSchema` and `calendarDateSchema`, answers `moneySchema`
+  and `calendarDateSchema` (`@portolens/contracts`). They stay strings: the controller calls `Money.of` and
+  `CalendarDate.parse`. A date in the future is a business rule (422), not a matter of shape.
 - Errors (ADR 0019): business rules throw a `DomainError` subclass (422), or a `ConflictError` one
   (409, ADR 0035) for a unique constraint that users can run into; anything the filter does
   not recognise, bare `HttpException`s included, is a bug (500, logged). A new code joins
