@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DateField } from '../forms/date-field';
-import { choose, field, press, pressOutside } from '../test/screen';
+import { choose, field, press, pressOutside, typeKey } from '../test/screen';
 import { Dialog } from './dialog';
 
 const TODAY = '2026-12-29';
@@ -40,8 +40,6 @@ async function openCalendar(defaultValue: string) {
 const sent = () =>
   new FormData(screen.getByRole<HTMLFormElement>('form', { hidden: true })).get('date');
 const reached = () => document.activeElement?.getAttribute('aria-label');
-const typeKey = (key: string, shiftKey = false) =>
-  fireEvent.keyDown(document.activeElement ?? expect.fail(), { key, shiftKey });
 const isUnavailable = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled');
 

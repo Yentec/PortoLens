@@ -6,7 +6,7 @@ import { accessibilityProblems } from './test/accessibility';
 import { account, ledger } from './test/ledger';
 import { mockApi } from './test/mock-api';
 import { renderApp } from './test/render-app';
-import { field, heading, press } from './test/screen';
+import { field, heading, press, type } from './test/screen';
 import { noSession, signedIn, signedInWithWorkspace, WORKSPACE } from './test/session';
 
 /** Every page of the application: its route, its heading, and an address that opens it. */
@@ -96,6 +96,17 @@ describe('accessibility (ADR 0042)', () => {
     press('Add an account');
     fireEvent.click(field('Tracked from'));
     await screen.findByRole('grid');
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it.each(['tokyo', 'zzz'])('finds nothing wrong in a list with a search (%s)', async (search) => {
+    mockApi({ 'GET /api/v1/me': signedIn });
+    renderApp('/workspaces/new');
+    await heading('Create your workspace');
+
+    type('Time zone', search);
+
+    expect(field('Time zone').getAttribute('aria-expanded')).toBe('true');
     expect(await accessibilityProblems()).toEqual([]);
   });
 

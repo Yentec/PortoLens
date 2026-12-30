@@ -1,6 +1,6 @@
 # 0044. Components of shadcn/ui, and themes
 
-- Status: Accepted
+- Status: Accepted, amended by 0047
 - Date: 2026-12-29
 
 ## Context

@@ -17,8 +17,13 @@ export function type(label: string, value: string): void {
   const input = field(label);
   // The event alone would leave the focus where it was: a test could not see that a page moves it.
   input.focus();
-  fireEvent.change(input, { target: { value } });
+  // With its type, as in a browser: a list with a search takes any other change for one of a password manager.
+  fireEvent.input(input, { target: { value }, inputType: 'insertText' });
 }
+
+/** Presses a key where the focus is. False when something has replaced what the browser does with it. */
+export const typeKey = (key: string, shiftKey = false) =>
+  fireEvent.keyDown(document.activeElement ?? document.body, { key, shiftKey });
 
 /** Opens a list and chooses the option that has this text. */
 export function choose(label: string, option: string): void {

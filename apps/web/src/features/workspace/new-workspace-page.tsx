@@ -9,19 +9,25 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiForm } from '../../forms/api-form';
-import { SelectField } from '../../forms/select-field';
+import { ComboboxField } from '../../forms/combobox-field';
 import { TextField } from '../../forms/text-field';
 import { useLanguage } from '../../i18n/use-language';
 import { Page } from '../../layout/page';
 import { meQuery } from '../session/me-query';
 import { timeZones } from './time-zones';
 
+/** Once: the list keeps the same options for as long as the page is there. */
+function timeZoneOptions() {
+  const { names, detected } = timeZones();
+  return { options: names.map((name) => ({ value: name, label: name })), detected };
+}
+
 export function NewWorkspacePage() {
   const { t } = useTranslation();
   const language = useLanguage();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [{ names, detected }] = useState(timeZones);
+  const [{ options, detected }] = useState(timeZoneOptions);
 
   /** The home page asks the API again which workspace to open. */
   function openWorkspace(): void {
@@ -52,9 +58,9 @@ export function NewWorkspacePage() {
           label={t('newWorkspace.name')}
           expected={t('newWorkspace.nameExpected', WORKSPACE_NAME_LENGTH)}
         />
-        <SelectField
+        <ComboboxField
           name="timezone"
-          options={names}
+          options={options}
           defaultValue={detected}
           isRule
           label={t('workspace.timezone')}

@@ -88,6 +88,10 @@
     "actions": "Actions",
     "actionsFor": "Actions for {{name}}"
   },
+  "combobox": {
+    "open": "Show the list",
+    "empty": "Nothing found."
+  },
   "calendar": {
     "title": "Choose a date",
     "previousMonth": "Previous month",
