@@ -7,7 +7,7 @@ import { labelSchema, noteSchema } from './operation-text.js';
 import { versionSchema } from './version.js';
 
 /** A receipt split into more parts than that is a mistake. */
-const MAX_LINES = 50;
+export const MAX_LINES = 50;
 
 const lineRequestSchema = z.strictObject({
   categoryId: idSchema,

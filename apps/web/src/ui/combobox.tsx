@@ -20,6 +20,8 @@ interface ComboboxProps {
   readonly defaultValue?: string | undefined;
   /** Without a value when the text was erased. */
   readonly onChange?: (value: string) => void;
+  /** For a list that has no visible label. */
+  readonly 'aria-label'?: string;
   readonly 'aria-invalid'?: boolean;
   readonly 'aria-describedby'?: string | undefined;
 }

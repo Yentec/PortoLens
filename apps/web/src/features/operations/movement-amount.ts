@@ -22,5 +22,17 @@ export function signedAmount(digits: string, direction: Direction): string | und
   if (amount === undefined || amount.startsWith('-')) {
     return undefined;
   }
-  return direction === 'EXPENSE' ? `-${amount}` : amount;
+  return lineAmount(digits, direction);
+}
+
+/**
+ * The same for one line of a split, which may go the other way: `-5` is a discount on a purchase. It does not change the
+ * direction of the operation.
+ */
+export function lineAmount(typed: string, direction: Direction): string | undefined {
+  const amount = readAmount(typed.replace(/^\s*\+/, ''));
+  if (amount === undefined || direction === 'INCOME') {
+    return amount;
+  }
+  return amount.startsWith('-') ? amount.slice(1) : `-${amount}`;
 }

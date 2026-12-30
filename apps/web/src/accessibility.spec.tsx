@@ -124,6 +124,7 @@ describe('accessibility (ADR 0042)', () => {
     press('Add an operation');
     fireEvent.click(screen.getByText('Fixed charge, note'));
     type('Label', 'Market');
+    press('Split between several categories');
     press('Save');
     await screen.findByRole('alert');
     expect(await accessibilityProblems()).toEqual([]);

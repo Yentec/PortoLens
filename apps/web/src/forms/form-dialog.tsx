@@ -93,6 +93,8 @@ function contentOf(form: HTMLFormElement): string {
       .filter(({ role, type, name }) => role !== 'combobox' && (type !== 'checkbox' || name !== ''))
       .map(({ type, checked, value }) =>
         type === 'checkbox' || type === 'radio' ? checked : value,
-      ),
+      )
+      // An empty field that has come since then holds nothing.
+      .filter((content) => content !== ''),
   );
 }

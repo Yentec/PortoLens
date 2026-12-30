@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { separateSign, signedAmount } from './movement-amount';
+import { lineAmount, separateSign, signedAmount } from './movement-amount';
 
 describe('separateSign (ADR 0048)', () => {
   it.each([
@@ -14,6 +14,21 @@ describe('separateSign (ADR 0048)', () => {
     ['5-3', { digits: '5-3' }],
   ])('reads "%s"', (typed, expected) => {
     expect(separateSign(typed)).toEqual(expected);
+  });
+});
+
+describe('lineAmount (ADR 0048)', () => {
+  it.each([
+    ['45,90', 'EXPENSE', '-45.90'],
+    ['45,90', 'INCOME', '45.90'],
+    // A discount on a purchase, and a fee on an income.
+    ['-5', 'EXPENSE', '5'],
+    ['-5', 'INCOME', '-5'],
+    ['+5', 'EXPENSE', '-5'],
+    ['1,234', 'EXPENSE', undefined],
+    ['', 'INCOME', undefined],
+  ] as const)('gives "%s" the sign of its line (%s)', (typed, direction, amount) => {
+    expect(lineAmount(typed, direction)).toBe(amount);
   });
 });
 

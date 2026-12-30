@@ -10,7 +10,7 @@ and entered. Entering an operation is what one does every day: it has to stay as
 
 The developer tried the choices below on a model made with our own components, before the code.
 
-This ADR covers the list and the entry. The split of an amount, the corrections and the page of an account come with
+This ADR covers the list, the entry and the split of an amount. The corrections and the page of an account come with
 their own screens.
 
 ## Decision
@@ -63,6 +63,18 @@ their own screens.
   than those of an account or a category. The form is compared with what it was when it appeared: erasing what was typed
   leaves nothing to lose. "Cancel" asks nothing: it says what it does.
 
+### Split
+
+- **One category at first, and a button to split**: most operations have one. The first line then has the category that was
+  chosen, and an empty amount. A line that is alone again has all of the amount.
+- **What is left to split is always in sight, and nothing is filled without a word.** One button puts the rest on the first
+  line without an amount. It appears once another line has one: before that, the rest is all of it.
+- **The amounts of the lines have no sign either**: they go the same way as the operation. One that starts with `-` goes the
+  other way: a discount on a purchase (0045). It does not change the choice between an expense and an income.
+- **An operation whose lines do not add up is not sent** (`O2`). Any of the amounts may be the wrong one: they are all marked,
+  until it adds up. The API keeps the rule; the form only says it sooner.
+- The lines stay in the order in which they were added. A note on a line exists in the API only.
+
 ## Alternatives considered
 
 - **A green or red background for the whole line**: most operations are expenses, so that the list is red from top to bottom,
@@ -74,11 +86,12 @@ their own screens.
 - **The name of the period in the address**: the same link would show something else each month.
 - **A message for an address with a wrong filter**: only a link written by hand has one.
 - **The filters always open**: four fields between the button of the page and the list, for an occasional use.
-
 - **A line at the top of the list instead of a dialog**: quicker to reach, but it has no place for a split nor for a
   problem, and does not fit on a phone.
 - **"Save and add another one" beside "Save"**: Enter can only do one of the two, and a series needs it for the other.
 - **Asking in every dialog**: a name is typed again in a second.
+- **The last line that takes the rest by itself**: it would also hide a mistake in another line.
+- **Lines from the start, for every operation**: two more fields for a coffee.
 
 ## Consequences
 

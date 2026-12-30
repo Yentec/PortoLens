@@ -4,19 +4,23 @@ import {
   LABEL_LENGTH,
   NOTE_MAX_LENGTH,
 } from '@portolens/contracts';
-import { type RefObject, useMemo, useState } from 'react';
+import { SplitIcon } from 'lucide-react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ComboboxField } from '../../forms/combobox-field';
 import { DateField } from '../../forms/date-field';
 import { Field } from '../../forms/field';
 import { SelectField } from '../../forms/select-field';
 import { TextField } from '../../forms/text-field';
+import { Button } from '../../ui/button';
 import { Checkbox } from '../../ui/checkbox';
+import { Combobox } from '../../ui/combobox';
 import { Input } from '../../ui/input';
 import { SegmentedChoice } from '../../ui/segmented-choice';
 import { separateSign, signedAmount } from './movement-amount';
+import { type Line, ONE_LINE, withNewLine } from './operation-lines';
 import { type Direction, DIRECTION } from './operation-request';
+import { SplitFields } from './split-fields';
 
 interface OperationFieldsProps {
   /** Those that accept an operation. */
@@ -41,6 +45,19 @@ export function OperationFields({
   const { t } = useTranslation();
   const [direction, setDirection] = useState<Direction>('EXPENSE');
   const [amount, setAmount] = useState('');
+  const [lines, setLines] = useState<readonly Line[]>(ONE_LINE);
+  const onlyLine = lines.length === 1 ? lines[0] : undefined;
+  // The button that removed the last line but one has gone.
+  const isSplit = lines.length > 1;
+  const wasSplit = useRef(isSplit);
+  const category = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (wasSplit.current && !isSplit) {
+      category.current?.querySelector('input')?.focus();
+    }
+    wasSplit.current = isSplit;
+  }, [isSplit]);
+
   const signed = signedAmount(amount, direction) ?? '';
   const names = new Map(accounts.map(({ id, name }) => [id, name]));
 
@@ -115,15 +132,48 @@ export function OperationFields({
         label={t('operation.label')}
         expected={t('operation.labelExpected', LABEL_LENGTH)}
       />
-      <ComboboxField
-        name="lines.0.categoryId"
-        options={categoryOptions}
-        label={t('operation.category')}
-        expected={t('operation.categoryExpected')}
-      />
-      {/* The only line has all of the amount. */}
-      <input type="hidden" name="lines.0.amount" value={signed} />
-      <input type="hidden" name="lines.0.note" value="" />
+      {onlyLine === undefined ? (
+        <SplitFields
+          lines={lines}
+          onChange={setLines}
+          total={signedAmount(amount, 'INCOME')}
+          direction={direction}
+          categoryOptions={categoryOptions}
+        />
+      ) : (
+        <div ref={category}>
+          <Field
+            name="lines.0.categoryId"
+            label={t('operation.category')}
+            expected={t('operation.categoryExpected')}
+          >
+            {(control) => (
+              <Combobox
+                {...control}
+                options={categoryOptions}
+                value={onlyLine.categoryId}
+                onChange={(categoryId) => {
+                  setLines([{ ...onlyLine, categoryId }]);
+                }}
+              />
+            )}
+          </Field>
+          {/* It has all of the amount. */}
+          <input type="hidden" name="lines.0.amount" value={signed} />
+          <input type="hidden" name="lines.0.note" value="" />
+          <div className="-ms-2 mt-1">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setLines(withNewLine([{ ...onlyLine, amount: '' }]));
+              }}
+            >
+              <SplitIcon aria-hidden className="size-4" />
+              {t('operation.split')}
+            </Button>
+          </div>
+        </div>
+      )}
       <details>
         <summary className="w-fit cursor-pointer text-sm text-link">{t('operation.more')}</summary>
         <div className="mt-3 grid gap-3">

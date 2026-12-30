@@ -71,6 +71,7 @@ export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-deta
 export type { ProblemDetails } from './problem-details.js';
 export {
   changeTransactionRequestSchema,
+  MAX_LINES,
   transactionRequestSchema,
   transactionResponseSchema,
 } from './transaction.js';
