@@ -86,7 +86,11 @@
     "cancel": "Annuler",
     "change": "Modifier",
     "actions": "Actions",
-    "actionsFor": "Actions pour {{name}}"
+    "actionsFor": "Actions pour {{name}}",
+    "leave": "Abandonner la saisie ?",
+    "notSaved": "Ce que vous avez tapé n’est pas enregistré.",
+    "stayInIt": "Continuer la saisie",
+    "leaveIt": "Abandonner"
   },
   "search": {
     "clear": "Effacer la recherche"
@@ -178,6 +182,28 @@
     "empty": "Aucune opération pour l’instant. Ajoutez d’abord un compte : son solde de départ sera la première.",
     "toAccounts": "Voir les comptes",
     "showMore": "Afficher plus"
+  },
+  "operation": {
+    "add": "Ajouter une opération",
+    "direction": "Sens",
+    "expense": "Dépense",
+    "income": "Rentrée",
+    "account": "Compte",
+    "accountExpected": "Choisissez un compte.",
+    "date": "Date",
+    "dateExpected": "Une date comme 28/12/2026, aujourd’hui au plus tard.",
+    "amount": "Montant, en euros",
+    "amountExpected": "Un montant comme 45,90, différent de zéro.",
+    "label": "Libellé",
+    "labelExpected": "Saisissez un libellé de {{min}} à {{max}} caractères.",
+    "category": "Catégorie",
+    "categoryExpected": "Choisissez une catégorie.",
+    "more": "Charge fixe, note",
+    "isFixed": "Charge fixe : revient régulièrement, comme un loyer",
+    "note": "Note (facultative)",
+    "noteExpected": "Saisissez une note de {{max}} caractères au plus.",
+    "addAnother": "En ajouter une autre",
+    "added": "« {{label}} » est ajoutée : {{amount}}"
   },
   "categories": {
     "title": "Catégories",

@@ -42,7 +42,7 @@ export function Combobox({
   const value = keptValue ?? ownValue;
   const items = useMemo(
     () =>
-      BaseCombobox.createItems(options, {
+      BaseCombobox.createItems<SelectOption, string>(groupsOf(options) ?? options, {
         getValue: (option) => option.value,
         getLabel: (option) => option.label,
       }),
@@ -141,22 +141,54 @@ export function Combobox({
               {t('combobox.empty')}
             </BaseCombobox.Empty>
             <BaseCombobox.List>
-              {({ value: optionValue, label }: SelectOption) => (
-                <BaseCombobox.Item
-                  key={optionValue}
-                  value={optionValue}
-                  className="flex min-h-9 cursor-pointer items-center justify-between gap-4 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted data-selected:font-medium pointer-coarse:min-h-11 pointer-coarse:text-base"
-                >
-                  {label}
-                  <BaseCombobox.ItemIndicator>
-                    <CheckIcon aria-hidden className="size-4" />
-                  </BaseCombobox.ItemIndicator>
-                </BaseCombobox.Item>
-              )}
+              {(entry: SelectOption | OptionGroup) =>
+                'items' in entry ? (
+                  <BaseCombobox.Group key={entry.title} items={entry.items}>
+                    <BaseCombobox.GroupLabel className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
+                      {entry.title}
+                    </BaseCombobox.GroupLabel>
+                    <BaseCombobox.Collection>
+                      {(option: SelectOption) => <Option key={option.value} {...option} />}
+                    </BaseCombobox.Collection>
+                  </BaseCombobox.Group>
+                ) : (
+                  <Option key={entry.value} {...entry} />
+                )
+              }
             </BaseCombobox.List>
           </BaseCombobox.Popup>
         </BaseCombobox.Positioner>
       </BaseCombobox.Portal>
     </BaseCombobox.Root>
   );
+}
+
+function Option({ value, label }: SelectOption) {
+  return (
+    <BaseCombobox.Item
+      value={value}
+      className="flex min-h-9 cursor-pointer items-center justify-between gap-4 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted data-selected:font-medium pointer-coarse:min-h-11 pointer-coarse:text-base"
+    >
+      {label}
+      <BaseCombobox.ItemIndicator>
+        <CheckIcon aria-hidden className="size-4" />
+      </BaseCombobox.ItemIndicator>
+    </BaseCombobox.Item>
+  );
+}
+
+interface OptionGroup {
+  readonly title: string;
+  readonly items: readonly SelectOption[];
+}
+
+/** The options under their titles, when they have one. */
+function groupsOf(options: readonly SelectOption[]): readonly OptionGroup[] | undefined {
+  if (options[0]?.group === undefined) {
+    return undefined;
+  }
+  return [...Map.groupBy(options, ({ group = '' }) => group)].map(([title, items]) => ({
+    title,
+    items,
+  }));
 }

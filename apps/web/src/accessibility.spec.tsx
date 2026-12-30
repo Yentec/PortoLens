@@ -6,7 +6,7 @@ import { accessibilityProblems } from './test/accessibility';
 import { account, ledger, operationsAnswer, READ_OPERATIONS, transaction } from './test/ledger';
 import { mockApi } from './test/mock-api';
 import { renderApp } from './test/render-app';
-import { field, heading, press, type } from './test/screen';
+import { field, heading, press, type, typeKey } from './test/screen';
 import { noSession, signedIn, signedInWithWorkspace, WORKSPACE } from './test/session';
 
 /** Every page of the application: its route, its heading, and an address that opens it. */
@@ -113,6 +113,23 @@ describe('accessibility (ADR 0042)', () => {
     press('Filters');
 
     expect(field('Period')).toBeDefined();
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in the entry of an operation, refused, then given up', async () => {
+    mockApi({ 'GET /api/v1/me': signedInWithWorkspace, ...ledger });
+    renderApp(`/workspaces/${WORKSPACE.id}/operations`);
+    await heading('Operations');
+
+    press('Add an operation');
+    fireEvent.click(screen.getByText('Fixed charge, note'));
+    type('Label', 'Market');
+    press('Save');
+    await screen.findByRole('alert');
+    expect(await accessibilityProblems()).toEqual([]);
+
+    typeKey('Escape');
+    await screen.findByRole('alertdialog');
     expect(await accessibilityProblems()).toEqual([]);
   });
 

@@ -1,19 +1,24 @@
-import { SEARCH_MAX_LENGTH } from '@portolens/contracts';
+import { SEARCH_MAX_LENGTH, type TransactionResponse } from '@portolens/contracts';
 import { keepPreviousData, useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { SlidersHorizontalIcon } from 'lucide-react';
+import { PlusIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { errorMessage } from '../../api/error-message';
+import { formatMovement } from '../../i18n/format-money';
+import { useLanguage } from '../../i18n/use-language';
 import { Page } from '../../layout/page';
 import { Alert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { SearchInput } from '../../ui/search-input';
+import { useOutcome } from '../../ui/use-outcome';
 import { accountsQuery } from '../accounts/accounts-query';
 import { categoriesQuery } from '../categories/categories-query';
+import { separateArchived } from '../workspace/separate-archived';
 import { useToday } from '../workspace/use-today';
+import { NewOperationDialog } from './new-operation-dialog';
 import { countFilters } from './operation-filters';
 import { OperationFiltersPanel } from './operation-filters-panel';
 import { OperationList } from './operation-list';
@@ -25,6 +30,7 @@ const route = getRouteApi('/signed-in/workspaces/$workspaceId/operations');
 /** Every operation of the workspace, the most recent first (ADR 0048). */
 export function OperationsPage() {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { workspaceId } = route.useParams();
   const filters = route.useSearch();
   const navigate = route.useNavigate();
@@ -70,8 +76,38 @@ export function OperationsPage() {
 
   const count = countFilters(filters);
 
+  const [isAdding, setIsAdding] = useState(false);
+  const [isSeries, setIsSeries] = useState(false);
+  const [lastAccountId, setLastAccountId] = useState<string>();
+  const { outcome, tell } = useOutcome();
+  // An investment account has transfers only (ADR 0007).
+  const openAccounts = separateArchived(accounts.items).current.filter(
+    ({ kind }) => kind !== 'INVESTMENT',
+  );
+  const startAccount =
+    openAccounts.find(({ id }) => id === filters.accountId) ??
+    openAccounts.find(({ id }) => id === lastAccountId) ??
+    openAccounts[0];
+  const addedText = ({ label, amount }: Pick<TransactionResponse, 'label' | 'amount'>) =>
+    t('operation.added', { label, amount: formatMovement(amount, language) });
+
   return (
-    <Page title={t('operations.title')}>
+    <Page
+      title={t('operations.title')}
+      action={
+        startAccount !== undefined && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              setIsAdding(true);
+            }}
+          >
+            <PlusIcon aria-hidden className="size-4" />
+            {t('operation.add')}
+          </Button>
+        )
+      }
+    >
       <div className="space-y-3">
         <div className="flex gap-2">
           <SearchInput
@@ -170,6 +206,29 @@ export function OperationsPage() {
           </Button>
         </div>
       )}
+      {isAdding && startAccount !== undefined && (
+        <NewOperationDialog
+          workspaceId={workspaceId}
+          accounts={openAccounts}
+          categories={categories.items}
+          today={today}
+          accountId={startAccount.id}
+          isSeries={isSeries}
+          onSeriesChange={setIsSeries}
+          addedText={addedText}
+          onClose={() => {
+            setIsAdding(false);
+          }}
+          onAdded={(added) => {
+            setLastAccountId(added.accountId);
+            if (!isSeries) {
+              setIsAdding(false);
+              tell(addedText(added));
+            }
+          }}
+        />
+      )}
+      {outcome}
     </Page>
   );
 }

@@ -27,11 +27,13 @@ paths:
 - Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`,
   `SelectField`, `ComboboxField`, `DateField`, `PasswordField` and `AmountField` (`src/forms`), each named after a property
   of the request (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood, `DateField` what
-  `readDate` did, and nothing otherwise. Never a form `action`:
+  `readDate` did, and nothing otherwise. In a list of the request, `lines.0.amount`.
+  A `Checkbox` with a `name` sends `true` or `false`. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
 - Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state
   after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`,
-  rendered only while it is open. `useOutcome` says what was done, for three seconds: never a problem, which has an
+  rendered only while it is open; a long one in a `<FormDialog>`, which asks before it loses what was typed (ADR 0048).
+  `ConfirmDialog` asks before what cannot be undone. `useOutcome` says what was done, for three seconds: never a problem, which has an
   `Alert`. When a success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of
   `mutate` are not called.
 - After a request that opens or closes a session, call `useChangeSession`: it empties the cache,
@@ -56,7 +58,8 @@ paths:
 - Lists and dates (ADR 0044): `Select` and `DatePicker` (`src/ui`), never `<select>` nor `<input type="date">`, whose
   list and calendar cannot take our look. A date is typed too (ADR 0047): `type` in a test, or `press('Choose a date')`
   for the calendar. The label of a list is tied with `htmlFor`, never around it.
-- List with a search (ADR 0047): `Combobox` for a choice among many, `Select` for a few values. Its options are the
+- List with a search (ADR 0047): `Combobox` for a choice among many, `Select` for a few values, `SegmentedChoice` for two or
+  three that stay in sight. Options with a `group` are under its title. Its options are the
   same array from one render to the next. In a test, `type` then `typeKey('Enter')`.
 - Filters of a page (ADR 0048): in its address (`validateSearch`), except a searched text, and never in `loaderDeps`. `Select`,
   `Combobox` and `DatePicker` take a `value` and `onChange` there, instead of a `name`. A list read page by page is an

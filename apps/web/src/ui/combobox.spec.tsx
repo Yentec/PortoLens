@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -88,6 +88,7 @@ describe('Combobox (ADR 0047)', () => {
     await openForm();
     openList();
     expect(proposed()).toHaveLength(6);
+    expect(within(screen.getByRole('listbox')).queryByRole('group')).toBeNull();
 
     const option = screen.getByRole('option', { name: 'Courses' });
     fireEvent.pointerDown(option);
@@ -262,6 +263,41 @@ describe('Combobox (ADR 0047)', () => {
     typeKey('Escape');
     expect(onChange).toHaveBeenLastCalledWith('');
     expect(field('Category').value).toBe('All');
+  });
+
+  it('shows its options under their titles, and only those of the options that are found', async () => {
+    const grouped = [
+      { value: 'food', label: 'Food', group: 'Expenses' },
+      { value: 'gifts', label: 'Gifts', group: 'Expenses' },
+      { value: 'salary', label: 'Salary', group: 'Income' },
+      { value: 'gifts-in', label: 'Gifts received', group: 'Income' },
+    ];
+    render(<ComboboxField name="category" label="Category" expected="" options={grouped} />);
+    const shown = () =>
+      within(screen.getByRole('listbox'))
+        .getAllByRole('group')
+        .map((group) => [
+          document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent,
+          ...within(group)
+            .getAllByRole('option')
+            .map(({ textContent }) => textContent),
+        ]);
+    field('Category').focus();
+    openList();
+    expect(shown()).toEqual([
+      ['Expenses', 'Food', 'Gifts'],
+      ['Income', 'Salary', 'Gifts received'],
+    ]);
+
+    type('Category', 'sal');
+    expect(shown()).toEqual([['Income', 'Salary']]);
+
+    type('Category', 'gif');
+    typeKey('ArrowDown');
+    typeKey('Enter');
+    await waitFor(() => {
+      expect(field('Category').value).toBe('Gifts received');
+    });
   });
 
   it('covers the page while it is open: a browser would also give the press outside to the dialog', async () => {

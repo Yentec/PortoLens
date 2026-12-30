@@ -10,8 +10,8 @@ and entered. Entering an operation is what one does every day: it has to stay as
 
 The developer tried the choices below on a model made with our own components, before the code.
 
-This ADR covers the list. The entry, the split of an amount, the corrections and the page of an account come with their
-own screens.
+This ADR covers the list and the entry. The split of an amount, the corrections and the page of an account come with
+their own screens.
 
 ## Decision
 
@@ -45,6 +45,24 @@ own screens.
 - A chosen day that makes the period end before it begins empties the other one, in front of the user.
 - Archived accounts and categories come last in their lists: they still have operations.
 
+### Entry
+
+- **A dialog over the list**, whose focus starts on the date, with its text selected: what one types replaces it. The keys
+  Tab and Enter are enough for all of it.
+- **"Expense" or "Income", and an amount without a sign**: nobody types `-45.90` for a purchase. Each new operation starts
+  as an expense. A sign that is typed, or pasted from a bank, makes this choice and leaves the field. A refund is an income
+  in a category of expenses (0006): the direction does not filter the categories.
+- **The categories are under two titles**, expenses then income, without the archived ones. The accounts are those that
+  accept an operation: neither archived, nor an investment account (0007). Without any, there is no button.
+- The account is the one of the filter, otherwise the last one that was used, otherwise the first one.
+- **"Add another one" keeps the dialog open**, with the account and the date of the operation that was just added. The rest
+  is empty, and the focus is on the date again. It is a checkbox and not a second button: Enter always does the same thing,
+  which is to save. The dialog says what was added, since the messages of the page are behind it.
+- "Fixed charge" and the note are folded: most operations have neither.
+- **Escape and a press outside ask first when something would be lost**, which amends 0044 for this form: it is longer
+  than those of an account or a category. The form is compared with what it was when it appeared: erasing what was typed
+  leaves nothing to lose. "Cancel" asks nothing: it says what it does.
+
 ## Alternatives considered
 
 - **A green or red background for the whole line**: most operations are expenses, so that the list is red from top to bottom,
@@ -57,8 +75,15 @@ own screens.
 - **A message for an address with a wrong filter**: only a link written by hand has one.
 - **The filters always open**: four fields between the button of the page and the list, for an occasional use.
 
+- **A line at the top of the list instead of a dialog**: quicker to reach, but it has no place for a split nor for a
+  problem, and does not fit on a phone.
+- **"Save and add another one" beside "Save"**: Enter can only do one of the two, and a series needs it for the other.
+- **Asking in every dialog**: a name is typed again in a second.
+
 ## Consequences
 
+- `FormDialog` is for a form that is long to fill in again, `Dialog` for the others.
+- After each operation of a series, every page of the list that was read is read again before the next one can be typed.
 - `Combobox`, `Select` and `DatePicker` have two uses: in a form that sends them, or with a `value` that the page keeps. A
   date is then told once it is complete, not at each key: `1` is a day too, on the way to `12/03`.
 - The loader of the page does not depend on the filters (`loaderDeps`): when the next list is slow, the router would replace the

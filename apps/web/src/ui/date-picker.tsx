@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import { CalendarIcon } from 'lucide-react';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatDate } from '../i18n/format-date';
@@ -24,6 +24,8 @@ interface DatePickerProps {
   readonly onChange?: (day: string | undefined) => void;
   /** Today, which is also the last day that can be typed or chosen. */
   readonly today: string;
+  /** The field, for a caller that gives it the focus. */
+  readonly inputRef?: RefObject<HTMLInputElement | null> | undefined;
   readonly 'aria-invalid'?: boolean;
   readonly 'aria-describedby'?: string | undefined;
 }
@@ -38,6 +40,7 @@ export function DatePicker({
   value,
   onChange,
   today,
+  inputRef,
   ...input
 }: DatePickerProps) {
   const { t } = useTranslation();
@@ -53,7 +56,8 @@ export function DatePicker({
     setDay(value);
     setTyped(undefined);
   }
-  const field = useRef<HTMLInputElement>(null);
+  const ownRef = useRef<HTMLInputElement>(null);
+  const field = inputRef ?? ownRef;
   const reachedDay = useRef<HTMLButtonElement>(null);
   /** Whether the press that is in progress is the one that enters the field. */
   const isEntering = useRef(false);

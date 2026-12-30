@@ -59,6 +59,7 @@ export { MEMBER_ROLES, meResponseSchema } from './me.js';
 export type { MemberRole, MeResponse } from './me.js';
 export { amountSchema, moneySchema, nonZeroAmountSchema } from './money.js';
 export { NAME_LENGTH } from './name.js';
+export { LABEL_LENGTH, NOTE_MAX_LENGTH } from './operation-text.js';
 export {
   operationResponseSchema,
   operationsQuerySchema,

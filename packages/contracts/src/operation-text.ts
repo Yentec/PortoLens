@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 /** In characters, without the spaces around the label. */
-const LABEL_LENGTH = { min: 1, max: 200 } as const;
+export const LABEL_LENGTH = { min: 1, max: 200 } as const;
 
 /** Fifty lines with a note each must fit in the 100 kB that the API reads (ADR 0045). */
-const NOTE_MAX_LENGTH = 500;
+export const NOTE_MAX_LENGTH = 500;
 
 /** What an operation is about, as its user writes it, without the spaces around it (ADR 0045). */
 export const labelSchema = z

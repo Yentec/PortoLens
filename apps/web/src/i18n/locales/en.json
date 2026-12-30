@@ -86,7 +86,11 @@
     "cancel": "Cancel",
     "change": "Change",
     "actions": "Actions",
-    "actionsFor": "Actions for {{name}}"
+    "actionsFor": "Actions for {{name}}",
+    "leave": "Leave without saving?",
+    "notSaved": "What you typed is not saved.",
+    "stayInIt": "Keep typing",
+    "leaveIt": "Leave"
   },
   "search": {
     "clear": "Clear the search"
@@ -178,6 +182,28 @@
     "empty": "No operation yet. Add an account first: its opening balance will be the first one.",
     "toAccounts": "Go to the accounts",
     "showMore": "Show more"
+  },
+  "operation": {
+    "add": "Add an operation",
+    "direction": "Direction",
+    "expense": "Expense",
+    "income": "Income",
+    "account": "Account",
+    "accountExpected": "Choose an account.",
+    "date": "Date",
+    "dateExpected": "A date like 12/28/2026, today at the latest.",
+    "amount": "Amount, in euros",
+    "amountExpected": "An amount such as 45.90, other than zero.",
+    "label": "Label",
+    "labelExpected": "Enter a label of {{min}} to {{max}} characters.",
+    "category": "Category",
+    "categoryExpected": "Choose a category.",
+    "more": "Fixed charge, note",
+    "isFixed": "Fixed charge: comes back regularly, like a rent",
+    "note": "Note (optional)",
+    "noteExpected": "Enter a note of {{max}} characters at most.",
+    "addAnother": "Add another one",
+    "added": "“{{label}}” has been added: {{amount}}"
   },
   "categories": {
     "title": "Categories",
