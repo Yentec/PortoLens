@@ -1,5 +1,6 @@
 import { readAmount } from '../../forms/read-amount';
-import type { Direction } from './operation-request';
+
+export type Direction = 'EXPENSE' | 'INCOME';
 
 /** The sign of the keyboard, or the one of a text processor. */
 const SIGN = /^\s*([-+\u2212])/;

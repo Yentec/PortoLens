@@ -215,7 +215,17 @@
     "note": "Note (facultative)",
     "noteExpected": "Saisissez une note de {{max}} caractères au plus.",
     "addAnother": "En ajouter une autre",
-    "added": "« {{label}} » est ajoutée : {{amount}}"
+    "added": "« {{label}} » est ajoutée : {{amount}}",
+    "change": "Modifier l’opération",
+    "changeOf": "Modifier « {{label}} »",
+    "changed": "« {{label}} » est enregistrée.",
+    "currentState": "Valeur actuelle : {{state}}. Enregistrez de nouveau pour la remplacer.",
+    "nowVoided": "Elle est maintenant annulée, et ne peut plus être modifiée.",
+    "void": "Annuler l’opération",
+    "voidTitle": "Annuler cette opération ?",
+    "voidWarning": "« {{label}} », {{amount}}, ne comptera plus dans le solde. Elle reste dans l’historique. C’est définitif.",
+    "keep": "La garder",
+    "hasBeenVoided": "« {{label}} » est annulée."
   },
   "categories": {
     "title": "Catégories",

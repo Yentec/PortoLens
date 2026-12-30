@@ -33,8 +33,9 @@ paths:
 - Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state
   after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`,
   rendered only while it is open; a long one in a `<FormDialog>`, which asks before it loses what was typed (ADR 0048).
-  `ConfirmDialog` asks before what cannot be undone. `useOutcome` says what was done, for three seconds: never a problem, which has an
-  `Alert`. When a success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of
+  `ConfirmDialog` asks before what cannot be undone, and shows why it failed (`problem`). `LineButton` makes a button of a
+  whole line of a list: the line is `relative`, as are its other buttons. `useOutcome` says what was done, for three
+  seconds: never a problem, which has an `Alert`. When a success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of
   `mutate` are not called.
 - After a request that opens or closes a session, call `useChangeSession`: it empties the cache,
   then opens a page, or stays on the current one without an argument.
@@ -98,5 +99,7 @@ paths:
   what was typed is lost.
 - Base UI moves the focus into a dialog a moment after it opens: a test waits for it (`waitFor`). Behind an open
   dialog, the page is hidden from `getByRole`, as it is from a screen reader (`hidden: true` to look there).
+- A `relative` element is drawn over a `fixed` one that comes before it in the page, and takes its presses: the bar at the
+  bottom of a phone has a `z-10` for that. jsdom does not show it.
 - jsdom selects no text by itself: what a press or a key leaves selected in a field is only seen in a real browser.
 - Vitest empties the style sheets, `?raw` included, unless `css.include` names them (`vitest.config.ts`).

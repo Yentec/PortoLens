@@ -18,12 +18,14 @@ import { accountsQuery } from '../accounts/accounts-query';
 import { categoriesQuery } from '../categories/categories-query';
 import { separateArchived } from '../workspace/separate-archived';
 import { useToday } from '../workspace/use-today';
+import { ChangeOperationDialog } from './change-operation-dialog';
 import { NewOperationDialog } from './new-operation-dialog';
 import { countFilters } from './operation-filters';
 import { OperationFiltersPanel } from './operation-filters-panel';
-import { OperationList } from './operation-list';
+import { type ListedTransaction, OperationList } from './operation-list';
 import { operationsQuery } from './operations-query';
 import { useSettled } from './use-settled';
+import { VoidOperationDialog } from './void-operation-dialog';
 
 const route = getRouteApi('/signed-in/workspaces/$workspaceId/operations');
 
@@ -79,6 +81,8 @@ export function OperationsPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [isSeries, setIsSeries] = useState(false);
   const [lastAccountId, setLastAccountId] = useState<string>();
+  const [changing, setChanging] = useState<ListedTransaction>();
+  const [voiding, setVoiding] = useState<ListedTransaction>();
   const { outcome, tell } = useOutcome();
   // An investment account has transfers only (ADR 0007).
   const openAccounts = separateArchived(accounts.items).current.filter(
@@ -157,6 +161,8 @@ export function OperationsPage() {
                 today={today}
                 names={names}
                 isAccountShown={filters.accountId === undefined}
+                onChange={setChanging}
+                onVoid={setVoiding}
               />
             ) : (
               <p className="p-4 text-muted-foreground">
@@ -211,6 +217,7 @@ export function OperationsPage() {
           workspaceId={workspaceId}
           accounts={openAccounts}
           categories={categories.items}
+          names={names}
           today={today}
           accountId={startAccount.id}
           isSeries={isSeries}
@@ -225,6 +232,37 @@ export function OperationsPage() {
               setIsAdding(false);
               tell(addedText(added));
             }
+          }}
+        />
+      )}
+      {changing !== undefined && (
+        <ChangeOperationDialog
+          workspaceId={workspaceId}
+          operation={changing}
+          accounts={openAccounts}
+          categories={categories.items}
+          names={names}
+          today={today}
+          onClose={() => {
+            setChanging(undefined);
+          }}
+          onSaved={({ label }) => {
+            setChanging(undefined);
+            tell(t('operation.changed', { label }));
+          }}
+        />
+      )}
+      {voiding !== undefined && (
+        <VoidOperationDialog
+          workspaceId={workspaceId}
+          operation={voiding}
+          onClose={() => {
+            setVoiding(undefined);
+          }}
+          onVoided={(label) => {
+            // The user may have left this question before the answer, and be reading another one.
+            setVoiding((asked) => (asked === voiding ? undefined : asked));
+            tell(t('operation.hasBeenVoided', { label }));
           }}
         />
       )}

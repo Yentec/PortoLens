@@ -215,7 +215,17 @@
     "note": "Note (optional)",
     "noteExpected": "Enter a note of {{max}} characters at most.",
     "addAnother": "Add another one",
-    "added": "“{{label}}” has been added: {{amount}}"
+    "added": "“{{label}}” has been added: {{amount}}",
+    "change": "Change the operation",
+    "changeOf": "Change “{{label}}”",
+    "changed": "“{{label}}” has been saved.",
+    "currentState": "It is now: {{state}}. Save again to replace it.",
+    "nowVoided": "It is voided now, and can no longer be changed.",
+    "void": "Void the operation",
+    "voidTitle": "Void this operation?",
+    "voidWarning": "“{{label}}”, {{amount}}, will no longer count in the balance. It stays in the history. This is final.",
+    "keep": "Keep it",
+    "hasBeenVoided": "“{{label}}” is voided."
   },
   "categories": {
     "title": "Categories",

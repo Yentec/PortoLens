@@ -10,9 +10,8 @@ import { Button } from '../../ui/button';
 import { Combobox } from '../../ui/combobox';
 import { Input } from '../../ui/input';
 import type { SelectOption } from '../../ui/select';
-import { lineAmount } from './movement-amount';
+import { type Direction, lineAmount } from './movement-amount';
 import { type Line, restOf, withNewLine } from './operation-lines';
-import type { Direction } from './operation-request';
 
 interface SplitFieldsProps {
   /** Two at least. */
@@ -22,6 +21,18 @@ interface SplitFieldsProps {
   readonly total: string | undefined;
   readonly direction: Direction;
   readonly categoryOptions: readonly SelectOption[];
+  /** When a button has just split the amount: it has gone, with the focus. */
+  readonly takesFocus: boolean;
+}
+
+/** What the API knows of a line, and that nothing on the screen changes. */
+export function LineIdentity({ line, index }: { readonly line: Line; readonly index: number }) {
+  return (
+    <>
+      {line.id !== undefined && <input type="hidden" name={`lines.${index}.id`} value={line.id} />}
+      <input type="hidden" name={`lines.${index}.note`} value={line.note ?? ''} />
+    </>
+  );
 }
 
 /** An amount in several categories, with what is left to split (ADR 0048). Nothing is filled without a word. */
@@ -31,6 +42,7 @@ export function SplitFields({
   total,
   direction,
   categoryOptions,
+  takesFocus,
 }: SplitFieldsProps) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -63,10 +75,17 @@ export function SplitFields({
       next.current = undefined;
     }
   }, [lines]);
-  // The button that split the amount has gone.
-  const start = useRef(lines[0]?.categoryId === '' ? categoryOf(lines[0]) : amountOf(lines[0]));
+  const start = useRef(
+    takesFocus
+      ? lines[0]?.categoryId === ''
+        ? categoryOf(lines[0])
+        : amountOf(lines[0])
+      : undefined,
+  );
   useEffect(() => {
-    document.getElementById(start.current)?.focus();
+    if (start.current !== undefined) {
+      document.getElementById(start.current)?.focus();
+    }
   }, []);
 
   function change(changed: Line): void {
@@ -122,7 +141,7 @@ export function SplitFields({
               name={`lines.${index}.amount`}
               value={lineAmount(line.amount, direction) ?? ''}
             />
-            <input type="hidden" name={`lines.${index}.note`} value="" />
+            <LineIdentity line={line} index={index} />
             <Button
               variant="ghost"
               aria-label={t('operation.removeLine', { number })}

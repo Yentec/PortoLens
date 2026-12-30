@@ -10,8 +10,8 @@ and entered. Entering an operation is what one does every day: it has to stay as
 
 The developer tried the choices below on a model made with our own components, before the code.
 
-This ADR covers the list, the entry and the split of an amount. The corrections and the page of an account come with
-their own screens.
+This ADR covers the list, the entry, the split of an amount and the corrections. The page of an account comes with its own
+screen.
 
 ## Decision
 
@@ -75,6 +75,31 @@ their own screens.
   until it adds up. The API keeps the rule; the form only says it sooner.
 - The lines stay in the order in which they were added. A note on a line exists in the API only.
 
+### Correction
+
+- **A press anywhere on a line opens its operation, in the form that added it.** Three dots at the end of the line offer the
+  same, and to void it. An opening has neither: it is corrected with its account (0041). Nor has a voided operation (`O7`).
+- "Fixed charge" and the note are unfolded when the operation has one. A split shows its lines at once, and the focus still
+  starts on the date.
+- **What the screen does not show is sent back as it was**: the identifier of each line, and its note. A line that is added
+  has no identifier, and one that is removed is left out (0045). A note of several lines, which only the API can write,
+  becomes one line.
+- **An archived account or category stays in the form of the operation that has it**, marked as archived. The others are not
+  offered (`K3`).
+- **After a conflict, what was typed stays, with the current state under it** (0043). Saving again replaces that state. A line
+  that someone else removed is then sent as a new one.
+- **The operation is read again by itself after a write.** The list may no longer have it, because of a filter, of its new
+  date or of a page that was not read: the dialog would lose its version, or close on what is being typed.
+
+### Voiding
+
+- **A question comes first**, with the label and the amount: the operation no longer counts in the balance, stays in the
+  history, and this is final (0045). The buttons are "Void the operation" and "Keep it", never "Cancel": in French, it is
+  also the word for voiding.
+- The list then leaves it out, unless the filter asks for the voided ones (0046).
+- **A refusal is shown in the question**, which stays open. After a conflict, it shows what the operation has become before
+  the user confirms again.
+
 ## Alternatives considered
 
 - **A green or red background for the whole line**: most operations are expenses, so that the list is red from top to bottom,
@@ -92,6 +117,10 @@ their own screens.
 - **Asking in every dialog**: a name is typed again in a second.
 - **The last line that takes the rest by itself**: it would also hide a mistake in another line.
 - **Lines from the start, for every operation**: two more fields for a coffee.
+- **A page for each operation**: one would lose one's place in the list, for a form that fits in a dialog.
+- **Undoing a voiding from its message, instead of a question**: the API has nothing that restores an operation (0045).
+- **The version that the list has, for the dialog**: a second save after a conflict would be refused for ever once the
+  operation has left the list.
 
 ## Consequences
 
@@ -99,6 +128,7 @@ their own screens.
 - After each operation of a series, every page of the list that was read is read again before the next one can be typed.
 - `Combobox`, `Select` and `DatePicker` have two uses: in a form that sends them, or with a `value` that the page keeps. A
   date is then told once it is complete, not at each key: `1` is a day too, on the way to `12/03`.
+- Saving or voiding an operation reads it once more, besides the pages of the list.
 - The loader of the page does not depend on the filters (`loaderDeps`): when the next list is slow, the router would replace the
   page, and the field that has the focus with it.
 - After many "Show more", a write is as slow as reading all these pages again: to measure with real use.

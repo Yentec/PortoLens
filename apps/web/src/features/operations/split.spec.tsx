@@ -245,6 +245,7 @@ describe('split of an operation (ADR 0048)', () => {
         total="84.20"
         direction="EXPENSE"
         categoryOptions={[]}
+        takesFocus={false}
       />,
     );
 

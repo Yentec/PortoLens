@@ -19,6 +19,8 @@ interface NewOperationDialogProps {
   /** Those that accept an operation. */
   readonly accounts: readonly AccountResponse[];
   readonly categories: readonly CategoryResponse[];
+  /** The names of the accounts and of the categories, by identifier. */
+  readonly names: ReadonlyMap<string, string>;
   readonly today: string;
   /** The account that is chosen from the start. */
   readonly accountId: string;

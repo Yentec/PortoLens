@@ -56,7 +56,8 @@ export function WorkspaceLayout() {
         </div>
         <nav
           aria-labelledby={`${id}-name`}
-          className="fixed inset-x-0 bottom-0 flex border-t border-border sidebar md:static md:grid md:gap-1 md:border-t-0"
+          // Over the page, whose lines may be positioned: `#root` keeps it under the dialogs.
+          className="fixed inset-x-0 bottom-0 z-10 flex border-t border-border sidebar md:static md:grid md:gap-1 md:border-t-0"
         >
           {PAGES.map(({ to, label, Icon }) => (
             <Link

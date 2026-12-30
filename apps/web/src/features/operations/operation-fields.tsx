@@ -3,6 +3,7 @@ import {
   type CategoryResponse,
   LABEL_LENGTH,
   NOTE_MAX_LENGTH,
+  type TransactionResponse,
 } from '@portolens/contracts';
 import { SplitIcon } from 'lucide-react';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,21 +13,29 @@ import { DateField } from '../../forms/date-field';
 import { Field } from '../../forms/field';
 import { SelectField } from '../../forms/select-field';
 import { TextField } from '../../forms/text-field';
+import { useLanguage } from '../../i18n/use-language';
 import { Button } from '../../ui/button';
 import { Checkbox } from '../../ui/checkbox';
 import { Combobox } from '../../ui/combobox';
 import { Input } from '../../ui/input';
 import { SegmentedChoice } from '../../ui/segmented-choice';
-import { separateSign, signedAmount } from './movement-amount';
-import { type Line, ONE_LINE, withNewLine } from './operation-lines';
-import { type Direction, DIRECTION } from './operation-request';
-import { SplitFields } from './split-fields';
+import { type Direction, separateSign, signedAmount } from './movement-amount';
+import { type Line, linesOf, ONE_LINE, typedAmount, withNewLine } from './operation-lines';
+import { DIRECTION } from './operation-request';
+import { LineIdentity, SplitFields } from './split-fields';
 
 interface OperationFieldsProps {
+  /**
+   * The one to change, as it is now. The fields keep what they had when they appeared: someone else may change it in the
+   * meantime.
+   */
+  readonly operation?: TransactionResponse;
   /** Those that accept an operation. */
   readonly accounts: readonly AccountResponse[];
-  /** All of them: the archived ones cannot be chosen. */
+  /** All of them: the archived ones cannot be chosen, except those that the operation has. */
   readonly categories: readonly CategoryResponse[];
+  /** The names of the accounts and of the categories, by identifier. */
+  readonly names: ReadonlyMap<string, string>;
   readonly today: string;
   readonly accountId: string;
   readonly date: string;
@@ -35,17 +44,32 @@ interface OperationFieldsProps {
 
 /** What one says about an operation (ADR 0048), named after the properties of its request. */
 export function OperationFields({
+  operation,
   accounts,
   categories,
+  names,
   today,
   accountId,
   date,
   dateRef,
 }: OperationFieldsProps) {
   const { t } = useTranslation();
-  const [direction, setDirection] = useState<Direction>('EXPENSE');
-  const [amount, setAmount] = useState('');
-  const [lines, setLines] = useState<readonly Line[]>(ONE_LINE);
+  const language = useLanguage();
+  const [start] = useState(operation);
+  const [direction, setDirection] = useState<Direction>(
+    start === undefined || start.amount.amount.startsWith('-') ? 'EXPENSE' : 'INCOME',
+  );
+  const [amount, setAmount] = useState(() =>
+    start === undefined ? '' : typedAmount(start.amount, direction, language),
+  );
+  const [ownLines, setLines] = useState(() =>
+    start === undefined ? ONE_LINE : linesOf(start, direction, language),
+  );
+  const [firstLines] = useState(ownLines);
+  // Someone else may have removed a line in the meantime: it is sent as a new one.
+  const lines: readonly Line[] = ownLines.map((line) =>
+    operation?.lines.some(({ id }) => id === line.id) ? line : { ...line, id: undefined },
+  );
   const onlyLine = lines.length === 1 ? lines[0] : undefined;
   // The button that removed the last line but one has gone.
   const isSplit = lines.length > 1;
@@ -59,16 +83,32 @@ export function OperationFields({
   }, [isSplit]);
 
   const signed = signedAmount(amount, direction) ?? '';
-  const names = new Map(accounts.map(({ id, name }) => [id, name]));
+  // An archived account keeps its operations: it is there for them only.
+  const startAccountId = start?.accountId ?? accountId;
+  const accountIds = [...new Set([...accounts.map(({ id }) => id), startAccountId])];
+  const nameOfAccount = (id: string) => {
+    const name = names.get(id) ?? '';
+    return accounts.some((account) => account.id === id)
+      ? name
+      : t('operations.archivedAccount', { name });
+  };
 
   const categoryOptions = useMemo(
     () =>
       (['EXPENSE', 'INCOME'] as const).flatMap((kind) =>
         categories
-          .filter((category) => category.kind === kind && category.archivedAt === null)
-          .map(({ id, name }) => ({ value: id, label: name, group: t(`categories.kind.${kind}`) })),
+          .filter(
+            ({ id, kind: ofTheCategory, archivedAt }) =>
+              ofTheCategory === kind &&
+              (archivedAt === null || start?.lines.some(({ categoryId }) => categoryId === id)),
+          )
+          .map(({ id, name, archivedAt }) => ({
+            value: id,
+            label: archivedAt === null ? name : t('operations.archivedCategory', { name }),
+            group: t(`categories.kind.${kind}`),
+          })),
       ),
-    [categories, t],
+    [categories, start, t],
   );
 
   function typeAmount(typed: string): void {
@@ -93,9 +133,9 @@ export function OperationFields({
       />
       <SelectField
         name="accountId"
-        options={[...names.keys()]}
-        labelOf={(id) => names.get(id) ?? ''}
-        defaultValue={accountId}
+        options={accountIds}
+        labelOf={nameOfAccount}
+        defaultValue={startAccountId}
         label={t('operation.account')}
         expected={t('operation.accountExpected')}
       />
@@ -103,7 +143,7 @@ export function OperationFields({
         <DateField
           name="date"
           today={today}
-          defaultValue={date}
+          defaultValue={start?.date ?? date}
           inputRef={dateRef}
           label={t('operation.date')}
           expected={t('operation.dateExpected')}
@@ -128,6 +168,7 @@ export function OperationFields({
       <TextField
         name="label"
         autoComplete="off"
+        defaultValue={start?.label}
         maxLength={LABEL_LENGTH.max}
         label={t('operation.label')}
         expected={t('operation.labelExpected', LABEL_LENGTH)}
@@ -139,6 +180,8 @@ export function OperationFields({
           total={signedAmount(amount, 'INCOME')}
           direction={direction}
           categoryOptions={categoryOptions}
+          // Not in front of the date, when the operation to change is split already.
+          takesFocus={ownLines !== firstLines}
         />
       ) : (
         <div ref={category}>
@@ -160,7 +203,7 @@ export function OperationFields({
           </Field>
           {/* It has all of the amount. */}
           <input type="hidden" name="lines.0.amount" value={signed} />
-          <input type="hidden" name="lines.0.note" value="" />
+          <LineIdentity line={onlyLine} index={0} />
           <div className="-ms-2 mt-1">
             <Button
               variant="ghost"
@@ -174,15 +217,17 @@ export function OperationFields({
           </div>
         </div>
       )}
-      <details>
+      <details open={start !== undefined && (start.isFixed || start.note !== null)}>
         <summary className="w-fit cursor-pointer text-sm text-link">{t('operation.more')}</summary>
         <div className="mt-3 grid gap-3">
-          <Checkbox name="isFixed" defaultChecked={false}>
+          <Checkbox name="isFixed" defaultChecked={start?.isFixed ?? false}>
             {t('operation.isFixed')}
           </Checkbox>
           <TextField
             name="note"
             autoComplete="off"
+            // The API accepts several lines, which this field would stick together.
+            defaultValue={start?.note?.replaceAll(/\s*\n\s*/g, ' ')}
             maxLength={NOTE_MAX_LENGTH}
             label={t('operation.note')}
             expected={t('operation.noteExpected', { max: NOTE_MAX_LENGTH })}
