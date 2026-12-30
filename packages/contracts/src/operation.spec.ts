@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { operationResponseSchema } from './operation.js';
+import {
+  operationResponseSchema,
+  operationsQuerySchema,
+  operationsResponseSchema,
+} from './operation.js';
 
 const ID = '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10';
 
@@ -34,5 +38,62 @@ describe('operationResponseSchema (ADR 0045)', () => {
       false,
     );
     expect(operationResponseSchema.safeParse({ ...OPENING, type: 'TRANSFER' }).success).toBe(false);
+  });
+});
+
+describe('operationsQuerySchema (ADR 0046)', () => {
+  it('gives a first page of 50, without the voided operations, when nothing is asked for', () => {
+    expect(operationsQuerySchema.parse({})).toEqual({ voided: false, limit: 50 });
+  });
+
+  it('reads every filter from its text', () => {
+    const query = { accountId: ID, categoryId: ID, from: '2026-10-01', to: '2026-10-31' };
+
+    expect(
+      operationsQuerySchema.parse({ ...query, voided: 'true', limit: '100', cursor: 'abc' }),
+    ).toEqual({ ...query, voided: true, limit: 100, cursor: 'abc' });
+    expect(operationsQuerySchema.parse({ voided: 'false', limit: '1' })).toEqual({
+      voided: false,
+      limit: 1,
+    });
+  });
+
+  it('accepts a period of one day, and one without a beginning or an end', () => {
+    const day = '2026-10-01';
+
+    for (const period of [{ from: day, to: day }, { from: day }, { to: day }]) {
+      expect(operationsQuerySchema.parse(period)).toMatchObject(period);
+    }
+  });
+
+  it('refuses a period that ends before it begins, at its end', () => {
+    const { error } = operationsQuerySchema.safeParse({ from: '2026-10-02', to: '2026-10-01' });
+
+    expect(error?.issues.map(({ path }) => path)).toEqual([['to']]);
+  });
+
+  it.each([
+    { accountId: 'checking' },
+    { categoryId: '' },
+    { from: '2026-02-30' },
+    { voided: 'yes' },
+    { limit: '0' },
+    { limit: '101' },
+    { limit: '1.5' },
+    { limit: '' },
+    { cursor: 'a'.repeat(201) },
+    { type: 'OPENING' },
+    { accountId: [ID, ID] },
+  ])('refuses %o', (query) => {
+    expect(operationsQuerySchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('operationsResponseSchema (ADR 0046)', () => {
+  it('accepts a page of operations of every type, and the last one', () => {
+    const page = { items: [TRANSACTION, OPENING], nextCursor: 'abc' };
+
+    expect(operationsResponseSchema.parse(page)).toEqual(page);
+    expect(operationsResponseSchema.parse({ items: [], nextCursor: null }).nextCursor).toBeNull();
   });
 });

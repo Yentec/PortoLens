@@ -59,8 +59,12 @@ export { MEMBER_ROLES, meResponseSchema } from './me.js';
 export type { MemberRole, MeResponse } from './me.js';
 export { amountSchema, moneySchema, nonZeroAmountSchema } from './money.js';
 export { NAME_LENGTH } from './name.js';
-export { operationResponseSchema } from './operation.js';
-export type { OperationResponse } from './operation.js';
+export {
+  operationResponseSchema,
+  operationsQuerySchema,
+  operationsResponseSchema,
+} from './operation.js';
+export type { OperationResponse, OperationsResponse } from './operation.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
 export {
