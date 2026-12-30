@@ -14,6 +14,9 @@ export const READ_WORKSPACE = `GET ${PATH}` as const;
 export const READ_ACCOUNTS = `GET ${PATH}/accounts` as const;
 export const READ_CATEGORIES = `GET ${PATH}/categories` as const;
 export const READ_OPERATIONS = `GET ${PATH}/operations` as const;
+/** Those of one account, as its page reads them. */
+export const readOperationsOf = ({ id }: AccountResponse) =>
+  `${READ_OPERATIONS}?accountId=${id}` as const;
 
 /** Invented, like every amount of the tests. */
 export const account = (changes: Partial<AccountResponse> = {}): AccountResponse => ({
@@ -89,4 +92,9 @@ export const ledger = {
   [READ_ACCOUNTS]: () => accountsAnswer(account()),
   [READ_CATEGORIES]: () => categoriesAnswer(category()),
   [READ_OPERATIONS]: () => operationsAnswer([transaction(), opening()]),
+  [readOperationsOf(account())]: () =>
+    operationsAnswer([
+      transaction({ balanceAfter: { amount: '954.10', currency: 'EUR' } }),
+      opening({ balanceAfter: account().opening.balance }),
+    ]),
 };

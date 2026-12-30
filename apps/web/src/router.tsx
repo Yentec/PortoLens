@@ -164,8 +164,18 @@ const accountsRoute = createRoute({
 const accountRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/accounts/$accountId',
-  loader: ({ context, params }) =>
-    loadAccount(context.queryClient, params.workspaceId, params.accountId),
+  // Going back from an account to another one: a dialog that was open was about the former one.
+  remountDeps: ({ params }) => params.accountId,
+  loader: async ({ context: { queryClient }, params: { workspaceId, accountId } }) => {
+    await loadAccount(queryClient, workspaceId, accountId);
+    await Promise.all([
+      queryClient.ensureQueryData(categoriesQuery(workspaceId)),
+      queryClient.infiniteQuery({
+        ...operationsQuery(workspaceId, { accountId }),
+        staleTime: 'static',
+      }),
+    ]);
+  },
   component: AccountPage,
 });
 

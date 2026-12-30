@@ -181,6 +181,7 @@
     "noneFound": "Aucune opération ne correspond.",
     "empty": "Aucune opération pour l’instant. Ajoutez d’abord un compte : son solde de départ sera la première.",
     "toAccounts": "Voir les comptes",
+    "searchAndFilter": "Rechercher et filtrer",
     "showMore": "Afficher plus"
   },
   "operation": {

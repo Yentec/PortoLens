@@ -10,8 +10,7 @@ and entered. Entering an operation is what one does every day: it has to stay as
 
 The developer tried the choices below on a model made with our own components, before the code.
 
-This ADR covers the list, the entry, the split of an amount and the corrections. The page of an account comes with its own
-screen.
+This ADR covers the list, the entry, the split of an amount, the corrections and the operations on the page of an account.
 
 ## Decision
 
@@ -100,6 +99,16 @@ screen.
 - **A refusal is shown in the question**, which stays open. After a conflict, it shows what the operation has become before
   the user confirms again.
 
+### Page of an account
+
+- **It has the operations of the account under its balance**, the same list as the page of the operations: they are opened,
+  corrected and voided from here too. Each line has the balance after it (0046), and not the name of the account.
+- **"Add an operation" starts on this account.** An archived account (`A5`) and an investment account (0007) have no such button,
+  but still show their operations.
+- **Neither search nor filter, but a link to the page that has them**, already on this account. The voided operations are there
+  too, with their filter.
+- Going from the page of an account to another one starts the page again: a dialog that was open was about the former one.
+
 ## Alternatives considered
 
 - **A green or red background for the whole line**: most operations are expenses, so that the list is red from top to bottom,
@@ -117,6 +126,9 @@ screen.
 - **Asking in every dialog**: a name is typed again in a second.
 - **The last line that takes the rest by itself**: it would also hide a mistake in another line.
 - **Lines from the start, for every operation**: two more fields for a coffee.
+- **The search and the filters on the page of an account too**: they are in the address of one page, and the same thing would
+  be in two places.
+- **A few operations only, with a link to the others**: the balances are read from one line to the next.
 - **A page for each operation**: one would lose one's place in the list, for a form that fits in a dialog.
 - **Undoing a voiding from its message, instead of a question**: the API has nothing that restores an operation (0045).
 - **The version that the list has, for the dialog**: a second save after a conflict would be refused for ever once the

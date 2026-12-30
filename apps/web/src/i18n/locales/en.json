@@ -181,6 +181,7 @@
     "noneFound": "No operation matches.",
     "empty": "No operation yet. Add an account first: its opening balance will be the first one.",
     "toAccounts": "Go to the accounts",
+    "searchAndFilter": "Search and filter",
     "showMore": "Show more"
   },
   "operation": {

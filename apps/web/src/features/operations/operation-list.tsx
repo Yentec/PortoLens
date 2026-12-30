@@ -12,10 +12,12 @@ import { LineButton } from '../../ui/line-button';
 type Operation = OperationsResponse['items'][number];
 export type ListedTransaction = Extract<Operation, { type: 'TRANSACTION' }>;
 
-interface OperationListProps {
+export interface OperationListProps {
   /** In the order of the API: the most recent day first. */
   readonly operations: readonly Operation[];
   readonly today: string;
+  /** The days are under the heading of the page, or under one of its sections. */
+  readonly dayHeading: 'h2' | 'h3';
   /** The names of the accounts and of the categories, by identifier. */
   readonly names: ReadonlyMap<string, string>;
   /** Not in the list of one account, whose name is the same on every line. */
@@ -25,20 +27,25 @@ interface OperationListProps {
 }
 
 /** The operations, day by day. */
-export function OperationList({ operations, today, ...line }: OperationListProps) {
+export function OperationList({
+  operations,
+  today,
+  dayHeading: DayHeading,
+  ...line
+}: OperationListProps) {
   const language = useLanguage();
   const days = Map.groupBy(operations, ({ date }) => date);
 
   return [...days].map(([day, ofTheDay]) => (
     <section key={day} className="not-first:border-t not-first:border-border">
-      <h2 className="border-b border-border bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground first-letter:uppercase">
+      <DayHeading className="border-b border-border bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground first-letter:uppercase">
         {formatDate(day, language, {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
           ...(day.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
         })}
-      </h2>
+      </DayHeading>
       <ul className="divide-y divide-border">
         {ofTheDay.map((operation) => (
           <OperationLine key={operation.id} operation={operation} {...line} />
@@ -54,7 +61,9 @@ function OperationLine({
   isAccountShown,
   onChange,
   onVoid,
-}: Omit<OperationListProps, 'operations' | 'today'> & { readonly operation: Operation }) {
+}: Omit<OperationListProps, 'operations' | 'today' | 'dayHeading'> & {
+  readonly operation: Operation;
+}) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { accountId, amount, balanceAfter } = operation;
