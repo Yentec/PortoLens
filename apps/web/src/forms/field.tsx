@@ -33,7 +33,7 @@ export function Field({ name, label, expected, isRule = false, children }: Field
 
   return (
     <div className="grid gap-1.5">
-      <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       {children({

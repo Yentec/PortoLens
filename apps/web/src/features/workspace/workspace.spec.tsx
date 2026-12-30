@@ -51,7 +51,8 @@ describe('workspace creation page (ADR 0036)', () => {
 
     await openCreation();
 
-    expect(field('Time zone').value).toBe('America/New_York');
+    // In summer, its clocks are one hour closer.
+    expect(field('Time zone').value).toMatch(/^America\/New_York \(UTC-[45]\)$/);
     expect(descriptionOf('Time zone')).toBe(
       'Choose the one of the place where you live: it tells when your days start and end.',
     );

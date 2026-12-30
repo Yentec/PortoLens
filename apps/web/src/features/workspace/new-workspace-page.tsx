@@ -14,12 +14,16 @@ import { TextField } from '../../forms/text-field';
 import { useLanguage } from '../../i18n/use-language';
 import { Page } from '../../layout/page';
 import { meQuery } from '../session/me-query';
-import { timeZones } from './time-zones';
+import { timeZones, utcOffset } from './time-zones';
 
 /** Once: the list keeps the same options for as long as the page is there. */
 function timeZoneOptions() {
   const { names, detected } = timeZones();
-  return { options: names.map((name) => ({ value: name, label: name })), detected };
+  const now = new Date();
+  return {
+    options: names.map((name) => ({ value: name, label: `${name} (${utcOffset(name, now)})` })),
+    detected,
+  };
 }
 
 export function NewWorkspacePage() {

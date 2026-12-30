@@ -1,6 +1,8 @@
 /**
  * Whether each word of a search begins a word of the text, in any order, without case nor accents (ADR 0047):
  * `sante ep` finds "Épargne santé", and `new york` finds `America/New_York`.
+ *
+ * A plus sign before a digit is a part of its word: `utc-5` would otherwise find `UTC+5` as well.
  */
 export function matchesSearch(text: string, search: string): boolean {
   const words = wordsOf(text);
@@ -20,6 +22,6 @@ function wordsOf(text: string): string[] {
     .toLowerCase()
     .replaceAll('œ', 'oe')
     .replaceAll('æ', 'ae')
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(/(?:(?!\+\d)[^\p{L}\p{N}])+/u)
     .filter((word) => word !== '');
 }

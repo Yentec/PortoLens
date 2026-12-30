@@ -26,7 +26,8 @@ paths:
   entry (ADR 0043), never in a parameter of the address.
 - Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`,
   `SelectField`, `ComboboxField`, `DateField`, `PasswordField` and `AmountField` (`src/forms`), each named after a property
-  of the request (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood. Never a form `action`:
+  of the request (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood, `DateField` what
+  `readDate` did, and nothing otherwise. Never a form `action`:
   React empties the fields after it, even when the API has refused them.
 - Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state
   after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`,
@@ -52,7 +53,8 @@ paths:
   page of a workspace joins its `PAGES`, with an icon. What is common to both is in `Settings`. The class `sidebar`
   makes a region dark in the Yentec theme. Nothing outside of a dialog needs a `z-index`: `#root` is isolated.
 - Lists and dates (ADR 0044): `Select` and `DatePicker` (`src/ui`), never `<select>` nor `<input type="date">`, whose
-  list and calendar cannot take our look. The label of a list is tied with `htmlFor`, never around it.
+  list and calendar cannot take our look. A date is typed too (ADR 0047): `type` in a test, or `press('Choose a date')`
+  for the calendar. The label of a list is tied with `htmlFor`, never around it.
 - List with a search (ADR 0047): `Combobox` for a choice among many, `Select` for a few values. Its options are the
   same array from one render to the next. In a test, `type` then `typeKey('Enter')`.
 - Themes (ADR 0044): `AppearanceSwitcher` changes `data-theme` and `data-mode` on `<html>`. A new colour is added to

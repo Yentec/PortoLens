@@ -94,7 +94,7 @@ describe('accessibility (ADR 0042)', () => {
     fireEvent.click(field('Theme'));
 
     press('Add an account');
-    fireEvent.click(field('Tracked from'));
+    press('Choose a date');
     await screen.findByRole('grid');
     expect(await accessibilityProblems()).toEqual([]);
   });

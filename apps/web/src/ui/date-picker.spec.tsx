@@ -1,16 +1,16 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import i18next from 'i18next';
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DateField } from '../forms/date-field';
-import { choose, field, press, pressOutside, typeKey } from '../test/screen';
+import { choose, field, press, pressOutside, type, typeKey } from '../test/screen';
 import { Dialog } from './dialog';
 
 const TODAY = '2026-12-29';
 
-/** The field in a dialog, as in the forms, with its calendar open. */
-async function openCalendar(defaultValue: string) {
+/** The field in a dialog, as in the forms. */
+async function showField(defaultValue: string) {
   const onClose = vi.fn();
   render(
     <StrictMode>
@@ -30,10 +30,18 @@ async function openCalendar(defaultValue: string) {
   await waitFor(() => {
     expect(document.activeElement).toBe(field('Day'));
   });
-  fireEvent.click(field('Day'));
-  await waitFor(() => {
+  return onClose;
+}
+
+const calendarIsReached = () =>
+  waitFor(() => {
     expect(document.activeElement?.closest('table')).toBeTruthy();
   });
+
+async function openCalendar(defaultValue: string) {
+  const onClose = await showField(defaultValue);
+  press('Choose a date');
+  await calendarIsReached();
   return onClose;
 }
 
@@ -42,6 +50,121 @@ const sent = () =>
 const reached = () => document.activeElement?.getAttribute('aria-label');
 const isUnavailable = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled');
+
+/** What is selected in the field: the next key replaces it. */
+const selected = () => {
+  const { value, selectionStart, selectionEnd } = field('Day');
+  return value.slice(selectionStart ?? 0, selectionEnd ?? 0);
+};
+
+describe('typed date (ADR 0047)', () => {
+  it('sends the day that is typed, and writes it in full when the field is left', async () => {
+    await showField('2026-12-15');
+    expect(field('Day').value).toBe('12/15/2026');
+    expect(sent()).toBe('2026-12-15');
+
+    type('Day', '1207');
+
+    // Enter sends the form from the field, without leaving it.
+    expect(sent()).toBe('2026-12-07');
+    expect(field('Day').value).toBe('1207');
+    fireEvent.blur(field('Day'));
+    expect(field('Day').value).toBe('12/07/2026');
+    expect(sent()).toBe('2026-12-07');
+  });
+
+  it.each(['28/12', '12/30', 'soon', ''])(
+    'sends nothing for what is not a day up to today, and leaves it there (%s)',
+    async (text) => {
+      await showField('2026-12-15');
+
+      type('Day', text);
+      fireEvent.blur(field('Day'));
+
+      expect(sent()).toBe('');
+      expect(field('Day').value).toBe(text);
+    },
+  );
+
+  it('is written the other way round when the language changes, and remains the same day', async () => {
+    await showField('2026-12-15');
+    type('Day', '3/5');
+    fireEvent.blur(field('Day'));
+
+    await act(() => i18next.changeLanguage('fr'));
+
+    expect(field('Day').value).toBe('05/03/2026');
+    expect(sent()).toBe('2026-03-05');
+  });
+
+  it('is replaced by what is typed next', async () => {
+    await showField('2026-12-15');
+    expect(selected()).toBe('12/15/2026');
+
+    // The press that enters the field selects it again: the browser has just placed the caret.
+    screen.getByRole('button', { name: 'Choose a date' }).focus();
+    fireEvent.mouseDown(field('Day'));
+    field('Day').focus();
+    field('Day').setSelectionRange(3, 3);
+    fireEvent.click(field('Day'));
+    expect(selected()).toBe('12/15/2026');
+
+    // The next one is there to correct a digit.
+    fireEvent.mouseDown(field('Day'));
+    field('Day').setSelectionRange(3, 3);
+    fireEvent.click(field('Day'));
+    expect(selected()).toBe('');
+  });
+
+  it('opens the calendar with the arrow down, on the day that is typed', async () => {
+    await showField('2026-12-15');
+    type('Day', '3/5');
+
+    // The caret stays where it is.
+    expect(typeKey('ArrowDown')).toBe(false);
+
+    await calendarIsReached();
+    expect(reached()).toBe('Thursday, March 5, 2026');
+    typeKey('Escape');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field('Day'));
+    });
+    expect(sent()).toBe('2026-03-05');
+  });
+
+  it('opens the calendar on today when no day could be read', async () => {
+    await showField('2026-12-15');
+    type('Day', 'soon');
+
+    typeKey('ArrowDown');
+
+    await calendarIsReached();
+    expect(reached()).toBe('Tuesday, December 29, 2026');
+    expect(screen.queryByRole('gridcell', { selected: true })).toBeNull();
+    press('Monday, December 28, 2026');
+    expect(field('Day').value).toBe('12/28/2026');
+    expect(sent()).toBe('2026-12-28');
+  });
+
+  it('does not take the focus from a finger: the keyboard of a phone would open', async () => {
+    await openCalendar('2026-12-15');
+    const day = screen.getByRole('button', { name: 'Monday, December 7, 2026' });
+
+    fireEvent.pointerDown(day, { pointerType: 'touch' });
+    fireEvent.click(day);
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Choose a date' }));
+    });
+    expect(sent()).toBe('2026-12-07');
+  });
+
+  it('is one stop only of the Tab key', async () => {
+    await showField('2026-12-15');
+
+    expect(screen.getByRole('button', { name: 'Choose a date' }).tabIndex).toBe(-1);
+  });
+});
 
 describe('DatePicker (ADR 0044)', () => {
   it('opens on the chosen day, then sends another one', async () => {
@@ -53,8 +176,7 @@ describe('DatePicker (ADR 0044)', () => {
 
     expect(screen.queryByRole('grid')).toBeNull();
     expect(sent()).toBe('2026-12-07');
-    // The label alone would not say which day it is.
-    expect(screen.getByRole('button', { name: 'Day December 7, 2026' })).toBe(field('Day'));
+    expect(field('Day').value).toBe('12/07/2026');
     await waitFor(() => {
       expect(document.activeElement).toBe(field('Day'));
     });
@@ -135,8 +257,9 @@ describe('DatePicker (ADR 0044)', () => {
 
   it('is in French too', async () => {
     await i18next.changeLanguage('fr');
-
-    await openCalendar('2026-12-15');
+    await showField('2026-12-15');
+    typeKey('ArrowDown');
+    await calendarIsReached();
 
     expect(reached()).toBe('mardi 15 décembre 2026');
     expect(field('Mois').textContent).toBe('Décembre');

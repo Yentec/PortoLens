@@ -14,3 +14,14 @@ export function timeZones(): { readonly names: readonly string[]; readonly detec
   const names = new Set([...Intl.supportedValuesOf('timeZone'), detected]);
   return { names: [...names].sort(), detected };
 }
+
+/** What a clock of this time zone shows beside UTC at `instant`: `UTC+1` in Paris in winter, `UTC+2` in summer. */
+export function utcOffset(timeZone: string, instant: Date): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    timeZoneName: 'shortOffset',
+  }).formatToParts(instant);
+  const name = parts.find(({ type }) => type === 'timeZoneName')?.value ?? '';
+  // Some browsers write no number for zero.
+  return name === 'GMT' ? 'UTC+0' : name.replace('GMT', 'UTC');
+}

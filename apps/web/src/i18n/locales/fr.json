@@ -120,7 +120,7 @@
     "kindLabel": "Type",
     "kindExpected": "Il ne pourra plus être modifié ensuite.",
     "openingDate": "Suivi à partir du",
-    "openingDateExpected": "Choisissez une date, aujourd’hui au plus tard.",
+    "openingDateExpected": "Une date comme 28/12/2026, aujourd’hui au plus tard.",
     "openingBalance": "Solde ce jour-là, en euros",
     "openingBalanceExpected": "Un montant comme 1234,56, négatif pour un découvert. Pour un compte d’investissement : le cumul des apports, pas la valeur de marché.",
     "added": "« {{name}} » est ajouté.",

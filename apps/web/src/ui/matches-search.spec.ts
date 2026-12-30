@@ -15,6 +15,9 @@ describe('matchesSearch (ADR 0047)', () => {
     ['Vacances d’été', "d'ete"],
     ['Vacances d’été', 'ete'],
     ['America/New_York', 'new york'],
+    ['Asia/Kathmandu (UTC+5:45)', 'utc+5'],
+    ['America/New_York (UTC-5)', 'utc-5'],
+    ['Courses+sorties', 'sorties'],
     ['Courses', ''],
     ['Courses', '  '],
   ])('finds "%s" with "%s"', (text, search) => {
@@ -26,6 +29,8 @@ describe('matchesSearch (ADR 0047)', () => {
     ['Courses', 's'],
     ['Épargne santé', 'sante courses'],
     ['Courses', 'coursess'],
+    ['Asia/Karachi (UTC+5)', 'utc-5'],
+    ['America/New_York (UTC-5)', 'utc+5'],
     ['Courses', '%'],
   ])('does not find "%s" with "%s"', (text, search) => {
     expect(matchesSearch(text, search)).toBe(false);

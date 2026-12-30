@@ -120,7 +120,7 @@
     "kindLabel": "Kind",
     "kindExpected": "It cannot be changed afterwards.",
     "openingDate": "Tracked from",
-    "openingDateExpected": "Choose a date, today at the latest.",
+    "openingDateExpected": "A date like 12/28/2026, today at the latest.",
     "openingBalance": "Balance on that day, in euros",
     "openingBalanceExpected": "An amount such as 1234.56, below zero for an overdraft. For an investment account: what was paid in, not its market value.",
     "added": "“{{name}}” has been added.",
