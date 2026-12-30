@@ -47,7 +47,13 @@ describe('operationsQuerySchema (ADR 0046)', () => {
   });
 
   it('reads every filter from its text', () => {
-    const query = { accountId: ID, categoryId: ID, from: '2026-10-01', to: '2026-10-31' };
+    const query = {
+      accountId: ID,
+      categoryId: ID,
+      from: '2026-10-01',
+      to: '2026-10-31',
+      search: 'market',
+    };
 
     expect(
       operationsQuerySchema.parse({ ...query, voided: 'true', limit: '100', cursor: 'abc' }),
@@ -81,6 +87,7 @@ describe('operationsQuerySchema (ADR 0046)', () => {
     { limit: '101' },
     { limit: '1.5' },
     { limit: '' },
+    { search: 'a'.repeat(101) },
     { cursor: 'a'.repeat(201) },
     { type: 'OPENING' },
     { accountId: [ID, ID] },
@@ -91,9 +98,21 @@ describe('operationsQuerySchema (ADR 0046)', () => {
 
 describe('operationsResponseSchema (ADR 0046)', () => {
   it('accepts a page of operations of every type, and the last one', () => {
-    const page = { items: [TRANSACTION, OPENING], nextCursor: 'abc' };
+    const page = {
+      items: [
+        { ...TRANSACTION, balanceAfter: null },
+        { ...OPENING, balanceAfter: { amount: '0.00', currency: 'EUR' } },
+      ],
+      nextCursor: 'abc',
+    };
 
     expect(operationsResponseSchema.parse(page)).toEqual(page);
     expect(operationsResponseSchema.parse({ items: [], nextCursor: null }).nextCursor).toBeNull();
+  });
+
+  it.each([TRANSACTION, OPENING])('refuses a $type that does not tell its balance', (operation) => {
+    const page = { items: [operation], nextCursor: null };
+
+    expect(operationsResponseSchema.safeParse(page).success).toBe(false);
   });
 });

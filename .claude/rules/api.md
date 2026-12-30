@@ -63,7 +63,8 @@ paths:
 - Names and lists (ADR 0040): a name is a `nameSchema`. Its use case looks for the name before it writes, to tell
   an archived holder (409, two codes), and the repository turns the violation of the index
   (`violatedIndexOf`) into the same error, for simultaneous requests. A list answers `{ items }`.
-- Operation list (ADR 0046): `{ items, nextCursor }`. Every query that sorts or adds up entries follows its order
+- Operation list (ADR 0046): `{ items, nextCursor }`. A new filter goes outside of the `movement` part of its query,
+  or it would change the balances. Every query that sorts or adds up entries follows its order
   (`date`, the opening first, then the identifier of the operation), and a condition on this order needs a second
   one on the date alone, or PostgreSQL does not use the index.
 - Errors (ADR 0019): business rules throw a `DomainError` subclass (422), or a `ConflictError` one

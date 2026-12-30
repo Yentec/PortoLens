@@ -1,4 +1,4 @@
-import type { CalendarDate } from '@portolens/primitives';
+import type { CalendarDate, Money } from '@portolens/primitives';
 
 import type { Operation } from '../domain/operation.js';
 
@@ -11,6 +11,8 @@ export interface OperationFilter {
   readonly from: CalendarDate | undefined;
   /** The last one, included too. */
   readonly to: CalendarDate | undefined;
+  /** The operations with all these words in their label or their note, whatever their case and accents. */
+  readonly words: readonly string[];
   /** Shows the voided operations among the others. */
   readonly withVoided: boolean;
 }
@@ -25,8 +27,17 @@ export interface OperationPosition {
   readonly id: string;
 }
 
+export interface ListedOperation {
+  readonly operation: Operation;
+  /**
+   * The balance of the account once the operation is counted, whatever the other filters hide. Null in a list
+   * that is not the one of an account, and for a voided operation, which counts in no balance.
+   */
+  readonly balanceAfter: Money | null;
+}
+
 export interface OperationPage {
-  readonly operations: readonly Operation[];
+  readonly items: readonly ListedOperation[];
   /** The place of the last operation of the page, undefined when nothing follows it. */
   readonly end: OperationPosition | undefined;
 }

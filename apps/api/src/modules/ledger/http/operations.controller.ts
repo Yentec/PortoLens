@@ -40,18 +40,22 @@ export class OperationsController {
 
   @Get()
   async list(
-    @Query() { accountId, categoryId, from, to, voided, limit, after }: OperationsQuery,
+    @Query() { accountId, categoryId, from, to, search, voided, limit, after }: OperationsQuery,
   ): Promise<OperationsResponse> {
     const filter = {
       accountId,
       categoryId,
       from: from === undefined ? undefined : CalendarDate.parse(from),
       to: to === undefined ? undefined : CalendarDate.parse(to),
+      words: search?.split(/\s+/).filter((word) => word !== '') ?? [],
       withVoided: voided,
     };
-    const { operations, end } = await this.operations.findPage(filter, limit, after);
+    const { items, end } = await this.operations.findPage(filter, limit, after);
     return {
-      items: operations.map(toOperationResponse),
+      items: items.map(({ operation, balanceAfter }) => ({
+        ...toOperationResponse(operation),
+        balanceAfter: balanceAfter?.toJSON() ?? null,
+      })),
       nextCursor: end === undefined ? null : toCursor(end),
     };
   }

@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { expectProblem } from '../support/expect-problem.js';
 import { startTestApp } from '../support/test-app.js';
 import { testConfig } from '../support/test-config.js';
-import { type Household, householdsOf, marketOf, transactionOf } from './support/household.js';
+import { eur, type Household, householdsOf, marketOf, transactionOf } from './support/household.js';
 import type { WorkspaceOwner } from './support/signed-in-user.js';
 import { useTestDatabase } from './support/test-database.js';
 
@@ -45,8 +45,8 @@ describe('list of the operations (ADR 0046)', () => {
     owner: WorkspaceOwner,
     query: Record<string, string>,
     cursor: string | null = null,
-  ): Promise<OperationResponse[]> {
-    const items: OperationResponse[] = [];
+  ): Promise<OperationsResponse['items']> {
+    const items: OperationsResponse['items'] = [];
     let next = cursor;
     do {
       const page = await list(owner, { ...query, ...(next !== null && { cursor: next }) });
@@ -90,7 +90,10 @@ describe('list of the operations (ADR 0046)', () => {
     expect(nextCursor).toBeNull();
     for (const id of [market, await api.openingIdOf(owner, account.id)]) {
       const response = await api.get(owner, `/operations/${id}`);
-      expect(items.find((item) => item.id === id)).toEqual(response.body);
+      expect(items.find((item) => item.id === id)).toEqual({
+        ...(response.body as object),
+        balanceAfter: null,
+      });
     }
   });
 
@@ -239,7 +242,7 @@ describe('list of the operations (ADR 0046)', () => {
         ['Baker', '2026-10-02'],
         ['Market', '2026-10-03'],
       ]);
-      const voided: unknown = (await api.voidOperation(owner, baker, 1)).body;
+      const voided = transactionOf(await api.voidOperation(owner, baker, 1));
 
       expect(namesOf(await walk(owner, { limit: '1' }))).toEqual([
         'Market',
@@ -248,7 +251,7 @@ describe('list of the operations (ADR 0046)', () => {
       ]);
       const { items } = await list(owner, { voided: 'true' });
       expect(namesOf(items)).toEqual(['Market', 'Baker', 'Doctor', 'an opening']);
-      expect(items[1]).toEqual(voided);
+      expect(items[1]).toEqual({ ...voided, balanceAfter: null });
     });
 
     it('is empty for an account or a category that does not exist', async () => {
@@ -260,7 +263,150 @@ describe('list of the operations (ADR 0046)', () => {
     });
   });
 
+  describe('balance after each operation', () => {
+    const balancesOf = (items: OperationsResponse['items']) =>
+      items.map(({ balanceAfter }) => balanceAfter?.amount ?? null);
+
+    /** Recorded out of order, with a voided operation and one of another account in the middle. */
+    async function recordHistory() {
+      const household = await api.newHousehold();
+      const { owner, account, expenses, income } = household;
+      const savings = await api.openAccount(owner, 'SAVINGS');
+      const add = async (
+        label: string,
+        date: string,
+        amount: string,
+        { accountId = account.id, categoryId = expenses.id } = {},
+      ) => {
+        const lines = [{ categoryId, amount, note: null }];
+        const body = marketOf(household, { accountId, label, date, amount, lines });
+        return transactionOf(await api.record(owner, body));
+      };
+      await add('Market', '2026-10-03', '-45.90');
+      await add('Salary', '2026-10-01', '2000', { categoryId: income.id });
+      const mistake = await add('Mistake', '2026-10-02', '-500');
+      await add('Interest', '2026-10-02', '3', { accountId: savings.id, categoryId: income.id });
+      await add('Baker', '2026-10-03', '-4.10');
+      await add('Doctor', '2026-09-01', '-30');
+      expect((await api.voidOperation(owner, mistake.id, 1)).status).toBe(200);
+      return { owner, account, savings, expenses };
+    }
+
+    it('starts from the opening, and ends at the balance of the account', async () => {
+      const { owner, account, savings } = await recordHistory();
+
+      const { items } = await list(owner, { accountId: account.id });
+
+      expect(namesOf(items)).toEqual(['Baker', 'Market', 'Salary', 'Doctor', 'an opening']);
+      expect(balancesOf(items)).toEqual(['2920.00', '2924.10', '2970.00', '970.00', '1000.00']);
+      expect(items[0]?.balanceAfter).toEqual(eur('2920.00'));
+      expect(await api.balanceOf(owner, account.id)).toBe('2920.00');
+      expect(balancesOf((await list(owner, { accountId: savings.id })).items)).toEqual([
+        '1003.00',
+        '1000.00',
+      ]);
+    });
+
+    it('is the same whatever the page and the other filters', async () => {
+      const { owner, account, expenses } = await recordHistory();
+      const balancesWith = async (query: Record<string, string>) =>
+        balancesOf(await walk(owner, { accountId: account.id, ...query }));
+
+      expect(await balancesWith({ limit: '1' })).toEqual([
+        '2920.00',
+        '2924.10',
+        '2970.00',
+        '970.00',
+        '1000.00',
+      ]);
+      expect(await balancesWith({ categoryId: expenses.id })).toEqual([
+        '2920.00',
+        '2924.10',
+        '970.00',
+      ]);
+      expect(await balancesWith({ from: '2026-10-01', to: '2026-10-02' })).toEqual(['2970.00']);
+      expect(await balancesWith({ search: 'market' })).toEqual(['2924.10']);
+    });
+
+    it('is null for a voided operation, which changes no other balance', async () => {
+      const { owner, account } = await recordHistory();
+
+      const { items } = await list(owner, { accountId: account.id, voided: 'true' });
+
+      expect(namesOf(items).slice(1, 4)).toEqual(['Market', 'Mistake', 'Salary']);
+      expect(balancesOf(items).slice(1, 4)).toEqual(['2924.10', null, '2970.00']);
+    });
+
+    it('is null in a list that is not the one of an account', async () => {
+      const { owner } = await recordHistory();
+
+      const { items } = await list(owner);
+
+      expect(items).toHaveLength(7);
+      expect(new Set(balancesOf(items))).toEqual(new Set([null]));
+    });
+  });
+
+  describe('search', () => {
+    it('finds all the words, in any order, in the label and the note', async () => {
+      const household = await api.newHousehold();
+      const { owner } = household;
+      for (const [label, note] of [
+        ['Épicerie du marché', null],
+        ['Bœuf et légumes', 'Payé avec Zoé'],
+        ['L’eau et le gaz', null],
+        ['SUPERMARCHÉ 100% BIO', null],
+        ['Curriculum vitæ', null],
+      ] as const) {
+        await api.record(owner, marketOf(household, { label, note }));
+      }
+      const found = async (search: string) => namesOf((await list(owner, { search })).items);
+
+      // Without case nor accents, on both sides, and in the middle of a word too.
+      expect(await found('MARCHE')).toEqual(['SUPERMARCHÉ 100% BIO', 'Épicerie du marché']);
+      expect(await found('épicerie')).toEqual(['Épicerie du marché']);
+      expect(await found('e\u0301picerie')).toEqual(['Épicerie du marché']);
+      expect(await found('  marché \u00a0 epicerie ')).toEqual(['Épicerie du marché']);
+      expect(await found('boeuf')).toEqual(['Bœuf et légumes']);
+      expect(await found('BŒUF')).toEqual(['Bœuf et légumes']);
+      expect(await found('VITAE')).toEqual(['Curriculum vitæ']);
+      expect(await found("l'eau")).toEqual(['L’eau et le gaz']);
+      expect(await found('l’eau')).toEqual(['L’eau et le gaz']);
+      expect(await found('zoe legumes')).toEqual(['Bœuf et légumes']);
+      expect(await found('epicerie gaz')).toEqual([]);
+      // These characters mean nothing more than themselves.
+      expect(await found('%')).toEqual(['SUPERMARCHÉ 100% BIO']);
+      expect(await found('_')).toEqual([]);
+      expect(await found('.*')).toEqual([]);
+    });
+
+    it('adds up with the other filters, and follows the pages', async () => {
+      const household = await api.newHousehold();
+      const { owner } = household;
+      const [, voided = ''] = await recordAll(household, [
+        ['Market A', '2026-10-01'],
+        ['Market B', '2026-10-02'],
+        ['Baker', '2026-10-02'],
+        ['Market C', '2026-10-03'],
+      ]);
+      await api.voidOperation(owner, voided, 1);
+      const found = async (query: Record<string, string>) =>
+        namesOf(await walk(owner, { search: 'market', limit: '1', ...query }));
+
+      expect(await found({})).toEqual(['Market C', 'Market A']);
+      expect(await found({ voided: 'true' })).toEqual(['Market C', 'Market B', 'Market A']);
+      expect(await found({ to: '2026-10-02' })).toEqual(['Market A']);
+    });
+
+    it.each(['', '   '])('keeps every operation when it has no word: "%s"', async (search) => {
+      const { owner } = await api.newHousehold();
+
+      expect(namesOf((await list(owner, { search })).items)).toEqual(['an opening']);
+    });
+  });
+
   it.each([
+    ['search', { search: 'a'.repeat(101) }],
     ['cursor', { cursor: 'abc' }],
     ['to', { from: '2026-10-02', to: '2026-10-01' }],
     ['limit', { limit: '101' }],
@@ -286,6 +432,7 @@ describe('list of the operations (ADR 0046)', () => {
     expect(namesOf((await list(other.owner)).items)).toEqual(['an opening']);
     expect((await list(other.owner, { accountId: household.account.id })).items).toEqual([]);
     expect((await list(other.owner, { categoryId: household.expenses.id })).items).toEqual([]);
+    expect((await list(other.owner, { search: 'baker' })).items).toEqual([]);
     const [opening] = await walk(other.owner, {}, nextCursor);
     expect(opening).toHaveProperty('accountId', other.account.id);
   });
