@@ -85,9 +85,10 @@ categories and the day.
 The `PUT` has the body of the creation. A line with its `id` is changed, one without is created, a missing one is
 removed, and the order is the one of the request.
 
-- **The rules of the account and of the date (`A3`, `A4`, `A5`, `O6`) apply only when the movement changes**: the account,
-  the date or the amount. An operation of an archived account can be described or split in another way, which leaves
-  its balance as it is. Otherwise, neither the account that it leaves nor the one that it reaches may be archived.
+- **The rules of the account and of the date (`A3`, `A4`, `A5`, `O6`) apply only when the movement changes**: the
+  account, the date or the amount. An operation of an archived account can be described or split in another way, which
+  leaves its balance as it is. Otherwise, neither the account that it leaves nor the one that it reaches may be
+  archived.
 - **A line keeps the archived category that it had**, even with another amount. `K3` is for a line that is new, or that
   changes its category.
 - **A voided operation no longer changes (`O7`)**: 422 `OPERATION_VOIDED`.
@@ -138,9 +139,9 @@ removed, and the order is the one of the request.
   expense in another category.
 - **Identifiers of new lines given by the client**: a request sent again would be easy to recognise, but 0005 leaves
   them to the API.
-- **A way back from a voiding**: the account may have been archived since, or its opening moved after the operation, which
-  the database accepts although `A4` no longer holds. Every rule would have to be checked again, to save typing one
-  operation. It can be added later: nothing is lost.
+- **A way back from a voiding**: the account may have been archived since, or its opening moved after the operation,
+  which the database accepts although `A4` no longer holds. Every rule would have to be checked again, to save typing
+  one operation. It can be added later: nothing is lost.
 
 ## Consequences
 

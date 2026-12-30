@@ -1,6 +1,7 @@
 # 0040. Categories
 
-- Status: Accepted
+- Status: Accepted, reason of the lock on the categories corrected by [0045](0045-transactions.md): `K2` holds without
+  it, `K3` does not
 - Date: 2026-12-29
 
 ## Context

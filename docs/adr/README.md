@@ -45,11 +45,11 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0037](0037-invariant-identifiers.md)                  | Invariant identifiers                      | Accepted                                       |
 | [0038](0038-entity-versions.md)                        | Entity versions                            | Accepted                                       |
 | [0039](0039-amounts-and-dates-in-contracts.md)         | Amounts and dates in the contracts         | Accepted, earliest date added by 0041          |
-| [0040](0040-categories.md)                             | Categories                                 | Accepted                                       |
+| [0040](0040-categories.md)                             | Categories                                 | Accepted, reason of a lock corrected by 0045   |
 | [0041](0041-accounts.md)                               | Accounts                                   | Accepted                                       |
 | [0042](0042-design-system.md)                          | Design system                              | Accepted, amended by 0044                      |
 | [0043](0043-ledger-screens.md)                         | Screens of the ledger                      | Accepted                                       |
-| [0044](0044-shadcn-components-and-themes.md)           | Components of shadcn/ui, and themes        | Accepted, amended by 0047                      |
+| [0044](0044-shadcn-components-and-themes.md)           | Components of shadcn/ui, and themes        | Accepted, amended by 0047 and 0048             |
 | [0045](0045-transactions.md)                           | Transactions                               | Accepted                                       |
 | [0046](0046-operation-list.md)                         | Operation list                             | Accepted                                       |
 | [0047](0047-typed-fields.md)                           | Fields that are typed                      | Accepted                                       |

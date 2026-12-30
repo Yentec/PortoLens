@@ -7,7 +7,9 @@ paths:
 
 - Pure TypeScript: no NestJS decorators, no Prisma, no HTTP, no `@portolens/contracts`, no Node.js
   built-ins. Allowed: the same module's domain, `@portolens/primitives`, decimal.js.
-- The `Operation` aggregate owns its entries and lines and enforces, before any persistence:
+- An operation is one whole with its entries and its lines. Each type has its own data and its own functions
+  (`transaction.ts`, ADR 0045), which check its shape before any persistence. The transfers come with lot 7, the
+  adjustments with lot 10:
   - `TRANSACTION`: one entry on a cash account, at least one line, sum of lines = entry amount;
   - `TRANSFER`: two entries, distinct accounts, same currency, opposite non-zero amounts,
     credit date ≥ debit date, no lines;

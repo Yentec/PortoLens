@@ -24,19 +24,19 @@ paths:
 - Session (ADR 0036): never handle a 401 in a component. `createApp` empties the cache and opens
   `/sign-in` for every call. That page remembers the one that was asked for, in the state of the history
   entry (ADR 0043), never in a parameter of the address.
-- Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`,
-  `SelectField`, `ComboboxField`, `DateField`, `PasswordField` and `AmountField` (`src/forms`), each named after a property
-  of the request (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood, `DateField` what
-  `readDate` did, and nothing otherwise. In a list of the request, `lines.0.amount`.
-  A `Checkbox` with a `name` sends `true` or `false`. Never a form `action`:
-  React empties the fields after it, even when the API has refused them.
-- Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state
-  after a 412: give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`,
-  rendered only while it is open; a long one in a `<FormDialog>`, which asks before it loses what was typed (ADR 0048).
-  `ConfirmDialog` asks before what cannot be undone, and shows why it failed (`problem`). `LineButton` makes a button of a
-  whole line of a list: the line is `relative`, as are its other buttons. `useOutcome` says what was done, for three
-  seconds: never a problem, which has an `Alert`. When a success removes the component that sent it, use `mutateAsync(…).then(…)`: the callbacks of
-  `mutate` are not called.
+- Forms (ADR 0036): `<ApiForm request={schema} answer={schema} path=… added={…}>` with `TextField`, `SelectField`,
+  `ComboboxField`, `DateField`, `PasswordField` and `AmountField` (`src/forms`), each named after a property of the
+  request (`opening.date` for one inside of another). `AmountField` sends what `readAmount` understood, `DateField`
+  what `readDate` did, and nothing otherwise. In a list of the request, `lines.0.amount`. A `Checkbox` with a `name`
+  sends `true` or `false`. Never a form `action`: React empties the fields after it, even when the API has refused
+  them.
+- Changes (ADR 0043): `<ApiForm version={…} currentState={…}>` sends a `PUT`, and shows the current state after a 412:
+  give it the live version, it sends the one that the user has seen. A short form is in a `<Dialog>`, rendered only
+  while it is open; a long one in a `<FormDialog>`, which asks before it loses what was typed (ADR 0048).
+  `ConfirmDialog` asks before what cannot be undone, and shows why it failed (`problem`). `LineButton` makes a button
+  of a whole line of a list: the line is `relative`, as are its other buttons. `useOutcome` says what was done, for
+  three seconds: never a problem, which has an `Alert`. When a success removes the component that sent it, use
+  `mutateAsync(…).then(…)`: the callbacks of `mutate` are not called.
 - After a request that opens or closes a session, call `useChangeSession`: it empties the cache,
   then opens a page, or stays on the current one without an argument.
 - A page opened by an email (`EMAIL_LINK_PATHS`) reads its token with `useEmailedToken`, never from the
@@ -44,43 +44,47 @@ paths:
 - Styles (ADR 0042, 0044): Tailwind classes, with the colours of `src/styles.css` only (`text-muted-foreground`, never
   `text-gray-500`, which gives no style and no error). Never `dark:`: each colour has its two versions there.
   Never write a `style` attribute in HTML nor add a `<style>`: the CSP will refuse them.
-- Components (ADR 0044): what several pages share is in `src/ui`, copied from shadcn/ui (Base UI version) with its first
-  use, then adapted: no `className` prop, no `cn`, no `dark:`, texts from i18next. Never a bare `<button>`, `<select>`,
-  `<input>` nor `role="alert"` in a page. `Button`: `primary` for what the page is for (once at most) and for `submit`,
-  `secondary` otherwise, `ghost` on the lines of a list; `isPending` during its request. The buttons of a dialog are in
-  `DialogActions`, "Cancel" first. `Card` frames a part of a page; `<Page action={…}>` is the button beside the
-  heading. Actions on something are in an `ActionMenu`, never a row of buttons; its items leave the page when it
-  closes, so the request belongs to the component around it. An icon without a text needs a name.
-  A colour is never the only sign of something. A longer text under the mouse is an `InfoBadge`, never a tooltip nor a `title`:
-  a finger cannot hover. A field that searches is a `SearchInput`.
+- Components (ADR 0044): what several pages share is in `src/ui`, copied from shadcn/ui (Base UI version) with its
+  first use, then adapted: no `className` prop, no `cn`, no `dark:`, texts from i18next. Never a bare `<button>`,
+  `<select>`, `<input>` nor `role="alert"` in a page. `Button`: `primary` for what the page is for (once at most) and
+  for `submit`, `secondary` otherwise, `ghost` on the lines of a list; `isPending` during its request. The buttons of
+  a dialog are in `DialogActions`, "Cancel" first. `Card` frames a part of a page; `<Page action={…}>` is the button
+  beside the heading. Actions on something are in an `ActionMenu`, never a row of buttons; its items leave the page
+  when it closes, so the request belongs to the component around it. An icon without a text needs a name. A colour is
+  never the only sign of something. A longer text under the mouse is an `InfoBadge`, never a tooltip nor a `title`: a
+  finger cannot hover. A field that searches is a `SearchInput`.
 - Frames (ADR 0044): `RootLayout` is the card of the pages outside of a workspace, `WorkspaceLayout` the menu; a new
   page of a workspace joins its `PAGES`, with an icon. What is common to both is in `Settings`. The class `sidebar`
-  makes a region dark in the Yentec theme. Nothing outside of a dialog needs a `z-index`: `#root` is isolated.
+  makes a region dark in the Yentec theme. `#root` is isolated: whatever `z-index` a page has, the
+  dialogs are above. Only the bar at the bottom of a phone has one (see the pitfalls).
 - Lists and dates (ADR 0044): `Select` and `DatePicker` (`src/ui`), never `<select>` nor `<input type="date">`, whose
   list and calendar cannot take our look. A date is typed too (ADR 0047): `type` in a test, or `press('Choose a date')`
   for the calendar. The label of a list is tied with `htmlFor`, never around it.
-- List with a search (ADR 0047): `Combobox` for a choice among many, `Select` for a few values, `SegmentedChoice` for two or
-  three that stay in sight. Options with a `group` are under its title. Its options are the
-  same array from one render to the next. In a test, `type` then `typeKey('Enter')`.
-- Filters of a page (ADR 0048): in its address (`validateSearch`), except a searched text, and never in `loaderDeps`. `Select`,
-  `Combobox` and `DatePicker` take a `value` and `onChange` there, instead of a `name`. A list read page by page is an
-  `infiniteQueryOptions`, with `keepPreviousData`.
+- List with a search (ADR 0047): `Combobox` for a choice among many, `Select` for a few values, `SegmentedChoice` for
+  two or three that stay in sight. Options with a `group` are under its title. Its options are the same array from one
+  render to the next. In a test, `type` then `typeKey('Enter')`.
+- Filters of a page (ADR 0048): in its address (`validateSearch`), except a searched text, and never in `loaderDeps`.
+  `Select`, `Combobox` and `DatePicker` take a `value` and `onChange` there, instead of a `name`. A list read page by
+  page is an `infiniteQueryOptions`, with `keepPreviousData`.
+- Operations (ADR 0048): a page that shows some of them uses `AddOperation` and `OperationResults`
+  (`features/operations`), which bring the dialogs, the messages and the pages of the list. Its loader reads the
+  accounts, the categories and the first page. A route whose parameter names what the page is about has `remountDeps`:
+  a dialog would otherwise stay open on another account.
 - Themes (ADR 0044): `AppearanceSwitcher` changes `data-theme` and `data-mode` on `<html>`. A new colour is added to
   every theme, and its contrasts to `src/styles.spec.ts`.
 - Accessibility (ADR 0042): a new page joins `PAGES` in `src/accessibility.spec.tsx`. A state that changes much
   of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Look
   at a new component in a browser, in both themes, light and dark: jsdom draws nothing.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
-- Amounts are written with `formatMoney` (`src/i18n`), never through a `number`. Money that comes in or goes out has its sign
-  (`formatMovement`), then `text-income` or `text-expense`: never `text-destructive`, which is for problems.
+- Amounts are written with `formatMoney` (`src/i18n`), never through a `number`. Money that comes in or goes out has
+  its sign (`formatMovement`), then `text-income` or `text-expense`: never `text-destructive`, which is for problems.
 - Business dates are `YYYY-MM-DD` strings, written with `formatDate` (`src/i18n`), without a local `Date`. "Today" is
-  `useToday()` (`features/workspace`), in the time zone of the workspace: the dialog or the panel that opens calls it, not its
-  page, since a tab stays open for days. Numbers and currencies are formatted with `Intl`.
-- Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
-  application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls,
-  `ledger` (`test/ledger.ts`) holds those of the pages of a workspace, `heading`, `type`, `choose` (an option of a list),
-  `chooseAction` (of a menu), `outcome` (waits for a message), `pressOutside`, `press`…
-  (`test/screen.ts`) do what a user does.
+  `useToday()` (`features/workspace`), in the time zone of the workspace: the dialog or the panel that opens calls it,
+  not its page, since a tab stays open for days. Numbers and currencies are formatted with `Intl`.
+- Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole application,
+  `mockApi({ 'GET /api/v1/me': () => … })` answers its calls, `ledger` (`test/ledger.ts`) holds those of the pages of
+  a workspace, `heading`, `type`, `choose` (an option of a list), `chooseAction` (of a menu), `outcome` (waits for a
+  message), `pressOutside`, `press`… (`test/screen.ts`) do what a user does.
 - Organise code by feature under `src/features/<feature>/`.
 
 ## Pitfalls
@@ -99,7 +103,7 @@ paths:
   what was typed is lost.
 - Base UI moves the focus into a dialog a moment after it opens: a test waits for it (`waitFor`). Behind an open
   dialog, the page is hidden from `getByRole`, as it is from a screen reader (`hidden: true` to look there).
-- A `relative` element is drawn over a `fixed` one that comes before it in the page, and takes its presses: the bar at the
-  bottom of a phone has a `z-10` for that. jsdom does not show it.
+- A `relative` element is drawn over a `fixed` one that comes before it in the page, and takes its presses: the bar at
+  the bottom of a phone has a `z-10` for that. jsdom does not show it.
 - jsdom selects no text by itself: what a press or a key leaves selected in a field is only seen in a real browser.
 - Vitest empties the style sheets, `?raw` included, unless `css.include` names them (`vitest.config.ts`).

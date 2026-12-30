@@ -27,8 +27,8 @@ receive code. These rules apply to every task.
     the verification steps with their expected results.
   - Before each commit, remind the developer to bump the version of every touched `package.json`:
     `npm version x.y.z --no-git-tag-version` (add `-w @portolens/<name>` for a workspace).
-    Patch bump per commit during a lot; at the end of a lot, every package touched during the lot
-    moves to the next minor (`0.N.0`).
+    Patch bump per commit during a lot; at the end of a lot, the root and every workspace move to the
+    next minor (`0.N.0`), touched or not: they keep the same number.
 - **Definition of done** for a step: `npm run verify` passes, every new rule has a test, error codes
   are translated (en + fr), ADRs and `docs/roadmap.md` are up to date.
 - **Dependencies** (ADR 0003): add one only for a real gain and if actively maintained. Check the

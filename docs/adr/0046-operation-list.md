@@ -100,9 +100,10 @@ All are optional, and they add up.
 
 ## Consequences
 
-- A transfer has two entries, so two dates (0007). In lot 7, the list has to choose one of them, or it would show it twice.
+- A transfer has two entries, so two dates (0007). In lot 7, the list has to choose one of them, or it would show it
+  twice.
 - A client that changes a filter starts again without a cursor.
-- **The searched text is in the URL.** The API writes only the template of the route in its log (0020), but a proxy would
-  write the whole address: its log has to leave the query out in lot 12.
+- **The searched text is in the URL.** The API writes only the template of the route in its log (0020), but a proxy
+  would write the whole address: its log has to leave the query out in lot 12.
 - Both the search and the balances read the whole workspace or account. They stay under 0.2 s for ten years of
   operations. Beyond that, a stored form of the text and an index are the next step.
