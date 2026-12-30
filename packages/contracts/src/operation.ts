@@ -36,7 +36,7 @@ export type OperationResponse = z.infer<typeof operationResponseSchema>;
 const PAGE_SIZE = { default: 50, max: 100 } as const;
 
 /** In characters. */
-const SEARCH_MAX_LENGTH = 100;
+export const SEARCH_MAX_LENGTH = 100;
 
 /**
  * The query of `GET /api/v1/workspaces/:workspaceId/operations` (ADR 0046). Every filter is optional, and they

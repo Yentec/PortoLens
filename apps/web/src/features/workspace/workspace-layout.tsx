@@ -1,5 +1,5 @@
 import { getRouteApi, Link, Outlet } from '@tanstack/react-router';
-import { ChevronDownIcon, LandmarkIcon, TagsIcon } from 'lucide-react';
+import { ChevronDownIcon, LandmarkIcon, ListIcon, TagsIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +12,7 @@ const route = getRouteApi('/signed-in/workspaces/$workspaceId');
 /** The pages of the menu. */
 const PAGES = [
   { to: '/workspaces/$workspaceId/accounts', label: 'accounts.title', Icon: LandmarkIcon },
+  { to: '/workspaces/$workspaceId/operations', label: 'operations.title', Icon: ListIcon },
   { to: '/workspaces/$workspaceId/categories', label: 'categories.title', Icon: TagsIcon },
 ] as const;
 

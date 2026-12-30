@@ -53,5 +53,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0045](0045-transactions.md)                           | Transactions                               | Accepted                                       |
 | [0046](0046-operation-list.md)                         | Operation list                             | Accepted                                       |
 | [0047](0047-typed-fields.md)                           | Fields that are typed                      | Accepted                                       |
+| [0048](0048-operation-screens.md)                      | Screens of the operations                  | Accepted                                       |
 
 New ADRs start from [template.md](template.md).

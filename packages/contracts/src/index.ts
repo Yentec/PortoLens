@@ -63,6 +63,7 @@ export {
   operationResponseSchema,
   operationsQuerySchema,
   operationsResponseSchema,
+  SEARCH_MAX_LENGTH,
 } from './operation.js';
 export type { OperationResponse, OperationsResponse } from './operation.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';

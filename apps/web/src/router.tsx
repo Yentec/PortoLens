@@ -19,6 +19,9 @@ import { accountsQuery } from './features/accounts/accounts-query';
 import { loadAccount } from './features/accounts/load-account';
 import { CategoriesPage } from './features/categories/categories-page';
 import { categoriesQuery } from './features/categories/categories-query';
+import { readFilters } from './features/operations/operation-filters';
+import { OperationsPage } from './features/operations/operations-page';
+import { operationsQuery } from './features/operations/operations-query';
 import { pageAfterSignIn } from './features/session/requested-page';
 import { SignInPage } from './features/session/sign-in-page';
 import { loadWorkspace } from './features/workspace/load-workspace';
@@ -166,6 +169,26 @@ const accountRoute = createRoute({
   component: AccountPage,
 });
 
+/** Its filters are in the address: a reload keeps them, and going back undoes the last one (ADR 0048). */
+const operationsRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: '/operations',
+  validateSearch: readFilters,
+  // Without `loaderDeps`: the page itself reads the list again when a filter changes, and stays where it is.
+  loader: async ({ context: { queryClient }, params: { workspaceId }, location }) => {
+    const filters = readFilters(location.search);
+    await Promise.all([
+      queryClient.ensureQueryData(accountsQuery(workspaceId)),
+      queryClient.ensureQueryData(categoriesQuery(workspaceId)),
+      queryClient.infiniteQuery({
+        ...operationsQuery(workspaceId, filters),
+        staleTime: 'static',
+      }),
+    ]);
+  },
+  component: OperationsPage,
+});
+
 const categoriesRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/categories',
@@ -183,7 +206,13 @@ const routeTree = rootRoute.addChildren([
   signedInRoute.addChildren([
     homeRoute,
     newWorkspaceRoute,
-    workspaceRoute.addChildren([workspaceHomeRoute, accountsRoute, accountRoute, categoriesRoute]),
+    workspaceRoute.addChildren([
+      workspaceHomeRoute,
+      accountsRoute,
+      accountRoute,
+      operationsRoute,
+      categoriesRoute,
+    ]),
   ]),
 ]);
 

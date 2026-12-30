@@ -88,6 +88,9 @@
     "actions": "Actions",
     "actionsFor": "Actions pour {{name}}"
   },
+  "search": {
+    "clear": "Effacer la recherche"
+  },
   "combobox": {
     "open": "Ouvrir la liste",
     "empty": "Aucun résultat."
@@ -141,6 +144,40 @@
     "isArchived": "Ce compte est archivé : son solde ne peut plus changer.",
     "hasBeenArchived": "« {{name}} » est archivé.",
     "hasBeenUnarchived": "« {{name}} » peut de nouveau servir."
+  },
+  "operations": {
+    "title": "Opérations",
+    "search": "Rechercher",
+    "filters": "Filtres",
+    "filtersInUse": "Filtres ({{number}})",
+    "clearFilters": "Effacer les filtres",
+    "account": "Compte",
+    "allAccounts": "Tous les comptes",
+    "category": "Catégorie",
+    "allCategories": "Toutes les catégories",
+    "archivedAccount": "{{name}} (archivé)",
+    "archivedCategory": "{{name}} (archivée)",
+    "period": "Période",
+    "periods": {
+      "all": "Toutes les dates",
+      "thisMonth": "Ce mois-ci",
+      "lastMonth": "Le mois dernier",
+      "thisYear": "Cette année",
+      "custom": "Dates précises"
+    },
+    "from": "Du",
+    "to": "Au",
+    "showVoided": "Montrer aussi les opérations annulées",
+    "opening": "Solde de départ",
+    "fixed": "Fixe",
+    "voided": "Annulée",
+    "note": "Note",
+    "noteOf": "Note de « {{label}} »",
+    "balanceAfter": "Solde après :",
+    "noneFound": "Aucune opération ne correspond.",
+    "empty": "Aucune opération pour l’instant. Ajoutez d’abord un compte : son solde de départ sera la première.",
+    "toAccounts": "Voir les comptes",
+    "showMore": "Afficher plus"
   },
   "categories": {
     "title": "Catégories",

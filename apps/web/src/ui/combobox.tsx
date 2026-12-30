@@ -11,11 +11,15 @@ import type { SelectOption } from './select';
 interface ComboboxProps {
   readonly id: string;
   /** Sends the value with the form around it: nothing is chosen when it is empty. */
-  readonly name: string;
+  readonly name?: string;
   /** The same array from one render to the next: the list is prepared again for another one. */
   readonly options: readonly SelectOption[];
-  /** What is chosen from the start. */
+  /** What is chosen, when the caller keeps it. */
+  readonly value?: string;
+  /** What is chosen from the start, otherwise. */
   readonly defaultValue?: string | undefined;
+  /** Without a value when the text was erased. */
+  readonly onChange?: (value: string) => void;
   readonly 'aria-invalid'?: boolean;
   readonly 'aria-describedby'?: string | undefined;
 }
@@ -25,9 +29,17 @@ interface ComboboxProps {
  *
  * Three keys do not answer as in Base UI: see `answerKey`.
  */
-export function Combobox({ name, options, defaultValue, ...input }: ComboboxProps) {
+export function Combobox({
+  name,
+  options,
+  value: keptValue,
+  defaultValue,
+  onChange,
+  ...input
+}: ComboboxProps) {
   const { t } = useTranslation();
-  const [value, setValue] = useState(defaultValue ?? null);
+  const [ownValue, setOwnValue] = useState(defaultValue ?? null);
+  const value = keptValue ?? ownValue;
   const items = useMemo(
     () =>
       BaseCombobox.createItems(options, {
@@ -44,6 +56,11 @@ export function Combobox({ name, options, defaultValue, ...input }: ComboboxProp
   /** Whether the text is a search, and not the name of what is chosen. */
   const isSearching = useRef(false);
 
+  function choose(chosen: string | null): void {
+    setOwnValue(chosen);
+    onChange?.(chosen ?? '');
+  }
+
   /** The next search replaces the name that is there. */
   function selectName(): void {
     if (!isSearching.current && field.current === document.activeElement) {
@@ -56,7 +73,7 @@ export function Combobox({ name, options, defaultValue, ...input }: ComboboxProp
   function answerKey(event: BaseUIEvent<KeyboardEvent>): void {
     // As Enter does: whoever types and goes to the next field would leave an empty one behind, without a word.
     if (event.key === 'Tab' && !event.shiftKey && isSearching.current && reached.current) {
-      setValue(reached.current);
+      choose(reached.current);
     }
     // The form would leave with the former value, while the field shows a search that finds nothing.
     if (event.key === 'Enter' && isOpen && !reached.current) {
@@ -73,7 +90,7 @@ export function Combobox({ name, options, defaultValue, ...input }: ComboboxProp
       items={items}
       name={name}
       value={value}
-      onValueChange={setValue}
+      onValueChange={choose}
       filter={(option, search) => matchesSearch(option.label, search)}
       onInputValueChange={(newText, { reason }) => {
         setText(newText);

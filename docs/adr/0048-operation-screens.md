@@ -1,0 +1,66 @@
+# 0048. Screens of the operations
+
+- Status: Accepted
+- Date: 2026-12-30
+
+## Context
+
+0045 and 0046 give the routes of the transactions and of the operation list. It remains to say how they are shown, found
+and entered. Entering an operation is what one does every day: it has to stay as quick as a line of a spreadsheet.
+
+The developer tried the choices below on a model made with our own components, before the code.
+
+This ADR covers the list. The entry, the split of an amount, the corrections and the page of an account come with their
+own screens.
+
+## Decision
+
+### List
+
+- **"Operations" is between the accounts and the categories in the menu.** The workspace still opens on the accounts,
+  until there is a dashboard (lot 9).
+- **The operations are grouped by day**, with the year when it is not this one. A line has the label, the categories, the
+  account and the amount.
+- **An amount has its sign, for an income too, and a soft colour**: green when money comes in, red when it goes out. The
+  sign says the same without the colour (0042). An opening has neither: it is a balance, not money that comes in. A voided
+  operation has no colour: it no longer counts.
+- **A note is behind a "Note" badge**, which shows it under the mouse, with a press or with Enter. It is not a tooltip: a
+  finger has nothing to hover with.
+- With the filter by account, the line gives the balance after the operation (0046) instead of the name of the account.
+- **"Show more" reads the next 50.** On the last page, the button goes away: the first new line takes the focus that it had.
+- **After a write, every page that was read is read again**, one after the other: the place of the user does not change.
+- An operation that is on two pages, because someone changed its date between the two, is shown once.
+
+### Search and filters
+
+- **The search is always there; the filters are behind a button that tells how many are in use.** They apply as soon as
+  they change, and the search once the typing stops for 0.3 s. The former list stays until the new one is there.
+- A cross erases the search, in every browser, and gives the focus back to the field.
+- **The filters are in the address of the page**: a reload keeps them, and going back undoes the last one.
+- **The searched text is not**: it would stay in the history of the browser, and may reveal a health matter (0013).
+- What the API would refuse in an address is left out, one filter at a time: the rest of the link still works.
+- **The periods have a name**: this month, last month, this year, or chosen dates. The address has their two days, so a link
+  keeps showing the same operations next month. A named period goes to its last day, even when it has not come: in
+  January, this month and this year would otherwise be the same.
+- A chosen day that makes the period end before it begins empties the other one, in front of the user.
+- Archived accounts and categories come last in their lists: they still have operations.
+
+## Alternatives considered
+
+- **A green or red background for the whole line**: most operations are expenses, so that the list is red from top to bottom,
+  and nothing stands out. Tried on the model, as was a coloured pill around the amount, which weighs on every line and says
+  nothing more.
+- **The text of the note on the line**: it may have 500 characters, for a list that one reads at a glance.
+- **Endless scrolling**: one loses one's place, and never reaches what is under the list.
+- **Going back to the first page after a write**: quicker for the API, but the line that was corrected would disappear.
+- **The name of the period in the address**: the same link would show something else each month.
+- **A message for an address with a wrong filter**: only a link written by hand has one.
+- **The filters always open**: four fields between the button of the page and the list, for an occasional use.
+
+## Consequences
+
+- `Combobox`, `Select` and `DatePicker` have two uses: in a form that sends them, or with a `value` that the page keeps. A
+  date is then told once it is complete, not at each key: `1` is a day too, on the way to `12/03`.
+- The loader of the page does not depend on the filters (`loaderDeps`): when the next list is slow, the router would replace the
+  page, and the field that has the focus with it.
+- After many "Show more", a write is as slow as reading all these pages again: to measure with real use.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createApp } from './create-app';
 import { accessibilityProblems } from './test/accessibility';
-import { account, ledger } from './test/ledger';
+import { account, ledger, operationsAnswer, READ_OPERATIONS, transaction } from './test/ledger';
 import { mockApi } from './test/mock-api';
 import { renderApp } from './test/render-app';
 import { field, heading, press, type } from './test/screen';
@@ -37,6 +37,12 @@ const PAGES = [
     route: '/workspaces/$workspaceId/accounts/$accountId',
     path: `/workspaces/${WORKSPACE.id}/accounts/${account().id}`,
     title: 'Everyday',
+    me: signedInWithWorkspace,
+  },
+  {
+    route: '/workspaces/$workspaceId/operations',
+    path: `/workspaces/${WORKSPACE.id}/operations`,
+    title: 'Operations',
     me: signedInWithWorkspace,
   },
   {
@@ -96,6 +102,34 @@ describe('accessibility (ADR 0042)', () => {
     press('Add an account');
     press('Choose a date');
     await screen.findByRole('grid');
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in the filters of the operations', async () => {
+    mockApi({ 'GET /api/v1/me': signedInWithWorkspace, ...ledger });
+    renderApp(`/workspaces/${WORKSPACE.id}/operations`);
+    await heading('Operations');
+
+    press('Filters');
+
+    expect(field('Period')).toBeDefined();
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in a search, nor in the note of an operation', async () => {
+    mockApi({
+      'GET /api/v1/me': signedInWithWorkspace,
+      ...ledger,
+      [READ_OPERATIONS]: () => operationsAnswer([transaction({ note: 'Until June' })]),
+    });
+    renderApp(`/workspaces/${WORKSPACE.id}/operations`);
+    await heading('Operations');
+
+    type('Search', ' ');
+    press('Note of “Market”');
+
+    await screen.findByRole('dialog');
+    expect(screen.getByRole('button', { name: 'Clear the search', hidden: true })).toBeDefined();
     expect(await accessibilityProblems()).toEqual([]);
   });
 

@@ -3,7 +3,7 @@ paths:
   - 'apps/web/**'
 ---
 
-# Web app rules (ADR 0012, 0014, 0027, 0036, 0042, 0043, 0044, 0047)
+# Web app rules (ADR 0012, 0014, 0027, 0036, 0042, 0043, 0044, 0047, 0048)
 
 - Server state goes through TanStack Query; API calls use relative URLs (`/api/…`), never an
   absolute origin. Business rules are never re-implemented in the frontend (UX validation only).
@@ -48,7 +48,8 @@ paths:
   `DialogActions`, "Cancel" first. `Card` frames a part of a page; `<Page action={…}>` is the button beside the
   heading. Actions on something are in an `ActionMenu`, never a row of buttons; its items leave the page when it
   closes, so the request belongs to the component around it. An icon without a text needs a name.
-  A colour is never the only sign of something.
+  A colour is never the only sign of something. A longer text under the mouse is an `InfoBadge`, never a tooltip nor a `title`:
+  a finger cannot hover. A field that searches is a `SearchInput`.
 - Frames (ADR 0044): `RootLayout` is the card of the pages outside of a workspace, `WorkspaceLayout` the menu; a new
   page of a workspace joins its `PAGES`, with an icon. What is common to both is in `Settings`. The class `sidebar`
   makes a region dark in the Yentec theme. Nothing outside of a dialog needs a `z-index`: `#root` is isolated.
@@ -57,13 +58,17 @@ paths:
   for the calendar. The label of a list is tied with `htmlFor`, never around it.
 - List with a search (ADR 0047): `Combobox` for a choice among many, `Select` for a few values. Its options are the
   same array from one render to the next. In a test, `type` then `typeKey('Enter')`.
+- Filters of a page (ADR 0048): in its address (`validateSearch`), except a searched text, and never in `loaderDeps`. `Select`,
+  `Combobox` and `DatePicker` take a `value` and `onChange` there, instead of a `name`. A list read page by page is an
+  `infiniteQueryOptions`, with `keepPreviousData`.
 - Themes (ADR 0044): `AppearanceSwitcher` changes `data-theme` and `data-mode` on `<html>`. A new colour is added to
   every theme, and its contrasts to `src/styles.spec.ts`.
 - Accessibility (ADR 0042): a new page joins `PAGES` in `src/accessibility.spec.tsx`. A state that changes much
   of a page (a dialog, a refused form) is checked with `accessibilityProblems()` (`src/test`). Look
   at a new component in a browser, in both themes, light and dark: jsdom draws nothing.
 - Every visible text is an i18next key present in both `en.json` and `fr.json`; keys are type-checked.
-- Amounts are written with `formatMoney` (`src/i18n`), never through a `number`.
+- Amounts are written with `formatMoney` (`src/i18n`), never through a `number`. Money that comes in or goes out has its sign
+  (`formatMovement`), then `text-income` or `text-expense`: never `text-destructive`, which is for problems.
 - Business dates are `YYYY-MM-DD` strings, written with `formatDate` (`src/i18n`), without a local `Date`. "Today" is
   `useToday()` (`features/workspace`), in the time zone of the workspace; numbers and currencies
   are formatted with `Intl`.

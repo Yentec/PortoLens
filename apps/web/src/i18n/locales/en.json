@@ -88,6 +88,9 @@
     "actions": "Actions",
     "actionsFor": "Actions for {{name}}"
   },
+  "search": {
+    "clear": "Clear the search"
+  },
   "combobox": {
     "open": "Show the list",
     "empty": "Nothing found."
@@ -141,6 +144,40 @@
     "isArchived": "This account is archived: its balance can no longer change.",
     "hasBeenArchived": "“{{name}}” is archived.",
     "hasBeenUnarchived": "“{{name}}” can be used again."
+  },
+  "operations": {
+    "title": "Operations",
+    "search": "Search",
+    "filters": "Filters",
+    "filtersInUse": "Filters ({{number}})",
+    "clearFilters": "Clear the filters",
+    "account": "Account",
+    "allAccounts": "All accounts",
+    "category": "Category",
+    "allCategories": "All categories",
+    "archivedAccount": "{{name}} (archived)",
+    "archivedCategory": "{{name}} (archived)",
+    "period": "Period",
+    "periods": {
+      "all": "All dates",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisYear": "This year",
+      "custom": "Chosen dates"
+    },
+    "from": "From",
+    "to": "To",
+    "showVoided": "Show the voided operations too",
+    "opening": "Opening balance",
+    "fixed": "Fixed",
+    "voided": "Voided",
+    "note": "Note",
+    "noteOf": "Note of “{{label}}”",
+    "balanceAfter": "Balance after:",
+    "noneFound": "No operation matches.",
+    "empty": "No operation yet. Add an account first: its opening balance will be the first one.",
+    "toAccounts": "Go to the accounts",
+    "showMore": "Show more"
   },
   "categories": {
     "title": "Categories",

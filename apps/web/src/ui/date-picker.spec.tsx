@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import i18next from 'i18next';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DateField } from '../forms/date-field';
 import { choose, field, press, pressOutside, type, typeKey } from '../test/screen';
+import { DatePicker } from './date-picker';
 import { Dialog } from './dialog';
 
 const TODAY = '2026-12-29';
@@ -163,6 +164,80 @@ describe('typed date (ADR 0047)', () => {
     await showField('2026-12-15');
 
     expect(screen.getByRole('button', { name: 'Choose a date' }).tabIndex).toBe(-1);
+  });
+});
+
+describe('day that its caller keeps (ADR 0048)', () => {
+  function showFilter(initial?: string) {
+    const onChange = vi.fn();
+    function Filter() {
+      const [value, setValue] = useState(initial);
+      return (
+        <>
+          <label htmlFor="day">Day</label>
+          <DatePicker
+            id="day"
+            today={TODAY}
+            value={value}
+            onChange={(day) => {
+              onChange(day);
+              setValue(day);
+            }}
+          />
+          <button
+            onClick={() => {
+              setValue('2026-11-01');
+            }}
+          >
+            November
+          </button>
+        </>
+      );
+    }
+    render(<Filter />);
+    return onChange;
+  }
+
+  it('is told once the typing is over, and not at each key', async () => {
+    const onChange = showFilter();
+    expect(field('Day').value).toBe('');
+
+    type('Day', '1');
+    type('Day', '12/03');
+    expect(onChange).not.toHaveBeenCalled();
+    typeKey('Enter');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.blur(field('Day'));
+
+    expect(onChange.mock.calls).toEqual([['2026-12-03']]);
+    expect(field('Day').value).toBe('12/03/2026');
+    typeKey('ArrowDown');
+    await calendarIsReached();
+    press('Monday, December 7, 2026');
+    expect(onChange).toHaveBeenLastCalledWith('2026-12-07');
+  });
+
+  it('comes back when what is typed is not a day, and leaves when it is erased', () => {
+    const onChange = showFilter('2026-12-15');
+
+    type('Day', '28/12');
+    fireEvent.blur(field('Day'));
+    expect(field('Day').value).toBe('12/15/2026');
+    expect(onChange).not.toHaveBeenCalled();
+
+    type('Day', ' ');
+    fireEvent.blur(field('Day'));
+    expect(field('Day').value).toBe('');
+    expect(onChange.mock.calls).toEqual([[undefined]]);
+  });
+
+  it('follows its caller', () => {
+    showFilter('2026-12-15');
+    type('Day', '12/1');
+
+    press('November');
+
+    expect(field('Day').value).toBe('11/01/2026');
   });
 });
 

@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ComboboxField } from '../forms/combobox-field';
 import { field, pressOutside, type, typeKey } from '../test/screen';
 import { Button } from './button';
+import { Combobox } from './combobox';
 import { Dialog } from './dialog';
 
 const OPTIONS = ['Alimentation', 'Courses', 'École', 'Épargne santé', 'Santé', 'Sœurs'].map(
@@ -219,6 +220,48 @@ describe('Combobox (ADR 0047)', () => {
     });
     expect(sent()).toBe('id-1');
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('may have its value kept by its caller, who learns when it is erased (ADR 0048)', () => {
+    const onChange = vi.fn();
+    const all = [{ value: '', label: 'All' }, ...OPTIONS];
+    function Filter() {
+      const [value, setValue] = useState('id-1');
+      return (
+        <>
+          <label htmlFor="category">Category</label>
+          <Combobox
+            id="category"
+            options={all}
+            value={value}
+            onChange={(chosen) => {
+              onChange(chosen);
+              setValue(chosen);
+            }}
+          />
+          <button
+            onClick={() => {
+              setValue('id-5');
+            }}
+          >
+            Families
+          </button>
+        </>
+      );
+    }
+    render(<Filter />);
+    expect(field('Category').value).toBe('Courses');
+
+    type('Category', 'eco');
+    typeKey('Enter');
+    expect(onChange.mock.calls).toEqual([['id-2']]);
+    fireEvent.click(screen.getByText('Families'));
+    expect(field('Category').value).toBe('Sœurs');
+
+    type('Category', '');
+    typeKey('Escape');
+    expect(onChange).toHaveBeenLastCalledWith('');
+    expect(field('Category').value).toBe('All');
   });
 
   it('covers the page while it is open: a browser would also give the press outside to the dialog', async () => {

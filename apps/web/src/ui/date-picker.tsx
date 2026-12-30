@@ -12,8 +12,16 @@ import { readDate } from './read-date';
 interface DatePickerProps {
   readonly id: string;
   /** Sends the day, as `YYYY-MM-DD`, with the form around it: nothing when what is typed is not one. */
-  readonly name: string;
-  readonly defaultValue: string;
+  readonly name?: string;
+  /** The day that is chosen from the start. */
+  readonly defaultValue?: string;
+  /** The day, when the caller keeps it: `undefined` for none. It goes with `onChange`. */
+  readonly value?: string | undefined;
+  /**
+   * Once a day is chosen, or typed and the field left: `1` is a day too, on the way to `12/03`. What cannot be read
+   * changes nothing, and the former day comes back.
+   */
+  readonly onChange?: (day: string | undefined) => void;
   /** Today, which is also the last day that can be typed or chosen. */
   readonly today: string;
   readonly 'aria-invalid'?: boolean;
@@ -24,13 +32,27 @@ interface DatePickerProps {
  * A day, typed (ADR 0047) or chosen in a calendar: beside the field on a wide window, at the bottom of a phone. The
  * one of the browser cannot take our colours, and does not look the same from one browser to another (ADR 0044).
  */
-export function DatePicker({ name, defaultValue, today, ...input }: DatePickerProps) {
+export function DatePicker({
+  name,
+  defaultValue,
+  value,
+  onChange,
+  today,
+  ...input
+}: DatePickerProps) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const [day, setDay] = useState<string | undefined>(defaultValue);
+  const [day, setDay] = useState(value ?? defaultValue);
+  const [keptDay, setKeptDay] = useState(value);
   /** What is being typed, or could not be read. Otherwise, the field shows the day itself. */
   const [typed, setTyped] = useState<string>();
   const [isOpen, setIsOpen] = useState(false);
+  // The caller has another day: another period was chosen, or the user went back.
+  if (value !== keptDay) {
+    setKeptDay(value);
+    setDay(value);
+    setTyped(undefined);
+  }
   const field = useRef<HTMLInputElement>(null);
   const reachedDay = useRef<HTMLButtonElement>(null);
   /** Whether the press that is in progress is the one that enters the field. */
@@ -38,7 +60,28 @@ export function DatePicker({ name, defaultValue, today, ...input }: DatePickerPr
   /** Whether a finger was the last to use the calendar. Base UI does not tell when a day is chosen. */
   const isTouched = useRef(false);
 
-  function openWithKeyboard(event: KeyboardEvent): void {
+  /** What was typed is over. */
+  function settle(): void {
+    if (onChange === undefined) {
+      // In full: the year that was understood is there to see.
+      if (day !== undefined) {
+        setTyped(undefined);
+      }
+      return;
+    }
+    const isErased = typed?.trim() === '';
+    const settled = day ?? (isErased ? undefined : value);
+    setDay(settled);
+    setTyped(undefined);
+    if (settled !== value) {
+      onChange(settled);
+    }
+  }
+
+  function answerKey(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && onChange !== undefined) {
+      settle();
+    }
     if (event.key === 'ArrowDown') {
       // The caret would go to the end of the text.
       event.preventDefault();
@@ -61,13 +104,8 @@ export function DatePicker({ name, defaultValue, today, ...input }: DatePickerPr
             setTyped(event.target.value);
             setDay(readDate(event.target.value, language, today));
           }}
-          onBlur={() => {
-            // In full: the year that was understood is there to see.
-            if (day !== undefined) {
-              setTyped(undefined);
-            }
-          }}
-          onKeyDown={openWithKeyboard}
+          onBlur={settle}
+          onKeyDown={answerKey}
           // What is typed replaces the day that is there. A second press places the caret, to correct it.
           onFocus={(event) => {
             event.target.select();
@@ -124,6 +162,7 @@ export function DatePicker({ name, defaultValue, today, ...input }: DatePickerPr
                 setDay(chosen);
                 setTyped(undefined);
                 setIsOpen(false);
+                onChange?.(chosen);
               }}
             />
           </Popover.Popup>
