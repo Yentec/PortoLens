@@ -1,0 +1,80 @@
+# 0045. Transactions
+
+- Status: Accepted
+- Date: 2026-12-29
+
+## Context
+
+0004 gives the shape of a `TRANSACTION`, and 0012 its payload. It remains to say what is mandatory, where each rule
+is checked, and what happens before the opening of an account.
+
+Checked on PostgreSQL 18, **the database accepts** a transaction on an archived account, older than the opening, dated
+in the future, in an archived category or without a label: only our code refuses them.
+
+**0004 cannot be applied as it is.** It moves the opening back when older history is added, keeping the most recent
+known balance fixed. Take an account opened at 1,000 on January 1:
+
+| Added              | Opening              | Balance on January 1 |
+| ------------------ | -------------------- | -------------------- |
+| Nothing yet        | 1,000 on January 1   | 1,000                |
+| −50 on December 20 | 1,050 on December 20 | 1,000                |
+| −30 on December 25 | 1,050 on December 20 | **970**              |
+
+The second date is allowed by then, and nothing remembers the balance that was known.
+
+## Decision
+
+### Content
+
+The request has every property, for a creation as for the full `PUT` of 0012:
+`{ accountId, date, amount, label, note, isFixed, lines: [{ categoryId, amount, note }] }`.
+
+- **The label is mandatory**: from 1 to 200 characters, cleaned like a name (0040).
+- A note is `null` or at most 500 characters, on the transaction and on each line. An empty one becomes `null`.
+- From 1 to 50 lines, in the order of the user. Lines of opposite signs (a purchase and its discount) and several
+  lines in one category are allowed.
+- `isFixed` is allowed on an income too: the dashboard only counts it on expenses (0008).
+
+The answer is `{ id, type, accountId, date, amount, label, note, isFixed, lines, voidedAt, version }`. It has the
+identifiers of the account and of the categories, not their names: the web application has both lists already.
+**An opening is `{ id, type, accountId, date, amount }`, without a version**: it is corrected with the one of its
+account (0041), and another number would be sent instead by mistake.
+
+### Rules
+
+One function of the domain checks everything, on immutable data (0040): the use case gives it the account, the
+categories and the day.
+
+| Rule                                                | Status | Code                                |
+| --------------------------------------------------- | ------ | ----------------------------------- |
+| The account is not archived (`A5`)                  | 422    | `ACCOUNT_ARCHIVED`                  |
+| It is not an investment account (`A3`)              | 422    | `TRANSACTION_ON_INVESTMENT_ACCOUNT` |
+| The date is not in the future (`O6`)                | 422    | `DATE_IN_FUTURE`                    |
+| It is not before the opening of the account (`A4`)  | 422    | `DATE_BEFORE_OPENING`               |
+| A new line does not use an archived category (`K3`) | 422    | `CATEGORY_ARCHIVED`                 |
+| No amount is zero (`M1`)                            | 400    | `VALIDATION_FAILED`, with the field |
+| The lines add up to the amount (`O2`)               | 422    | `LINES_NOT_BALANCED`                |
+
+- **The contract refuses a zero too**, to name the line to correct. The domain has its own code for it, `AMOUNT_ZERO`:
+  it does not count on its callers.
+- The sum is checked by the domain only: no field is wrong by itself.
+
+### Older history
+
+- **An operation older than the opening of its account is refused.** The user first corrects the opening (0041): its
+  date, and the balance on that day. The day of the opening itself is allowed.
+- Recomputing the opening waits for the checkpoints (lot 10), which remember a known balance. This amends 0004.
+
+## Alternatives considered
+
+- **A class that cannot hold an unbalanced transaction**: conversions for the database and the audit log, and a second
+  style beside the accounts and the categories.
+- **An optional label**: easy to allow later, while the opposite would leave operations without one.
+- **Longer notes**: with 1,000 characters each, 50 lines in French exceed the 100 kB that the API reads.
+- **Moving the opening at each older operation**: the known balance is lost, as shown above, and two operations on one
+  account would have to wait for each other.
+- **A column for the known balance**: right, but a migration, and a second version of the checkpoints.
+
+## Consequences
+
+- To add older history, the user has to know the balance of the account at an earlier date.

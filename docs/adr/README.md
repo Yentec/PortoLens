@@ -9,7 +9,7 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0001](0001-architecture-style-scope-and-stack.md)     | Architecture style, prototype scope, stack | Accepted                                       |
 | [0002](0002-repository-and-toolchain.md)               | Repository layout and toolchain            | Accepted                                       |
 | [0003](0003-dependency-policy.md)                      | Dependency policy                          | Accepted                                       |
-| [0004](0004-ledger-model.md)                           | Ledger model                               | Accepted, openings never voided added by 0037  |
+| [0004](0004-ledger-model.md)                           | Ledger model                               | Accepted, amended by 0037 and 0045             |
 | [0005](0005-money-currencies-dates-and-ids.md)         | Money, currencies, dates and identifiers   | Accepted, amounts of a request added by 0039   |
 | [0006](0006-categories-refunds-and-fixed-charges.md)   | Categories, refunds and fixed charges      | Accepted, API and names added by 0040          |
 | [0007](0007-transfers-and-investment-accounts.md)      | Transfers and investment accounts          | Accepted                                       |
@@ -50,5 +50,6 @@ Accepted ADRs are never rewritten: a changed decision gets a new ADR that supers
 | [0042](0042-design-system.md)                          | Design system                              | Accepted, amended by 0044                      |
 | [0043](0043-ledger-screens.md)                         | Screens of the ledger                      | Accepted                                       |
 | [0044](0044-shadcn-components-and-themes.md)           | Components of shadcn/ui, and themes        | Accepted                                       |
+| [0045](0045-transactions.md)                           | Transactions                               | Accepted                                       |
 
 New ADRs start from [template.md](template.md).
