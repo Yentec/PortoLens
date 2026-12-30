@@ -6,7 +6,7 @@
 ## Context
 
 0004 gives the shape of a `TRANSACTION`, and 0012 its payload. It remains to say what is mandatory, where each rule
-is checked, and what happens before the opening of an account.
+is checked, which locks a write needs, and what happens before the opening of an account.
 
 Checked on PostgreSQL 18, **the database accepts** a transaction on an archived account, older than the opening, dated
 in the future, in an archived category or without a label: only our code refuses them.
@@ -22,7 +22,26 @@ known balance fixed. Take an account opened at 1,000 on January 1:
 
 The second date is allowed by then, and nothing remembers the balance that was known.
 
+Checked too, with two requests at once:
+
+- without a lock, an account can be archived between the moment it is read and the moment the operation is written;
+- with `FOR SHARE`, two operations on one account do not wait for each other, while a change of the account does;
+- **`FOR SHARE` followed by a change of the same account is a deadlock** as soon as two requests do it.
+
 ## Decision
+
+### Routes
+
+Under `/api/v1/workspaces/:workspaceId`.
+
+| Route                          | Answer                                          |
+| ------------------------------ | ----------------------------------------------- |
+| `POST /transactions`           | 201, the transaction                            |
+| `GET /operations/:operationId` | 200, a transaction or the opening of an account |
+
+- **An unknown account or category answers 404**, as 0011 wants for a resource, without telling which one. Neither is
+  ever deleted (0040, 0041), so the web application cannot send one.
+- A creation leaves the event `operation.created`, with the transaction and its lines (0024).
 
 ### Content
 
@@ -59,6 +78,14 @@ categories and the day.
   it does not count on its callers.
 - The sum is checked by the domain only: no field is wrong by itself.
 
+### Locks
+
+- **The account, then the categories in the order of their identifiers, all `FOR SHARE`** (`hold`), before any rule is
+  checked. Their changes take them `FOR UPDATE` (`load`), and so wait for the operation, or the operation for them.
+- A use case never changes what it has only held.
+- `K2` would hold without the lock on the categories: the foreign key of a line makes a change of the category wait.
+  `K3` would not.
+
 ### Older history
 
 - **An operation older than the opening of its account is refused.** The user first corrects the opening (0041): its
@@ -74,6 +101,8 @@ categories and the day.
 - **Moving the opening at each older operation**: the known balance is lost, as shown above, and two operations on one
   account would have to wait for each other.
 - **A column for the known balance**: right, but a migration, and a second version of the checkpoints.
+
+- **422 with a code of its own for an unknown account or category**: two messages that nobody would ever read.
 
 ## Consequences
 

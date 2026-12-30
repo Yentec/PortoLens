@@ -53,13 +53,21 @@ export class PrismaAccountRepository implements AccountRepository {
     return account;
   }
 
-  async load(id: string): Promise<Account> {
+  load(id: string): Promise<Account> {
+    return this.lock(id, Prisma.sql`FOR UPDATE`);
+  }
+
+  hold(id: string): Promise<Account> {
+    return this.lock(id, Prisma.sql`FOR SHARE`);
+  }
+
+  private async lock(id: string, mode: Prisma.Sql): Promise<Account> {
     const { workspaceId } = this.requestContext.tenant;
     const { client } = this.transaction;
     // Prisma has no row lock. The read comes after it, and so sees what the wait was for.
     await client.$queryRaw`
       SELECT 1 AS locked FROM account
-       WHERE workspace_id = ${workspaceId}::uuid AND id = ${id}::uuid FOR UPDATE`;
+       WHERE workspace_id = ${workspaceId}::uuid AND id = ${id}::uuid ${mode}`;
     const row = await client.account.findUnique({
       where: { workspaceId_id: { workspaceId, id } },
       select: {

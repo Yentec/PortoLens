@@ -17,6 +17,14 @@ export abstract class CategoryRepository {
    */
   abstract load(id: string): Promise<Category>;
 
+  /**
+   * The categories of the lines that are being written, each one once, held as they are until the end of the
+   * transaction: their changes wait, the other operations do not.
+   *
+   * @throws NotFoundError when one of them is unknown.
+   */
+  abstract hold(ids: readonly string[]): Promise<Category[]>;
+
   /** Whether a line uses it, the ones of voided operations included (K2). */
   abstract isUsed(id: string): Promise<boolean>;
 

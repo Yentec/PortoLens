@@ -28,6 +28,15 @@ export abstract class AccountRepository {
   abstract load(id: string): Promise<Account>;
 
   /**
+   * The account of an operation that is being written, held as it is until the end of the transaction: its
+   * changes wait, the other operations do not. Never change it afterwards: two requests that do it end in
+   * a deadlock (`load` is for that).
+   *
+   * @throws NotFoundError
+   */
+  abstract hold(id: string): Promise<Account>;
+
+  /**
    * The date of the first entry of an account besides its opening, undefined when it has none. The entries of
    * voided operations do not count (A4).
    */

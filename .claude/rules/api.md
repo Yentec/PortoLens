@@ -56,6 +56,9 @@ paths:
   `CalendarDate.parse`. The amount of an entry or a line is a `nonZeroAmountSchema` (`M1`). A date in the
   future is a business rule (`expectNotInFuture`, 422), not a matter of shape: "today" is
   `WorkspaceCalendar.today()` in the ledger.
+- Locks (ADR 0045): an operation takes its account, then its categories, with `hold` (`FOR SHARE`) before it checks a
+  rule; the use case that changes one of them takes it with `load` (`FOR UPDATE`). Never change what was only held:
+  two requests would block each other (deadlock, 500).
 - Names and lists (ADR 0040): a name is a `nameSchema`. Its use case looks for the name before it writes, to tell
   an archived holder (409, two codes), and the repository turns the violation of the index
   (`violatedIndexOf`) into the same error, for simultaneous requests. A list answers `{ items }`.
@@ -138,4 +141,5 @@ paths:
   (`RateLimitGuard`), and needs a key of its own.
 - Better Auth swallows some failures and answers a success (`signOut`, emails): check the result.
 - Requests sent together do not overlap for sure: a test of a row lock passed without the lock. Hold the
-  row from the test until every request waits for it: `waitForLocks` (`test/integration/support`).
+  row from the test until every request waits for it: `waitForLocks` (`test/integration/support`). To hold a request
+  of the API instead, once it has written, make its `AuditLog.record` wait (`transactions.int.spec.ts`).
