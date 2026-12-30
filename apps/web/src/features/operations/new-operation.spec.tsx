@@ -143,6 +143,15 @@ describe('new operation (ADR 0048)', () => {
     expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('Market');
   });
 
+  it('starts on the day when it opens, on a page that is open since the day before', async () => {
+    await openPage();
+
+    vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    press('Add an operation');
+
+    expect(field('Date').value).toBe('12/31/2026');
+  });
+
   it('sends an income, a fixed charge and a note', async () => {
     const { sentTo } = await openForm();
     fireEvent.click(screen.getByRole('radio', { name: 'Income' }));

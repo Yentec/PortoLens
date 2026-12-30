@@ -6,6 +6,7 @@ import { errorMessage } from '../../api/error-message';
 import { Alert } from '../../ui/alert';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
+import { useToday } from '../workspace/use-today';
 import { ChangeOperationDialog } from './change-operation-dialog';
 import { type ListedTransaction, OperationList, type OperationListProps } from './operation-list';
 import { type OperationSearch, operationsQuery } from './operations-query';
@@ -30,6 +31,7 @@ export function OperationResults({
   tell,
 }: OperationResultsProps) {
   const { t } = useTranslation();
+  const today = useToday();
   const choices = useOperationChoices(workspaceId);
   const [changing, setChanging] = useState<ListedTransaction>();
   const [voiding, setVoiding] = useState<ListedTransaction>();
@@ -74,7 +76,7 @@ export function OperationResults({
             {operations.length > 0 ? (
               <OperationList
                 operations={operations}
-                today={choices.today}
+                today={today}
                 names={choices.names}
                 dayHeading={dayHeading}
                 isAccountShown={search.accountId === undefined}

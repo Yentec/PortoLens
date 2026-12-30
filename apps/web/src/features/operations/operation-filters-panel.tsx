@@ -8,6 +8,7 @@ import { Combobox } from '../../ui/combobox';
 import { DatePicker } from '../../ui/date-picker';
 import { Select, type SelectOption } from '../../ui/select';
 import { separateArchived } from '../workspace/separate-archived';
+import { useToday } from '../workspace/use-today';
 import { countFilters, type OperationFilters } from './operation-filters';
 import { daysOf, type Period, periodOf, PERIODS } from './periods';
 
@@ -19,7 +20,6 @@ interface OperationFiltersPanelProps {
   readonly id: string;
   readonly accounts: readonly AccountResponse[];
   readonly categories: readonly CategoryResponse[];
-  readonly today: string;
   readonly filters: OperationFilters;
   readonly onChange: (filters: OperationFilters) => void;
 }
@@ -29,11 +29,11 @@ export function OperationFiltersPanel({
   id,
   accounts,
   categories,
-  today,
   filters,
   onChange,
 }: OperationFiltersPanelProps) {
   const { t } = useTranslation();
+  const today = useToday();
   // The days that are being chosen may be those of a named period for a moment: the fields stay.
   const [isCustom, setIsCustom] = useState(false);
   const period = isCustom ? 'custom' : periodOf(filters, today);

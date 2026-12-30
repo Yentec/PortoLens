@@ -74,8 +74,8 @@ paths:
 - Amounts are written with `formatMoney` (`src/i18n`), never through a `number`. Money that comes in or goes out has its sign
   (`formatMovement`), then `text-income` or `text-expense`: never `text-destructive`, which is for problems.
 - Business dates are `YYYY-MM-DD` strings, written with `formatDate` (`src/i18n`), without a local `Date`. "Today" is
-  `useToday()` (`features/workspace`), in the time zone of the workspace; numbers and currencies
-  are formatted with `Intl`.
+  `useToday()` (`features/workspace`), in the time zone of the workspace: the dialog or the panel that opens calls it, not its
+  page, since a tab stays open for days. Numbers and currencies are formatted with `Intl`.
 - Tests: Testing Library queries by role and accessible name; `renderApp(path)` opens the whole
   application, `mockApi({ 'GET /api/v1/me': () => … })` answers its calls,
   `ledger` (`test/ledger.ts`) holds those of the pages of a workspace, `heading`, `type`, `choose` (an option of a list),

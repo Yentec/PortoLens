@@ -11,7 +11,6 @@ import { SearchInput } from '../../ui/search-input';
 import { useOutcome } from '../../ui/use-outcome';
 import { accountsQuery } from '../accounts/accounts-query';
 import { categoriesQuery } from '../categories/categories-query';
-import { useToday } from '../workspace/use-today';
 import { AddOperation } from './add-operation';
 import { countFilters } from './operation-filters';
 import { OperationFiltersPanel } from './operation-filters-panel';
@@ -26,7 +25,6 @@ export function OperationsPage() {
   const { workspaceId } = route.useParams();
   const filters = route.useSearch();
   const navigate = route.useNavigate();
-  const today = useToday();
   const { data: accounts } = useSuspenseQuery(accountsQuery(workspaceId));
   const { data: categories } = useSuspenseQuery(categoriesQuery(workspaceId));
   const [typed, setTyped] = useState('');
@@ -69,7 +67,6 @@ export function OperationsPage() {
             id={panelId}
             accounts={accounts.items}
             categories={categories.items}
-            today={today}
             filters={filters}
             onChange={(changed) => {
               void navigate({ search: changed });

@@ -384,6 +384,19 @@ describe('change of an operation (ADR 0048)', () => {
     ]);
   });
 
+  it('accepts the day when it opens, on a page that is open since the day before', async () => {
+    const { sentTo } = await openPage();
+    vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    press('Change “Market”');
+
+    type('Date', '12/31/2026');
+    press('Save');
+
+    await waitFor(() => {
+      expect(sentTo(CHANGE)).toMatchObject([{ date: '2026-12-31' }]);
+    });
+  });
+
   it('says that the operation has been voided in the meantime', async () => {
     const { answers, store } = await openForm();
     answers[CHANGE] = () => {

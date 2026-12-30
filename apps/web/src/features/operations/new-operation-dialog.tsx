@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiForm } from '../../forms/api-form';
 import { FormDialog } from '../../forms/form-dialog';
 import { Checkbox } from '../../ui/checkbox';
+import { useToday } from '../workspace/use-today';
 import { OperationFields } from './operation-fields';
 import { newOperationRequest } from './operation-request';
 
@@ -21,7 +22,6 @@ interface NewOperationDialogProps {
   readonly categories: readonly CategoryResponse[];
   /** The names of the accounts and of the categories, by identifier. */
   readonly names: ReadonlyMap<string, string>;
-  readonly today: string;
   /** The account that is chosen from the start. */
   readonly accountId: string;
   /** Whether the form comes back, empty, after each operation. */
@@ -46,6 +46,8 @@ export function NewOperationDialog({
   ...choices
 }: NewOperationDialogProps) {
   const { t } = useTranslation();
+  // Here and not in the page, which may be open since the day before.
+  const today = useToday();
   const [added, setAdded] = useState<TransactionResponse>();
   const date = useRef<HTMLInputElement>(null);
 
@@ -93,8 +95,9 @@ export function NewOperationDialog({
       >
         <OperationFields
           {...choices}
+          today={today}
           accountId={added?.accountId ?? accountId}
-          date={added?.date ?? choices.today}
+          date={added?.date ?? today}
           dateRef={date}
         />
       </ApiForm>

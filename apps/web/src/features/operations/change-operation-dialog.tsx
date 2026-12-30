@@ -12,6 +12,7 @@ import { FormDialog } from '../../forms/form-dialog';
 import { formatDate } from '../../i18n/format-date';
 import { formatMovement } from '../../i18n/format-money';
 import { useLanguage } from '../../i18n/use-language';
+import { useToday } from '../workspace/use-today';
 import { OperationFields } from './operation-fields';
 import { changeOperationRequest } from './operation-request';
 import { useCurrentOperation } from './use-current-operation';
@@ -25,7 +26,6 @@ interface ChangeOperationDialogProps {
   readonly categories: readonly CategoryResponse[];
   /** The names of the accounts and of the categories, by identifier. */
   readonly names: ReadonlyMap<string, string>;
-  readonly today: string;
   readonly onClose: () => void;
   readonly onSaved: (saved: TransactionResponse) => void;
 }
@@ -37,12 +37,12 @@ export function ChangeOperationDialog({
   accounts,
   categories,
   names,
-  today,
   onClose,
   onSaved,
 }: ChangeOperationDialogProps) {
   const { t } = useTranslation();
   const language = useLanguage();
+  const today = useToday();
   const operation = useCurrentOperation(workspaceId, listed);
   const date = useRef<HTMLInputElement>(null);
 

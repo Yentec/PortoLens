@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 
 import { accountsQuery } from '../accounts/accounts-query';
 import { categoriesQuery } from '../categories/categories-query';
-import { useToday } from '../workspace/use-today';
 
 /** Neither archived (`A5`) nor an investment account, which has transfers only (ADR 0007). */
 export const acceptsOperations = ({ archivedAt, kind }: AccountResponse) =>
@@ -14,15 +13,13 @@ export const acceptsOperations = ({ archivedAt, kind }: AccountResponse) =>
 export function useOperationChoices(workspaceId: string) {
   const { data: accounts } = useSuspenseQuery(accountsQuery(workspaceId));
   const { data: categories } = useSuspenseQuery(categoriesQuery(workspaceId));
-  const today = useToday();
 
   return useMemo(
     () => ({
       accounts: accounts.items.filter(acceptsOperations),
       categories: categories.items,
       names: new Map([...accounts.items, ...categories.items].map(({ id, name }) => [id, name])),
-      today,
     }),
-    [accounts, categories, today],
+    [accounts, categories],
   );
 }

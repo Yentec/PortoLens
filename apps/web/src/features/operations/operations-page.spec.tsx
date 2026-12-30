@@ -356,6 +356,20 @@ describe('operations page (ADR 0048)', () => {
       expect(field('Category').value).toBe('All categories');
     });
 
+    it('know the day when they open, on a page that is open since the month before', async () => {
+      const { currentSearch } = await openPage({
+        [reading('from=2027-01-01&to=2027-01-31')]: () => operationsAnswer([]),
+      });
+      vi.setSystemTime(new Date('2027-01-01T12:00:00Z'));
+      press('Filters');
+
+      choose('Period', 'This month');
+
+      await waitFor(() => {
+        expect(currentSearch()).toBe('?from=2027-01-01&to=2027-01-31');
+      });
+    });
+
     it('have the archived accounts and categories last, since they still have operations', async () => {
       await openPage({
         [READ_ACCOUNTS]: () => accountsAnswer(account({ archivedAt: ARCHIVED_AT }), JOINT),

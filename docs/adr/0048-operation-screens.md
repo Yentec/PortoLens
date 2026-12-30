@@ -54,6 +54,8 @@ This ADR covers the list, the entry, the split of an amount, the corrections and
 - **The categories are under two titles**, expenses then income, without the archived ones. The accounts are those that
   accept an operation: neither archived, nor an investment account (0007). Without any, there is no button.
 - The account is the one of the filter, otherwise the last one that was used, otherwise the first one.
+- **The day is the one when the form opens**, not the page: a tab that is open since the day before would
+  otherwise offer that day, and refuse today. The filters do the same.
 - **"Add another one" keeps the dialog open**, with the account and the date of the operation that was just added. The rest
   is empty, and the focus is on the date again. It is a checkbox and not a second button: Enter always does the same thing,
   which is to save. The dialog says what was added, since the messages of the page are behind it.
