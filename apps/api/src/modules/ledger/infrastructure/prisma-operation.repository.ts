@@ -79,13 +79,17 @@ export class PrismaOperationRepository implements OperationRepository {
     };
   }
 
-  async loadTransaction(id: string): Promise<Transaction> {
+  async load(id: string): Promise<Operation> {
     const { workspaceId } = this.requestContext.tenant;
     // Prisma has no row lock. The read comes after it, and so sees what the wait was for.
     await this.transaction.client.$queryRaw`
       SELECT 1 AS locked FROM operation
        WHERE workspace_id = ${workspaceId}::uuid AND id = ${id}::uuid FOR UPDATE`;
-    const operation = await this.find(id);
+    return this.find(id);
+  }
+
+  async loadTransaction(id: string): Promise<Transaction> {
+    const operation = await this.load(id);
     if (operation.type !== 'TRANSACTION') {
       throw new NotFoundError();
     }
@@ -170,6 +174,14 @@ export class PrismaOperationRepository implements OperationRepository {
         });
       }
     }
+  }
+
+  async saveVoiding({ id, voidedAt, version }: Transaction): Promise<void> {
+    const { workspaceId, userId } = this.requestContext.tenant;
+    await this.transaction.client.operation.update({
+      where: { workspaceId_id: { workspaceId, id } },
+      data: { voidedAt, voidedBy: userId, version, updatedBy: userId },
+    });
   }
 }
 

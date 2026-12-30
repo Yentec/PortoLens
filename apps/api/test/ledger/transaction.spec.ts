@@ -14,6 +14,7 @@ import {
   changeTransaction,
   isSameTransaction,
   newTransaction,
+  voidTransaction,
 } from '../../src/modules/ledger/domain/transaction.js';
 import { TransactionOnInvestmentAccountError } from '../../src/modules/ledger/domain/transaction-on-investment-account.error.js';
 
@@ -303,6 +304,25 @@ describe('changeTransaction', () => {
     ['O2', LinesNotBalancedError, transactionOf('-10', ['-4', '-5.99'])],
   ])('%s: checks the lines again', (_id, error, data) => {
     expect(() => changeTransaction(transaction, data, changeLimits)).toThrow(error);
+  });
+});
+
+describe('voidTransaction', () => {
+  const transaction = newTransaction(market, limits);
+
+  it('keeps everything but the date of its voiding, at the next version', () => {
+    expect(voidTransaction(transaction, ARCHIVED_AT, account)).toEqual({
+      ...transaction,
+      voidedAt: ARCHIVED_AT,
+      version: 2,
+    });
+    expect(transaction.voidedAt).toBeNull();
+  });
+
+  it('A5: refuses the operation of an archived account', () => {
+    const archived = { ...account, archivedAt: ARCHIVED_AT };
+
+    expect(() => voidTransaction(transaction, new Date(), archived)).toThrow(AccountArchivedError);
   });
 });
 

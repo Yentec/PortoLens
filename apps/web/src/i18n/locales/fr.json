@@ -207,6 +207,7 @@
     "MONEY_SCALE_EXCEEDED": "Le montant ne peut pas avoir plus de {{scale}} décimales.",
     "NOT_FOUND": "Cet élément n’existe pas ou ne vous est pas accessible.",
     "OPENING_AFTER_FIRST_ENTRY": "Ce compte a une opération plus ancienne. Choisissez la date de cette opération, ou une date antérieure.",
+    "OPENING_NOT_VOIDABLE": "Le solde de départ d’un compte ne peut pas être annulé. Corrigez-le plutôt.",
     "OPERATION_VOIDED": "Cette opération est annulée : elle ne peut plus être modifiée.",
     "ORIGIN_NOT_ALLOWED": "Cette demande ne provient pas de l’application. Veuillez rouvrir l’application et réessayer.",
     "PASSWORD_BREACHED": "Ce mot de passe figure dans une fuite de données connue. Veuillez en choisir un autre.",

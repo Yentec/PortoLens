@@ -134,6 +134,22 @@ export function changeTransaction(
   return { ...transaction, ...data, version: transaction.version + 1 };
 }
 
+/**
+ * Nothing brings it back: its account, or the opening of its account, may change afterwards (ADR 0045).
+ *
+ * @throws AccountArchivedError (A5): the balance would change.
+ */
+export function voidTransaction(
+  transaction: Transaction,
+  voidedAt: Date,
+  account: Pick<Account, 'archivedAt'>,
+): Transaction {
+  if (account.archivedAt !== null) {
+    throw new AccountArchivedError();
+  }
+  return { ...transaction, voidedAt, version: transaction.version + 1 };
+}
+
 /** The effect on an account: what its balance is made of. */
 function isSameMovement(
   transaction: Transaction,

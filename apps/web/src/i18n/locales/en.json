@@ -207,6 +207,7 @@
     "MONEY_SCALE_EXCEEDED": "The amount can have at most {{scale}} decimal places.",
     "NOT_FOUND": "This item does not exist or is not available to you.",
     "OPENING_AFTER_FIRST_ENTRY": "This account has an older operation. Choose the date of this operation, or an earlier one.",
+    "OPENING_NOT_VOIDABLE": "The opening balance of an account cannot be voided. Correct it instead.",
     "OPERATION_VOIDED": "This operation is voided: it can no longer change.",
     "ORIGIN_NOT_ALLOWED": "This request does not come from the application. Please open the application again and retry.",
     "PASSWORD_BREACHED": "This password appears in a known data breach. Please choose another one.",

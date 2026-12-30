@@ -261,12 +261,7 @@ describe('transactions (ADR 0045)', () => {
   describe('reading', () => {
     it('gives the opening of an account, without a version', async () => {
       const { owner, account } = await api.newHousehold();
-      const { rows } = await database.asRuntime(owner, (client) =>
-        client.query<{ id: string }>('SELECT operation_id AS id FROM entry WHERE account_id = $1', [
-          account.id,
-        ]),
-      );
-      const id = rows[0]?.id;
+      const id = await api.openingIdOf(owner, account.id);
 
       const response = await api.get(owner, `/operations/${id}`);
 

@@ -20,6 +20,10 @@ const openingOperationSchema = z.object({
 /**
  * `GET /api/v1/workspaces/:workspaceId/operations/:operationId` (ADR 0012, 0045): 200 and the operation,
  * whose `type` tells its shape. The other types come with the routes that write them.
+ *
+ * Also the answer of `POST …/operations/:operationId/void`, with `If-Match` and without a body: 200 and the
+ * operation, which no longer counts in any balance. Nothing brings it back. 422 OPENING_NOT_VOIDABLE (O4) and
+ * ACCOUNT_ARCHIVED (A5).
  */
 export const operationResponseSchema = z.discriminatedUnion('type', [
   openingOperationSchema,

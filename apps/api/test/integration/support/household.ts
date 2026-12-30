@@ -83,6 +83,27 @@ export function householdsOf(app: NestExpressApplication, database: TestDatabase
   const archive = (owner: WorkspaceOwner, path: string) =>
     send(owner, 'post', `${path}/archive`, { version: 1 });
 
+  const voidOperation = (owner: WorkspaceOwner, id: string, version?: number, key?: string) =>
+    send(owner, 'post', `/operations/${id}/void`, {
+      version,
+      ...(key !== undefined && { idempotencyKey: key }),
+    });
+
+  /** The opening of an account, among the operations. */
+  async function openingIdOf(owner: WorkspaceOwner, accountId: string): Promise<string> {
+    const { rows } = await database.asRuntime(owner, (client) =>
+      client.query<{ id: string }>(
+        `SELECT operation_id AS id FROM entry WHERE account_id = $1 AND operation_type = 'OPENING'`,
+        [accountId],
+      ),
+    );
+    const [opening] = rows;
+    if (opening === undefined) {
+      throw new Error('This account has no opening.');
+    }
+    return opening.id;
+  }
+
   async function balanceOf(owner: WorkspaceOwner, accountId: string): Promise<string | undefined> {
     const { items } = accountsResponseSchema.parse((await get(owner, '/accounts')).body);
     return items.find(({ id }) => id === accountId)?.balance.amount;
@@ -133,6 +154,8 @@ export function householdsOf(app: NestExpressApplication, database: TestDatabase
     newHousehold,
     record,
     archive,
+    voidOperation,
+    openingIdOf,
     balanceOf,
     eventsOf,
     holdBeforeCommit,

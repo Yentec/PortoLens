@@ -34,15 +34,16 @@ Checked too, with two requests at once:
 
 Under `/api/v1/workspaces/:workspaceId`.
 
-| Route                              | Answer                                          |
-| ---------------------------------- | ----------------------------------------------- |
-| `POST /transactions`               | 201, the transaction                            |
-| `PUT /transactions/:transactionId` | 200, the transaction; needs `If-Match`          |
-| `GET /operations/:operationId`     | 200, a transaction or the opening of an account |
+| Route                                | Answer                                          |
+| ------------------------------------ | ----------------------------------------------- |
+| `POST /transactions`                 | 201, the transaction                            |
+| `PUT /transactions/:transactionId`   | 200, the transaction; needs `If-Match`          |
+| `GET /operations/:operationId`       | 200, a transaction or the opening of an account |
+| `POST /operations/:operationId/void` | 200, the operation; needs `If-Match`            |
 
 - **An unknown account or category answers 404**, as 0011 wants for a resource, without telling which one. Neither is
   ever deleted (0040, 0041), so the web application cannot send one.
-- Events: `operation.created`, `operation.updated`, with the transaction and its lines (0024).
+- Events: `operation.created`, `operation.updated`, `operation.voided`, with the transaction and its lines (0024).
 
 ### Content
 
@@ -98,6 +99,14 @@ removed, and the order is the one of the request.
 - **`idSchema` gives every identifier in lower case**, as the database writes them. In capitals, an archived category
   would not have been recognised.
 
+### Voiding
+
+- **It is final.** The operation keeps its lines and stays in the history, but counts in no balance (0004). The web
+  application asks for a confirmation.
+- An opening is never voided (`O4`): 422 `OPENING_NOT_VOIDABLE`, whatever the version, since it has none.
+- An operation of an archived account is not either (`A5`): its balance would change.
+- An operation that is voided already is answered as it is.
+
 ### Locks
 
 - **The operation that changes, `FOR UPDATE`, then its accounts, then the categories, both in the order of their
@@ -129,8 +138,12 @@ removed, and the order is the one of the request.
   expense in another category.
 - **Identifiers of new lines given by the client**: a request sent again would be easy to recognise, but 0005 leaves
   them to the API.
+- **A way back from a voiding**: the account may have been archived since, or its opening moved after the operation, which
+  the database accepts although `A4` no longer holds. Every rule would have to be checked again, to save typing one
+  operation. It can be added later: nothing is lost.
 
 ## Consequences
 
+- With the refunds (lot 8), an expense that has one can no longer be voided, nor lose its line (0006).
 - The database moves the lines away before it writes their places: two lines never share one, even for a moment.
 - To add older history, the user has to know the balance of the account at an earlier date.

@@ -11,11 +11,13 @@ export abstract class OperationRepository {
   abstract find(id: string): Promise<Operation>;
 
   /**
-   * The transaction to change, held until the end of the transaction of the database: another change of it
-   * waits.
+   * The operation to change, held until the end of the transaction of the database: another change of it waits.
    *
-   * @throws NotFoundError when it is unknown, or an operation of another type.
+   * @throws NotFoundError
    */
+  abstract load(id: string): Promise<Operation>;
+
+  /** The same. @throws NotFoundError when it is an operation of another type, too. */
   abstract loadTransaction(id: string): Promise<Transaction>;
 
   /** @param accountKind the one of its account, which the entry copies (ADR 0010). */
@@ -23,4 +25,7 @@ export abstract class OperationRepository {
 
   /** Saves the change of a transaction that was loaded, lines included. */
   abstract saveTransaction(transaction: Transaction, accountKind: AccountKind): Promise<void>;
+
+  /** Saves the voiding of a transaction that was loaded, and nothing else, with the user who asked for it. */
+  abstract saveVoiding(transaction: Transaction): Promise<void>;
 }

@@ -276,15 +276,10 @@ describe('changes of a transaction (ADR 0045)', () => {
       const household = await api.newHousehold();
       const { owner } = household;
       const transaction = transactionOf(await api.record(owner, marketOf(household)));
-      await database.asRuntime(owner, (client) =>
-        client.query('UPDATE operation SET voided_at = now(), voided_by = $2 WHERE id = $1', [
-          transaction.id,
-          owner.id,
-        ]),
-      );
+      await api.voidOperation(owner, transaction.id, 1);
       const request = requestOf(transaction);
 
-      const response = await change(owner, transaction.id, { ...request, label: 'Baker' }, 1);
+      const response = await change(owner, transaction.id, { ...request, label: 'Baker' }, 2);
 
       expectProblem(response, 422, 'OPERATION_VOIDED');
       expect((await change(owner, transaction.id, request, 1)).status).toBe(200);
@@ -293,13 +288,9 @@ describe('changes of a transaction (ADR 0045)', () => {
     it('O1: answers 404 for an opening, which is corrected through its account', async () => {
       const household = await api.newHousehold();
       const { owner, account } = household;
-      const { rows } = await database.asRuntime(owner, (client) =>
-        client.query<{ id: string }>('SELECT operation_id AS id FROM entry WHERE account_id = $1', [
-          account.id,
-        ]),
-      );
+      const id = await api.openingIdOf(owner, account.id);
 
-      const response = await change(owner, rows[0]?.id ?? '', marketOf(household), 1);
+      const response = await change(owner, id, marketOf(household), 1);
 
       expectProblem(response, 404, 'NOT_FOUND');
       expect(await api.balanceOf(owner, account.id)).toBe('1000.00');

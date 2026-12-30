@@ -15,6 +15,7 @@ import { DefaultCategories } from './application/default-categories.js';
 import { OperationRepository } from './application/operation.repository.js';
 import { ReadAccounts } from './application/read-accounts.js';
 import { RenameAccount } from './application/rename-account.js';
+import { VoidOperation } from './application/void-operation.js';
 import { WorkspaceCalendar } from './application/workspace-calendar.js';
 import { AccountsController } from './http/accounts.controller.js';
 import { CategoriesController } from './http/categories.controller.js';
@@ -49,6 +50,7 @@ import { PrismaWorkspaceCalendar } from './infrastructure/prisma-workspace-calen
     DefaultCategories,
     ReadAccounts,
     RenameAccount,
+    VoidOperation,
     { provide: AccountRepository, useClass: PrismaAccountRepository },
     { provide: CategoryRepository, useClass: PrismaCategoryRepository },
     { provide: OperationRepository, useClass: PrismaOperationRepository },
