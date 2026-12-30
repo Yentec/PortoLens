@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { transactionRequestSchema, transactionResponseSchema } from './transaction.js';
+import {
+  changeTransactionRequestSchema,
+  transactionRequestSchema,
+  transactionResponseSchema,
+} from './transaction.js';
 
 const ID = '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c10';
 
@@ -66,6 +70,41 @@ describe('transactionRequestSchema (ADR 0045)', () => {
     ['O1: a type', { type: 'TRANSFER' }, [], 'unrecognized_keys'],
   ])('%s: refused', (_label, change, path, code) => {
     const { error } = transactionRequestSchema.safeParse({ ...REQUEST, ...change });
+
+    expect(error?.issues).toMatchObject([{ path, code }]);
+  });
+});
+
+describe('changeTransactionRequestSchema (ADR 0045)', () => {
+  const OTHER_ID = '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c11';
+
+  it('accepts lines that exist, and new ones, which may look the same', () => {
+    const lines = [{ ...LINE, id: ID }, LINE, { ...LINE, id: OTHER_ID }, LINE];
+
+    expect(changeTransactionRequestSchema.parse({ ...REQUEST, lines })).toEqual({
+      ...REQUEST,
+      lines,
+    });
+  });
+
+  it.each([
+    [
+      'the same line twice, even in capitals',
+      { lines: [{ ...LINE, id: ID }, LINE, { ...LINE, id: ID.toUpperCase() }] },
+      ['lines', 2, 'id'],
+      'custom',
+    ],
+    ['O2: no line', { lines: [] }, ['lines'], 'too_small'],
+    ['51 lines', { lines: linesOf(51) }, ['lines'], 'too_big'],
+    ['O7: the date of its voiding', { voidedAt: null }, [], 'unrecognized_keys'],
+    [
+      'a position, which is the one in the list',
+      { lines: [{ ...LINE, position: 0 }] },
+      ['lines', 0],
+      'unrecognized_keys',
+    ],
+  ])('%s: refused', (_label, change, path, code) => {
+    const { error } = changeTransactionRequestSchema.safeParse({ ...REQUEST, ...change });
 
     expect(error?.issues).toMatchObject([{ path, code }]);
   });

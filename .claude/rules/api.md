@@ -56,8 +56,9 @@ paths:
   `CalendarDate.parse`. The amount of an entry or a line is a `nonZeroAmountSchema` (`M1`). A date in the
   future is a business rule (`expectNotInFuture`, 422), not a matter of shape: "today" is
   `WorkspaceCalendar.today()` in the ledger.
-- Locks (ADR 0045): an operation takes its account, then its categories, with `hold` (`FOR SHARE`) before it checks a
-  rule; the use case that changes one of them takes it with `load` (`FOR UPDATE`). Never change what was only held:
+- Locks (ADR 0045): an operation takes itself with `FOR UPDATE` when it changes, then its accounts, then its
+  categories, both in the order of their identifiers and with `hold` (`FOR SHARE`), before it checks a rule. The use
+  case that changes an account or a category takes it with `load` (`FOR UPDATE`). Never change what was only held:
   two requests would block each other (deadlock, 500).
 - Names and lists (ADR 0040): a name is a `nameSchema`. Its use case looks for the name before it writes, to tell
   an archived holder (409, two codes), and the repository turns the violation of the index

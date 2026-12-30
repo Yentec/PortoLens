@@ -9,10 +9,18 @@ import { CategoryArchivedError } from '../../src/modules/ledger/domain/category-
 import { DateBeforeOpeningError } from '../../src/modules/ledger/domain/date-before-opening.error.js';
 import { DateInFutureError } from '../../src/modules/ledger/domain/date-in-future.error.js';
 import { LinesNotBalancedError } from '../../src/modules/ledger/domain/lines-not-balanced.error.js';
-import { newTransaction } from '../../src/modules/ledger/domain/transaction.js';
+import { OperationVoidedError } from '../../src/modules/ledger/domain/operation-voided.error.js';
+import {
+  changeTransaction,
+  isSameTransaction,
+  newTransaction,
+} from '../../src/modules/ledger/domain/transaction.js';
 import { TransactionOnInvestmentAccountError } from '../../src/modules/ledger/domain/transaction-on-investment-account.error.js';
 
 const ARCHIVED_AT = new Date('2026-12-01T08:00:00Z');
+
+const GROCERIES = '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c12';
+const HEALTH = '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c13';
 
 const account = {
   kind: 'CHECKING' as AccountKind,
@@ -23,7 +31,7 @@ const account = {
 const limits = {
   today: CalendarDate.parse('2026-12-29'),
   account,
-  categories: [{ archivedAt: null }],
+  categories: [{ id: GROCERIES, archivedAt: null }],
 };
 
 const transactionOf = (amount: string, parts: readonly string[], date = '2026-12-28') => ({
@@ -36,7 +44,7 @@ const transactionOf = (amount: string, parts: readonly string[], date = '2026-12
   isFixed: false,
   lines: parts.map((part, index) => ({
     id: `line ${index}`,
-    categoryId: '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c12',
+    categoryId: GROCERIES,
     amount: Money.of(part, 'EUR'),
     note: null,
   })),
@@ -93,9 +101,14 @@ describe('newTransaction', () => {
   });
 
   it('K3: refuses an archived category, even beside another one', () => {
-    const categories = [{ archivedAt: null }, { archivedAt: ARCHIVED_AT }];
+    const { lines, ...rest } = transactionOf('-10', ['-4', '-6']);
+    const split = {
+      ...rest,
+      lines: lines.map((line, index) => (index === 1 ? { ...line, categoryId: HEALTH } : line)),
+    };
+    const categories = [...limits.categories, { id: HEALTH, archivedAt: ARCHIVED_AT }];
 
-    expect(() => newTransaction(market, { ...limits, categories })).toThrow(CategoryArchivedError);
+    expect(() => newTransaction(split, { ...limits, categories })).toThrow(CategoryArchivedError);
   });
 
   describe('split', () => {
@@ -162,6 +175,172 @@ describe('newTransaction', () => {
         }),
       );
     });
+  });
+});
+
+describe('changeTransaction', () => {
+  const transaction = newTransaction(transactionOf('-10', ['-4', '-6']), limits);
+  const [first, second] = transaction.lines;
+  if (first === undefined || second === undefined) {
+    throw new Error('Two lines are expected.');
+  }
+  const archived = { ...account, archivedAt: ARCHIVED_AT };
+  const changeLimits = { ...limits, previousAccount: account };
+
+  it('gives a new object, at the next version, and leaves the one before as it was', () => {
+    const data = {
+      ...transactionOf('5', ['5'], '2026-10-01'),
+      label: 'Market, corrected',
+      isFixed: true,
+    };
+    const before = { ...transaction };
+
+    expect(changeTransaction(transaction, data, changeLimits)).toEqual({
+      ...transaction,
+      ...data,
+      version: 2,
+    });
+    expect(transaction).toEqual(before);
+  });
+
+  it('O7: refuses a voided transaction', () => {
+    const voided = { ...transaction, voidedAt: ARCHIVED_AT };
+
+    expect(() =>
+      changeTransaction(voided, { ...transaction, label: 'Baker' }, changeLimits),
+    ).toThrow(OperationVoidedError);
+  });
+
+  describe('with an archived account', () => {
+    const both = { ...changeLimits, account: archived, previousAccount: archived };
+
+    it('A5: may be described and split in another way', () => {
+      const data = {
+        ...transaction,
+        label: 'Baker',
+        note: 'With Sam',
+        isFixed: true,
+        lines: [{ ...second, amount: Money.of('-10', 'EUR') }],
+      };
+
+      expect(changeTransaction(transaction, data, both)).toMatchObject({
+        label: 'Baker',
+        version: 2,
+      });
+    });
+
+    it.each([
+      ['its amount', transactionOf('-10.01', ['-4', '-6.01'])],
+      ['its date', transactionOf('-10', ['-4', '-6'], '2026-12-27')],
+    ])('A5: keeps %s', (_label, data) => {
+      expect(() => changeTransaction(transaction, data, both)).toThrow(AccountArchivedError);
+    });
+
+    it.each([
+      ['leaves', { account, previousAccount: archived }],
+      ['reaches', { account: archived, previousAccount: account }],
+    ])('A5: is not one that a transaction %s', (_label, accounts) => {
+      const data = { ...transaction, accountId: '0193c4f2-7a1e-7c3d-9f00-2b8e5a6d4c14' };
+
+      expect(() => changeTransaction(transaction, data, { ...changeLimits, ...accounts })).toThrow(
+        AccountArchivedError,
+      );
+    });
+  });
+
+  it.each([
+    ['A3', TransactionOnInvestmentAccountError, { kind: 'INVESTMENT' as const }, '2026-12-01'],
+    ['A4', DateBeforeOpeningError, {}, '2026-08-31'],
+    ['O6', DateInFutureError, {}, '2026-12-30'],
+  ])('%s: applies to a movement that changes', (_id, error, change, date) => {
+    const data = transactionOf('-10', ['-4', '-6'], date);
+    const changed = { ...changeLimits, account: { ...account, ...change } };
+
+    expect(() => changeTransaction(transaction, data, changed)).toThrow(error);
+  });
+
+  it('O6: leaves the date alone when today goes back, with the time zone of the workspace', () => {
+    const yesterday = { ...changeLimits, today: CalendarDate.parse('2026-12-27') };
+
+    expect(
+      changeTransaction(transaction, { ...transaction, label: 'Baker' }, yesterday).version,
+    ).toBe(2);
+  });
+
+  describe('with an archived category', () => {
+    const categories = [
+      { id: GROCERIES, archivedAt: ARCHIVED_AT },
+      { id: HEALTH, archivedAt: null },
+    ];
+    const change = (...lines: (typeof first)[]) =>
+      changeTransaction(transaction, { ...transaction, lines }, { ...changeLimits, categories });
+
+    it('K3: keeps the lines that it had, whose amounts may change', () => {
+      const lines = [
+        { ...second, amount: first.amount },
+        { ...first, amount: second.amount },
+      ];
+
+      expect(change(...lines).lines).toEqual(lines);
+      expect(change({ ...first, categoryId: HEALTH }, second).version).toBe(2);
+    });
+
+    it('K3: refuses a new line', () => {
+      expect(() => change(first, { ...second, id: 'line 3' })).toThrow(CategoryArchivedError);
+    });
+
+    it('K3: refuses a line that had another category', () => {
+      const previous = { ...transaction, lines: [first, { ...second, categoryId: HEALTH }] };
+
+      expect(() =>
+        changeTransaction(previous, transaction, { ...changeLimits, categories }),
+      ).toThrow(CategoryArchivedError);
+    });
+  });
+
+  it.each([
+    ['M1', AmountZeroError, transactionOf('-10', ['-10', '0'])],
+    ['O2', LinesNotBalancedError, transactionOf('-10', ['-4', '-5.99'])],
+  ])('%s: checks the lines again', (_id, error, data) => {
+    expect(() => changeTransaction(transaction, data, changeLimits)).toThrow(error);
+  });
+});
+
+describe('isSameTransaction', () => {
+  const transaction = newTransaction(transactionOf('-10', ['-4', '-6']), limits);
+  const withoutIds = transaction.lines.map((line) => ({ ...line, id: undefined }));
+
+  it('recognises the same content, written in another way', () => {
+    const data = transactionOf('-10.00', ['-4.0', '-6.00']);
+
+    expect(isSameTransaction(transaction, data)).toBe(true);
+  });
+
+  it('recognises a new line that a first request has already added', () => {
+    expect(isSameTransaction(transaction, { ...transaction, lines: withoutIds })).toBe(true);
+  });
+
+  it.each([
+    ['the account', { accountId: GROCERIES }],
+    ['the date', { date: CalendarDate.parse('2026-12-27') }],
+    ['the label', { label: 'market' }],
+    ['the note', { note: 'With Sam' }],
+    ['the fixed charge', { isFixed: true }],
+    ['the order of the lines', { lines: transaction.lines.toReversed() }],
+    ['the number of lines', { lines: transaction.lines.slice(0, 1) }],
+    ['one more line', { lines: [...transaction.lines, ...withoutIds] }],
+    ['a category', { lines: withoutIds.map((line) => ({ ...line, categoryId: HEALTH })) }],
+    ['a note of a line', { lines: withoutIds.map((line) => ({ ...line, note: 'Bread' })) }],
+    ['a line that is another one', { lines: withoutIds.map((line) => ({ ...line, id: HEALTH })) }],
+  ])('sees a change of %s', (_label, change) => {
+    expect(isSameTransaction(transaction, { ...transaction, ...change })).toBe(false);
+  });
+
+  it('sees a change of the amount, alone or in a line', () => {
+    const total = { ...transaction, amount: Money.of('-10.01', 'EUR') };
+
+    expect(isSameTransaction(transaction, total)).toBe(false);
+    expect(isSameTransaction(transaction, transactionOf('-10', ['-6', '-4']))).toBe(false);
   });
 });
 

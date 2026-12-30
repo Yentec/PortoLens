@@ -1,6 +1,6 @@
 # 0028. Unsafe text and path parameters
 
-- Status: Accepted
+- Status: Accepted, identifiers in lower case added by [0045](0045-transactions.md)
 - Date: 2026-12-24
 
 ## Context

@@ -37,6 +37,30 @@ export const transactionRequestSchema = z.strictObject({
 
 export type TransactionRequest = z.infer<typeof transactionRequestSchema>;
 
+/**
+ * `PUT /api/v1/workspaces/:workspaceId/transactions/:transactionId` (ADR 0045), with `If-Match`: 200 and the
+ * transaction. A line with its `id` is changed, one without is created, and a missing one is removed.
+ *
+ * 404 when the transaction does not exist, or has no line with this `id`. The other errors are those of the
+ * creation, and 422 OPERATION_VOIDED (O7).
+ */
+export const changeTransactionRequestSchema = transactionRequestSchema.extend({
+  lines: z
+    .array(lineRequestSchema.extend({ id: idSchema.optional() }))
+    .min(1)
+    .max(MAX_LINES)
+    .superRefine((lines, context) => {
+      const ids = lines.map((line) => line.id);
+      ids.forEach((id, index) => {
+        if (id !== undefined && ids.indexOf(id) < index) {
+          context.addIssue({ code: 'custom', path: [index, 'id'] });
+        }
+      });
+    }),
+});
+
+export type ChangeTransactionRequest = z.infer<typeof changeTransactionRequestSchema>;
+
 export const transactionResponseSchema = z.object({
   id: idSchema,
   type: z.literal('TRANSACTION'),

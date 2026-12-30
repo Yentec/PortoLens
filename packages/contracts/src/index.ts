@@ -63,8 +63,16 @@ export { operationResponseSchema } from './operation.js';
 export type { OperationResponse } from './operation.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
-export { transactionRequestSchema, transactionResponseSchema } from './transaction.js';
-export type { TransactionRequest, TransactionResponse } from './transaction.js';
+export {
+  changeTransactionRequestSchema,
+  transactionRequestSchema,
+  transactionResponseSchema,
+} from './transaction.js';
+export type {
+  ChangeTransactionRequest,
+  TransactionRequest,
+  TransactionResponse,
+} from './transaction.js';
 export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';
 export type { ValidationError, ValidationIssueCode } from './validation-error.js';
 export { versionSchema } from './version.js';

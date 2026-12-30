@@ -9,9 +9,12 @@ import { RequestContext } from '../../platform/application/request-context.js';
 import type { OperationRepository } from '../application/operation.repository.js';
 import type { AccountKind } from '../domain/account.js';
 import type { Operation } from '../domain/operation.js';
-import type { Transaction } from '../domain/transaction.js';
+import type { Line, Transaction } from '../domain/transaction.js';
 
 const currencies = z.enum(CURRENCIES);
+
+/** Beyond the number of lines that a transaction can have. */
+const FREE_POSITIONS = 1_000;
 
 @Injectable()
 export class PrismaOperationRepository implements OperationRepository {
@@ -76,6 +79,19 @@ export class PrismaOperationRepository implements OperationRepository {
     };
   }
 
+  async loadTransaction(id: string): Promise<Transaction> {
+    const { workspaceId } = this.requestContext.tenant;
+    // Prisma has no row lock. The read comes after it, and so sees what the wait was for.
+    await this.transaction.client.$queryRaw`
+      SELECT 1 AS locked FROM operation
+       WHERE workspace_id = ${workspaceId}::uuid AND id = ${id}::uuid FOR UPDATE`;
+    const operation = await this.find(id);
+    if (operation.type !== 'TRANSACTION') {
+      throw new NotFoundError();
+    }
+    return operation;
+  }
+
   async createTransaction(
     { id, type, accountId, date, amount, label, note, isFixed, lines, version }: Transaction,
     accountKind: AccountKind,
@@ -113,11 +129,50 @@ export class PrismaOperationRepository implements OperationRepository {
         workspaceId,
         operationId: id,
         operationType: type,
-        categoryId: line.categoryId,
-        amount: line.amount.amount,
-        note: line.note,
-        position,
+        ...lineColumns(line, position),
       })),
     });
   }
+
+  async saveTransaction(
+    { id, type, accountId, date, amount, label, note, isFixed, lines, version }: Transaction,
+    accountKind: AccountKind,
+  ): Promise<void> {
+    const { workspaceId, userId } = this.requestContext.tenant;
+    const { client } = this.transaction;
+    await client.operation.update({
+      where: { workspaceId_id: { workspaceId, id } },
+      data: { label, note, isFixed, version, updatedBy: userId },
+    });
+    await client.entry.updateMany({
+      where: { workspaceId, operationId: id },
+      data: { accountId, accountKind, date: date.toUtcDate(), amount: amount.amount },
+    });
+
+    const ofOperation = { workspaceId, operationId: id };
+    await client.line.deleteMany({
+      where: { ...ofOperation, id: { notIn: lines.map((line) => line.id) } },
+    });
+    // Two lines never have the same position, not even for a moment: the ones that stay leave them all free.
+    await client.line.updateMany({
+      where: ofOperation,
+      data: { position: { increment: FREE_POSITIONS } },
+    });
+    for (const [position, line] of lines.entries()) {
+      const data = lineColumns(line, position);
+      const { count } = await client.line.updateMany({
+        where: { ...ofOperation, id: line.id },
+        data,
+      });
+      if (count === 0) {
+        await client.line.create({
+          data: { ...ofOperation, id: line.id, operationType: type, ...data },
+        });
+      }
+    }
+  }
+}
+
+function lineColumns({ categoryId, amount, note }: Line, position: number) {
+  return { categoryId, amount: amount.amount, note, position };
 }

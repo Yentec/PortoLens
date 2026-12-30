@@ -34,14 +34,15 @@ Checked too, with two requests at once:
 
 Under `/api/v1/workspaces/:workspaceId`.
 
-| Route                          | Answer                                          |
-| ------------------------------ | ----------------------------------------------- |
-| `POST /transactions`           | 201, the transaction                            |
-| `GET /operations/:operationId` | 200, a transaction or the opening of an account |
+| Route                              | Answer                                          |
+| ---------------------------------- | ----------------------------------------------- |
+| `POST /transactions`               | 201, the transaction                            |
+| `PUT /transactions/:transactionId` | 200, the transaction; needs `If-Match`          |
+| `GET /operations/:operationId`     | 200, a transaction or the opening of an account |
 
 - **An unknown account or category answers 404**, as 0011 wants for a resource, without telling which one. Neither is
   ever deleted (0040, 0041), so the web application cannot send one.
-- A creation leaves the event `operation.created`, with the transaction and its lines (0024).
+- Events: `operation.created`, `operation.updated`, with the transaction and its lines (0024).
 
 ### Content
 
@@ -64,24 +65,44 @@ account (0041), and another number would be sent instead by mistake.
 One function of the domain checks everything, on immutable data (0040): the use case gives it the account, the
 categories and the day.
 
-| Rule                                                | Status | Code                                |
-| --------------------------------------------------- | ------ | ----------------------------------- |
-| The account is not archived (`A5`)                  | 422    | `ACCOUNT_ARCHIVED`                  |
-| It is not an investment account (`A3`)              | 422    | `TRANSACTION_ON_INVESTMENT_ACCOUNT` |
-| The date is not in the future (`O6`)                | 422    | `DATE_IN_FUTURE`                    |
-| It is not before the opening of the account (`A4`)  | 422    | `DATE_BEFORE_OPENING`               |
-| A new line does not use an archived category (`K3`) | 422    | `CATEGORY_ARCHIVED`                 |
-| No amount is zero (`M1`)                            | 400    | `VALIDATION_FAILED`, with the field |
-| The lines add up to the amount (`O2`)               | 422    | `LINES_NOT_BALANCED`                |
+| Rule                                               | Status | Code                                |
+| -------------------------------------------------- | ------ | ----------------------------------- |
+| The account is not archived (`A5`)                 | 422    | `ACCOUNT_ARCHIVED`                  |
+| It is not an investment account (`A3`)             | 422    | `TRANSACTION_ON_INVESTMENT_ACCOUNT` |
+| The date is not in the future (`O6`)               | 422    | `DATE_IN_FUTURE`                    |
+| It is not before the opening of the account (`A4`) | 422    | `DATE_BEFORE_OPENING`               |
+| A line is not put in an archived category (`K3`)   | 422    | `CATEGORY_ARCHIVED`                 |
+| No amount is zero (`M1`)                           | 400    | `VALIDATION_FAILED`, with the field |
+| The lines add up to the amount (`O2`)              | 422    | `LINES_NOT_BALANCED`                |
 
 - **The contract refuses a zero too**, to name the line to correct. The domain has its own code for it, `AMOUNT_ZERO`:
   it does not count on its callers.
 - The sum is checked by the domain only: no field is wrong by itself.
 
+### Corrections
+
+The `PUT` has the body of the creation. A line with its `id` is changed, one without is created, a missing one is
+removed, and the order is the one of the request.
+
+- **The rules of the account and of the date (`A3`, `A4`, `A5`, `O6`) apply only when the movement changes**: the account,
+  the date or the amount. An operation of an archived account can be described or split in another way, which leaves
+  its balance as it is. Otherwise, neither the account that it leaves nor the one that it reaches may be archived.
+- **A line keeps the archived category that it had**, even with another amount. `K3` is for a line that is new, or that
+  changes its category.
+- **A voided operation no longer changes (`O7`)**: 422 `OPERATION_VOIDED`.
+- The checks come in the order of 0040. An opening is not a transaction: 404.
+- **"Already as asked" compares the lines by their place and their content**, and by their `id` when there is one. A
+  request sent again does not know the `id` that the first one gave to a new line: it would get a 412 against its own
+  change.
+- The same `id` twice answers 400, one that is not of this transaction 404.
+- **`idSchema` gives every identifier in lower case**, as the database writes them. In capitals, an archived category
+  would not have been recognised.
+
 ### Locks
 
-- **The account, then the categories in the order of their identifiers, all `FOR SHARE`** (`hold`), before any rule is
-  checked. Their changes take them `FOR UPDATE` (`load`), and so wait for the operation, or the operation for them.
+- **The operation that changes, `FOR UPDATE`, then its accounts, then the categories, both in the order of their
+  identifiers and `FOR SHARE`** (`hold`), before any rule is checked. The changes of an
+  account or a category take it `FOR UPDATE` (`load`), and so wait for the operation, or the operation for them.
 - A use case never changes what it has only held.
 - `K2` would hold without the lock on the categories: the foreign key of a line makes a change of the category wait.
   `K3` would not.
@@ -104,6 +125,12 @@ categories and the day.
 
 - **422 with a code of its own for an unknown account or category**: two messages that nobody would ever read.
 
+- **Refusing any correction on an archived account**: simpler, but the user would have to restore it only to put an old
+  expense in another category.
+- **Identifiers of new lines given by the client**: a request sent again would be easy to recognise, but 0005 leaves
+  them to the API.
+
 ## Consequences
 
+- The database moves the lines away before it writes their places: two lines never share one, even for a moment.
 - To add older history, the user has to know the balance of the account at an earlier date.
