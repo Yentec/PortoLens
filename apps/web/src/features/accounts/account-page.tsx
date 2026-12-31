@@ -1,5 +1,5 @@
-import { getRouteApi } from '@tanstack/react-router';
-import { useState } from 'react';
+import { getRouteApi, Link } from '@tanstack/react-router';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatDate } from '../../i18n/format-date';
@@ -8,6 +8,9 @@ import { useLanguage } from '../../i18n/use-language';
 import { Page } from '../../layout/page';
 import { Card } from '../../ui/card';
 import { useOutcome } from '../../ui/use-outcome';
+import { AddOperation } from '../operations/add-operation';
+import { OperationResults } from '../operations/operation-results';
+import { acceptsOperations } from '../operations/use-operation-choices';
 import { AccountActions } from './account-actions';
 import {
   type AccountDialogProps,
@@ -18,7 +21,7 @@ import { useAccount } from './load-account';
 
 const route = getRouteApi('/signed-in/workspaces/$workspaceId/accounts/$accountId');
 
-/** An account, and what can be done with it. */
+/** An account, what can be done with it, and its operations. */
 export function AccountPage() {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -26,6 +29,7 @@ export function AccountPage() {
   const account = useAccount(workspaceId, accountId);
   const [opened, setOpened] = useState<'name' | 'opening'>();
   const { outcome, tell } = useOutcome();
+  const headingId = useId();
   const { name, kind, opening, balance, archivedAt } = account;
   const isArchived = archivedAt !== null;
 
@@ -48,24 +52,29 @@ export function AccountPage() {
     <Page
       title={name}
       action={
-        <AccountActions
-          key={String(isArchived)}
-          workspaceId={workspaceId}
-          account={account}
-          onRename={() => {
-            setOpened('name');
-          }}
-          onCorrectOpening={() => {
-            setOpened('opening');
-          }}
-          onMoved={(moved) => {
-            tell(
-              moved.archivedAt === null
-                ? t('accounts.hasBeenUnarchived', { name: moved.name })
-                : t('accounts.hasBeenArchived', { name: moved.name }),
-            );
-          }}
-        />
+        <div className="flex flex-wrap gap-2">
+          {acceptsOperations(account) && (
+            <AddOperation workspaceId={workspaceId} accountId={accountId} tell={tell} />
+          )}
+          <AccountActions
+            key={String(isArchived)}
+            workspaceId={workspaceId}
+            account={account}
+            onRename={() => {
+              setOpened('name');
+            }}
+            onCorrectOpening={() => {
+              setOpened('opening');
+            }}
+            onMoved={(moved) => {
+              tell(
+                moved.archivedAt === null
+                  ? t('accounts.hasBeenUnarchived', { name: moved.name })
+                  : t('accounts.hasBeenArchived', { name: moved.name }),
+              );
+            }}
+          />
+        </div>
       }
     >
       {isArchived && <p>{t('accounts.isArchived')}</p>}
@@ -98,6 +107,28 @@ export function AccountPage() {
           </div>
         </dl>
       </Card>
+      <section aria-labelledby={headingId} className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 id={headingId} className="font-semibold">
+            {t('operations.title')}
+          </h2>
+          <Link
+            to="/workspaces/$workspaceId/operations"
+            params={{ workspaceId }}
+            search={{ accountId }}
+            className="text-sm"
+          >
+            {t('operations.searchAndFilter')}
+          </Link>
+        </div>
+        <OperationResults
+          workspaceId={workspaceId}
+          search={{ accountId }}
+          dayHeading="h3"
+          empty={t('operations.noneFound')}
+          tell={tell}
+        />
+      </section>
       {opened === 'name' && <RenameAccountDialog {...dialogFor('accounts.changed')} />}
       {opened === 'opening' && <CorrectOpeningDialog {...dialogFor('accounts.openingChanged')} />}
       {outcome}

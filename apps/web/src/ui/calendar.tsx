@@ -13,8 +13,8 @@ import { Select } from './select';
 const FIRST_DAY = '1900-01-01';
 
 interface CalendarProps {
-  /** The chosen day, as `YYYY-MM-DD`. */
-  readonly value: string;
+  /** The chosen day, as `YYYY-MM-DD`. Without one, the calendar opens on today. */
+  readonly value: string | undefined;
   /** Today, which is also the last day that can be chosen. */
   readonly today: string;
   readonly onChoose: (day: string) => void;
@@ -26,7 +26,7 @@ interface CalendarProps {
 export function Calendar({ value, today, onChoose, reachedDay }: CalendarProps) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const [reached, setReached] = useState(() => within(value, today));
+  const [reached, setReached] = useState(() => within(value ?? today, today));
   // The arrows take the focus with them; the buttons and the lists above the days keep it.
   const isFocusMoving = useRef(false);
 

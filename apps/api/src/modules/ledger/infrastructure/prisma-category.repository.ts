@@ -47,6 +47,25 @@ export class PrismaCategoryRepository implements CategoryRepository {
     return category;
   }
 
+  async hold(ids: readonly string[]): Promise<Category[]> {
+    const { workspaceId } = this.requestContext.tenant;
+    const { client } = this.transaction;
+    const distinctIds = [...new Set(ids)];
+    // In one order for every request. The read comes after the locks, as in `load`.
+    await client.$queryRaw`
+      SELECT 1 AS locked FROM category
+       WHERE workspace_id = ${workspaceId}::uuid AND id = ANY(${distinctIds}::uuid[])
+       ORDER BY id FOR SHARE`;
+    const categories = await client.category.findMany({
+      where: { workspaceId, id: { in: distinctIds } },
+      select: CATEGORY,
+    });
+    if (categories.length !== distinctIds.length) {
+      throw new NotFoundError();
+    }
+    return categories;
+  }
+
   async isUsed(id: string): Promise<boolean> {
     const { workspaceId } = this.requestContext.tenant;
     const line = await this.transaction.client.line.findFirst({

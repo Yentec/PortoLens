@@ -53,6 +53,7 @@ The first time, open http://localhost:5173 and:
 2. open the link of the email, in Mailpit, and type the password again;
 3. name your workspace and choose its time zone;
 4. add an account, with its balance on the day when you start to follow it, and change the two categories that
-   you find there.
+   you find there;
+5. add your operations, from the account or from the page of the operations.
 
 `CLAUDE.md` lists every command; `docs/roadmap.md` gives the status of the project.

@@ -1,6 +1,7 @@
 # 0044. Components of shadcn/ui, and themes
 
-- Status: Accepted
+- Status: Accepted, typed dates and list with a search added by [0047](0047-typed-fields.md), question before a long
+  form is left amended by [0048](0048-operation-screens.md)
 - Date: 2026-12-29
 
 ## Context
@@ -52,8 +53,8 @@ is refused, `axe-core` finds nothing, and the dialog and the menu pass their tes
 - The first blue, `#011627`, was almost black: nobody saw a blue. Both colours are lighter since then.
 - **White cannot be read on this orange (2.4 for 4.5), nor this orange on white.** The text of the important buttons is
   dark blue (6.8), and orange is never the colour of a text on a light page.
-- Each colour is written once for both versions with `light-dark()`, in `src/styles.css`. `data-theme` and `data-mode` on
-  `<html>` choose. A component never writes `dark:`.
+- Each colour is written once for both versions with `light-dark()`, in `src/styles.css`. `data-theme` and `data-mode`
+  on `<html>` choose. A component never writes `dark:`.
 - **The colours have the names of shadcn/ui** (`background`, `primary`, `muted-foreground`…), with `link` in
   addition: its components are copied without translating them.
 - **`src/styles.spec.ts` computes the contrasts** of the two themes, light and dark, from the style sheet itself.

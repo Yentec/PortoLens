@@ -10,6 +10,7 @@ import { useApiPut } from '../api/use-api-put';
 import { Alert } from '../ui/alert';
 import { Button } from '../ui/button';
 import { DialogActions } from '../ui/dialog';
+import { useWatchedForm } from './form-dialog';
 import { InvalidFields } from './invalid-fields';
 import { fieldsOf, readForm, type RequestSchema } from './read-form';
 
@@ -21,6 +22,8 @@ interface FormProps<Body extends object, Answer> {
   readonly submitLabel: string;
   /** For a form in a dialog: leaves it without sending the form. */
   readonly onCancel?: () => void;
+  /** In a dialog, before its buttons: what happens next, which is not in the request. */
+  readonly beforeActions?: ReactNode;
   readonly onSuccess: (answer: Answer, sent: Body) => void;
   /** When the API says no, after the reason is shown: the page may have something better to do. */
   readonly onRefused?: (error: ApiError) => void;
@@ -87,6 +90,7 @@ function Form<Body extends object, Answer>({
   added,
   submitLabel,
   onCancel,
+  beforeActions,
   onSuccess,
   onRefused,
   currentState,
@@ -95,6 +99,7 @@ function Form<Body extends object, Answer>({
   const { t } = useTranslation();
   const form = useRef<HTMLFormElement>(null);
   const [invalidFields, setInvalidFields] = useState<ReadonlySet<string>>(new Set());
+  useWatchedForm(form);
 
   // Each refusal gives a new set, even with the same fields: the focus comes back.
   useEffect(() => {
@@ -145,6 +150,7 @@ function Form<Body extends object, Answer>({
       {isConflict(sending.error) && currentState !== undefined && <p>{currentState}</p>}
       {onCancel ? (
         <DialogActions>
+          {beforeActions}
           <Button onClick={onCancel}>{t('form.cancel')}</Button>
           {send}
         </DialogActions>

@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { createApp } from './create-app';
 import { accessibilityProblems } from './test/accessibility';
-import { account, ledger } from './test/ledger';
+import { account, ledger, operationsAnswer, READ_OPERATIONS, transaction } from './test/ledger';
 import { mockApi } from './test/mock-api';
 import { renderApp } from './test/render-app';
-import { field, heading, press } from './test/screen';
+import { field, heading, press, type, typeKey } from './test/screen';
 import { noSession, signedIn, signedInWithWorkspace, WORKSPACE } from './test/session';
 
 /** Every page of the application: its route, its heading, and an address that opens it. */
@@ -37,6 +37,12 @@ const PAGES = [
     route: '/workspaces/$workspaceId/accounts/$accountId',
     path: `/workspaces/${WORKSPACE.id}/accounts/${account().id}`,
     title: 'Everyday',
+    me: signedInWithWorkspace,
+  },
+  {
+    route: '/workspaces/$workspaceId/operations',
+    path: `/workspaces/${WORKSPACE.id}/operations`,
+    title: 'Operations',
     me: signedInWithWorkspace,
   },
   {
@@ -94,8 +100,65 @@ describe('accessibility (ADR 0042)', () => {
     fireEvent.click(field('Theme'));
 
     press('Add an account');
-    fireEvent.click(field('Tracked from'));
+    press('Choose a date');
     await screen.findByRole('grid');
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in the filters of the operations', async () => {
+    mockApi({ 'GET /api/v1/me': signedInWithWorkspace, ...ledger });
+    renderApp(`/workspaces/${WORKSPACE.id}/operations`);
+    await heading('Operations');
+
+    press('Filters');
+
+    expect(field('Period')).toBeDefined();
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in the entry of an operation, refused, then given up', async () => {
+    mockApi({ 'GET /api/v1/me': signedInWithWorkspace, ...ledger });
+    renderApp(`/workspaces/${WORKSPACE.id}/operations`);
+    await heading('Operations');
+
+    press('Add an operation');
+    fireEvent.click(screen.getByText('Fixed charge, note'));
+    type('Label', 'Market');
+    press('Split between several categories');
+    press('Save');
+    await screen.findByRole('alert');
+    expect(await accessibilityProblems()).toEqual([]);
+
+    typeKey('Escape');
+    await screen.findByRole('alertdialog');
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it('finds nothing wrong in a search, nor in the note of an operation', async () => {
+    mockApi({
+      'GET /api/v1/me': signedInWithWorkspace,
+      ...ledger,
+      [READ_OPERATIONS]: () => operationsAnswer([transaction({ note: 'Until June' })]),
+    });
+    renderApp(`/workspaces/${WORKSPACE.id}/operations`);
+    await heading('Operations');
+
+    type('Search', ' ');
+    press('Note of “Market”');
+
+    await screen.findByRole('dialog');
+    expect(screen.getByRole('button', { name: 'Clear the search', hidden: true })).toBeDefined();
+    expect(await accessibilityProblems()).toEqual([]);
+  });
+
+  it.each(['tokyo', 'zzz'])('finds nothing wrong in a list with a search (%s)', async (search) => {
+    mockApi({ 'GET /api/v1/me': signedIn });
+    renderApp('/workspaces/new');
+    await heading('Create your workspace');
+
+    type('Time zone', search);
+
+    expect(field('Time zone').getAttribute('aria-expanded')).toBe('true');
     expect(await accessibilityProblems()).toEqual([]);
   });
 

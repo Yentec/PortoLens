@@ -22,6 +22,9 @@
   /* Secondary text. */
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
+  /* Money that comes in, and money that goes out: beside its sign, never instead of it. */
+  --color-income: var(--income);
+  --color-expense: var(--expense);
   /* Separations only: too pale to be the only sign of something. */
   --color-border: var(--border);
   /* The border of what can be filled in. */
@@ -54,6 +57,8 @@
   --muted: light-dark(#f2f1ec, #1b3f5e);
   --muted-foreground: light-dark(#4f5f6d, #b4c4d2);
   --destructive: light-dark(#b3261e, #ff9d94);
+  --income: light-dark(#1c7546, #8fd6ad);
+  --expense: light-dark(#a5443a, #f3aca2);
   --border: light-dark(#e3e1d9, #28496a);
   --input: light-dark(#7f8b95, #7d96ab);
   --ring: light-dark(#0a2136, #e8940c);
@@ -74,6 +79,8 @@
   --muted: light-dark(#f2f2f2, #262626);
   --muted-foreground: light-dark(#636363, #a8a8a8);
   --destructive: light-dark(#b91c1c, #f98080);
+  --income: light-dark(#1c7546, #8fd6ad);
+  --expense: light-dark(#a5443a, #f3aca2);
   --border: light-dark(#e2e2e2, #303030);
   --input: light-dark(#8a8a8a, #787878);
   --ring: light-dark(#171717, #f2f2f2);

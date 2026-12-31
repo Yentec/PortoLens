@@ -52,8 +52,7 @@ describe('new account (ADR 0043)', () => {
     expect(await accessibilityProblems()).toEqual([]);
     type('Name', 'Savings');
     choose('Kind', 'Savings account');
-    press('Tracked from December 15, 2026');
-    press('Tuesday, December 1, 2026');
+    type('Tracked from', '12/1');
     type('Balance on that day, in euros', '1 234,56 €');
 
     press('Save');
@@ -72,8 +71,8 @@ describe('new account (ADR 0043)', () => {
 
     await openDialog();
 
-    expect(field('Tracked from').textContent).toBe('December 30, 2026');
-    press('Tracked from December 30, 2026');
+    expect(field('Tracked from').value).toBe('12/30/2026');
+    press('Choose a date');
     const isDisabled = (name: string) =>
       screen.getByRole<HTMLButtonElement>('button', { name }).disabled;
     expect(isDisabled('Wednesday, December 30, 2026')).toBe(false);
@@ -101,6 +100,25 @@ describe('new account (ADR 0043)', () => {
     expect(sentTo(CREATE)).toEqual([]);
   });
 
+  it.each(['12/31/2026', '28/12', ''])(
+    'asks again for a day that has not come or cannot be read (%s)',
+    async (day) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00Z') });
+      const { sentTo } = await openDialog();
+      type('Name', 'Savings');
+      type('Balance on that day, in euros', '0');
+      type('Tracked from', day);
+
+      press('Save');
+
+      await alertText();
+      expect(document.activeElement).toBe(field('Tracked from'));
+      expect(field('Tracked from').value).toBe(day);
+      expect(descriptionOf('Tracked from')).toBe('A date like 12/28/2026, today at the latest.');
+      expect(sentTo(CREATE)).toEqual([]);
+    },
+  );
+
   it('points at a field that only the API refuses', async () => {
     const { answers } = await openDialog();
     answers[CREATE] = () =>
@@ -115,7 +133,7 @@ describe('new account (ADR 0043)', () => {
     await alertText();
     expect(field('Tracked from').getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(field('Tracked from'));
-    expect(descriptionOf('Tracked from')).toBe('Choose a date, today at the latest.');
+    expect(descriptionOf('Tracked from')).toBe('A date like 12/28/2026, today at the latest.');
     expect(await accessibilityProblems()).toEqual([]);
   });
 

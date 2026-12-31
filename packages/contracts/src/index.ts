@@ -57,10 +57,29 @@ export { LANGUAGES, languageSchema } from './language.js';
 export type { Language } from './language.js';
 export { MEMBER_ROLES, meResponseSchema } from './me.js';
 export type { MemberRole, MeResponse } from './me.js';
-export { amountSchema, moneySchema } from './money.js';
+export { amountSchema, moneySchema, nonZeroAmountSchema } from './money.js';
 export { NAME_LENGTH } from './name.js';
+export { LABEL_LENGTH, NOTE_MAX_LENGTH } from './operation-text.js';
+export {
+  operationResponseSchema,
+  operationsQuerySchema,
+  operationsResponseSchema,
+  SEARCH_MAX_LENGTH,
+} from './operation.js';
+export type { OperationResponse, OperationsResponse } from './operation.js';
 export { PROBLEM_DETAILS_MEDIA_TYPE, problemDetailsSchema } from './problem-details.js';
 export type { ProblemDetails } from './problem-details.js';
+export {
+  changeTransactionRequestSchema,
+  MAX_LINES,
+  transactionRequestSchema,
+  transactionResponseSchema,
+} from './transaction.js';
+export type {
+  ChangeTransactionRequest,
+  TransactionRequest,
+  TransactionResponse,
+} from './transaction.js';
 export { VALIDATION_ISSUE_CODES, validationErrorSchema } from './validation-error.js';
 export type { ValidationError, ValidationIssueCode } from './validation-error.js';
 export { versionSchema } from './version.js';

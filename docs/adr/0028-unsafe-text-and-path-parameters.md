@@ -1,6 +1,6 @@
 # 0028. Unsafe text and path parameters
 
-- Status: Accepted
+- Status: Accepted, identifiers in lower case added by [0045](0045-transactions.md)
 - Date: 2026-12-24
 
 ## Context
@@ -50,8 +50,8 @@ PostgreSQL also accepts forms of UUID that Zod refuses (no hyphens, braces).
   resource: no `errors` member, nothing logged. A path that names nothing is a resource that does
   not exist. This replaces, for path parameters only, the 400 of 0022; bodies and query strings keep
   it.
-- The pipe throws `NotFoundError` (`platform/application`), which `platform/http/problem.ts` maps to 404. Guards and use cases throw the same error for an unknown resource or one of another
-  workspace.
+- The pipe throws `NotFoundError` (`platform/application`), which `platform/http/problem.ts` maps to 404. Guards and
+  use cases throw the same error for an unknown resource or one of another workspace.
 - **`idSchema`** (`packages/contracts`) describes an identifier: a UUID in its hyphenated form, any
   version. Path DTOs use it; the membership guard checks `:workspaceId` with it before querying.
 

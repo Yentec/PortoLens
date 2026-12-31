@@ -6,7 +6,7 @@ import { ledger, READ_ACCOUNTS, READ_WORKSPACE } from '../../test/ledger';
 import { mockApi } from '../../test/mock-api';
 import { problemResponse } from '../../test/problem-response';
 import { renderApp } from '../../test/render-app';
-import { choose, alertText, descriptionOf, field, heading, press, type } from '../../test/screen';
+import { alertText, descriptionOf, field, heading, press, type, typeKey } from '../../test/screen';
 import { done, noSession, signedIn, signedInWithWorkspace, WORKSPACE } from '../../test/session';
 
 const ME = 'GET /api/v1/me';
@@ -28,7 +28,8 @@ describe('workspace creation page (ADR 0036)', () => {
     expect(currentPath()).toBe('/workspaces/new');
     answers[ME] = signedInWithWorkspace;
     type('Name', 'Household');
-    choose('Time zone', 'Asia/Tokyo');
+    type('Time zone', 'tokyo');
+    typeKey('Enter');
 
     press('Create my workspace');
 
@@ -50,7 +51,8 @@ describe('workspace creation page (ADR 0036)', () => {
 
     await openCreation();
 
-    expect(field('Time zone').textContent).toBe('America/New_York');
+    // In summer, its clocks are one hour closer.
+    expect(field('Time zone').value).toMatch(/^America\/New_York \(UTC-[45]\)$/);
     expect(descriptionOf('Time zone')).toBe(
       'Choose the one of the place where you live: it tells when your days start and end.',
     );

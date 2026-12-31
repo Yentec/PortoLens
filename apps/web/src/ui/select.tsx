@@ -7,6 +7,8 @@ import { FIELD_LOOK } from './input';
 export interface SelectOption {
   readonly value: string;
   readonly label: string;
+  /** The title above it, in a `Combobox`. The options of a group follow each other. */
+  readonly group?: string;
 }
 
 interface SelectProps {

@@ -11,7 +11,7 @@ that works, is tested and passes CI. Sizes are relative (S < M < L).
 | 3   | Platform: request context, unit of work, Problem Details, `ZodValidationPipe`, idempotency, audit, helmet, throttler, database readiness check     | M    | Done (packages 0.5.0) |
 | 4   | Identity and workspace: Better Auth, sessions, guards, workspace creation with default categories                                                  | L    | Done (packages 0.6.0) |
 | 5   | Accounts and categories                                                                                                                            | M    | Done (packages 0.7.0) |
-| 6   | Transactions: splits, fixed charges, voiding, operation list                                                                                       | L    | To do                 |
+| 6   | Transactions: splits, fixed charges, voiding, operation list                                                                                       | L    | Done (packages 0.8.0) |
 | 7   | Transfers                                                                                                                                          | S    | To do                 |
 | 8   | Refunds                                                                                                                                            | M    | To do                 |
 | 9   | Dashboard (SQL read models, C14 property test, anonymised workbook fixture)                                                                        | L    | To do                 |
@@ -226,3 +226,41 @@ Milestones: milestone 1 after lot 9 (replaces the workbook's core locally), mile
     updates, after the merge, in their own branch. The high ones come with Prisma 7, and wait for a Prisma release or
     for a Better Auth that accepts Prisma 8.
   - Integration tests failed several times on a busy machine, on timeouts, and passed when run alone.
+
+## Lot 6 outcome
+
+- Versions: root and every workspace at 0.8.0.
+- Dependencies: `fast-check` 5.0.1 in the API too, for the property tests of the splits. No migration.
+- API (0045, 0046):
+  - transactions created and corrected with their lines, whose identifiers and archived categories they keep, and
+    voided for good;
+  - `A3`, `A4`, `A5`, `K3`, `M1`, `O2`, `O6` and `O7` checked in the domain, while the account and the categories are
+    held with `FOR SHARE`;
+  - the operations listed page by page, filtered, searched without case nor accents, with the balance of an account
+    after each one.
+- Web (0047, 0048): dates that are typed, a list with a search, the page of the operations, their entry one by one or
+  in a series, the split, the corrections, the voiding, and the operations of an account on its page.
+- Departures from the plan:
+  - An operation older than the opening of its account is refused, instead of moving the opening: the balance that the
+    user knew would be lost (0045).
+  - The form of an operation asks before it loses what was typed, which 0044 had ruled out for the short ones (0048).
+  - Asked for by the developer on the way: the offset of the time zones, a cross in the search, the "Note" badge, and
+    a soft colour for the amounts.
+  - A review of the whole branch before the end found what no commit showed alone: a tab open since the day before
+    offered that day for a new operation.
+- Deferred:
+  - Lot 7: which of the two dates of a transfer the list shows, and a filter by type (0046).
+  - Lot 8: an expense that has a refund can no longer be voided, nor lose its line (0045).
+  - Lot 10: history older than an opening, with a known balance to start from; what `A4` and `A5` allow for an
+    adjustment.
+  - Lot 12: the searched text kept out of the log of the proxy (0046).
+  - Without a lot: the notes of the lines, on the screen and in the search.
+- To watch:
+  - Tried in Edge and in Firefox, never in Safari nor on a real phone. There, look at the keyboard of the amount of an
+    operation: it has letters, for a minus sign that "Expense" and "Income" now replace.
+  - Whoever leaves a form while it is being sent reads that nothing is saved, although it may be. The list then shows
+    it.
+  - After many "Show more", a write reads all these pages again (0048).
+  - JavaScript weighs 265 kB, compressed, against 242.
+  - npm audit: 4 high findings, which come with Prisma 7 as before, and 2 moderate ones, which come with
+    `@nestjs/cli`. The minor updates go in their own branch, after the merge.

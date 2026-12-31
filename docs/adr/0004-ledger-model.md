@@ -1,6 +1,7 @@
 # 0004. Ledger model
 
-- Status: Accepted, openings never voided added by [0037](0037-invariant-identifiers.md)
+- Status: Accepted, openings never voided added by [0037](0037-invariant-identifiers.md), older history
+  amended by [0045](0045-transactions.md)
 - Date: 2026-11-07
 
 ## Context

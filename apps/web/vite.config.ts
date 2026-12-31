@@ -26,6 +26,7 @@ export default defineConfig({
               test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
               priority: 1,
             },
+            { name: 'base-ui', test: /node_modules[\\/]@(base-ui|floating-ui)[\\/]/, priority: 1 },
             { name: 'libraries', test: /node_modules/ },
           ],
         },

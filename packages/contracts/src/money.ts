@@ -16,7 +16,10 @@ const AMOUNT_PATTERN = new RegExp(
  * An amount in a request, such as `-93.84` (ADR 0039). It has no currency: the one of its account
  * applies, which is EUR (M4). The controller turns it into a `Money`.
  */
-export const amountSchema = z.string().regex(AMOUNT_PATTERN);
+export const amountSchema = z.string().regex(AMOUNT_PATTERN, { abort: true });
+
+/** The amount of an entry or a line, which moves something (M1). Not the one of an opening. */
+export const nonZeroAmountSchema = amountSchema.refine((amount) => /[1-9]/.test(amount));
 
 /**
  * An amount in an answer (ADR 0005), exactly as `Money` writes it: `5.00`, never `5`. It has no upper
