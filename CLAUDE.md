@@ -132,6 +132,9 @@ ADR refuses, TypeScript 6.1+ and Prisma 8, are under `ignore` in `.github/depend
   `.ts` in relative imports, `import type` for types (own `tsconfig.json`, ADR 0017).
 - `new URL()` keeps the user and password of a connection URL percent-encoded: decode them before
   use (`scripts/role-credentials.ts`).
+- Dependabot waits until a version is 7 days old, `npm install` does not: a manual update brings indirect packages
+  published the day before. Add `--before=<date 7 days ago>`, then read the versions that change in
+  `package-lock.json`: it may also move a locked package back.
 - The `main` ruleset requires the CI job by its name: renaming the job in `ci.yml` leaves the
   pull request waiting for the old name until the ruleset is updated on GitHub.
 - Dependabot updates neither `compose.yaml` nor the service image of `ci.yml`: bump the
